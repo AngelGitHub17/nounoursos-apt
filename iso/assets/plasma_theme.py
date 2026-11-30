@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Style Plasma « NounoursOS » : barres, menus, bulles, notifications et widgets.
+
+Cadres arrondis (9 morceaux KSvg), fond semi-transparent flouté par KWin, liseré fin et
+ombre douce. Les couleurs suivent le schéma de couleurs actif (classes ColorScheme-*),
+donc les 7 thèmes NounoursOS le colorent automatiquement.
+Sortie : desktop/includes.chroot/usr/share/plasma/desktoptheme/nounoursos/
+"""
+import json
+import os
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+SORTIE = os.path.join(ICI, "..", "desktop", "includes.chroot", "usr", "share", "plasma", "desktoptheme", "nounoursos")
+
+STYLE = """<style id="current-color-scheme" type="text/css">
+.ColorScheme-Background { color:#fbf5ee; }
+.ColorScheme-Text { color:#2a1f33; }
+.ColorScheme-Highlight { color:#d98a3f; }
+</style>"""
+
+
+def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, haut_ombre=None):
+    """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r."""
+    e = []
+    T = 64          # espacement entre les morceaux dans le document
+    x0, y0 = 40, 40
+
+    def place(i, j):
+        return x0 + i * T, y0 + j * T
+
+    fond = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{opacite}"'
+    trait = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{bord}"'
+    # coins
+    coins = {"topleft": (0, 0, f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z", f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},1 A{r - 1},{r - 1} 0 0 0 1,{r} Z"),
+             "topright": (2, 0, f"M0,0 A{r},{r} 0 0 1 {r},{r} L0,{r} Z", f"M0,0 A{r},{r} 0 0 1 {r},{r} L{r - 1},{r} A{r - 1},{r - 1} 0 0 0 0,1 Z"),
+             "bottomleft": (0, 2, f"M0,0 L{r},0 L{r},{r} A{r},{r} 0 0 1 0,0 Z", f"M0,0 L1,0 A{r - 1},{r - 1} 0 0 0 {r},{r - 1} L{r},{r} A{r},{r} 0 0 1 0,0 Z"),
+             "bottomright": (2, 2, f"M0,0 L{r},0 A{r},{r} 0 0 1 0,{r} Z", f"M{r},0 L{r - 1},0 A{r - 1},{r - 1} 0 0 1 0,{r - 1} L0,{r} A{r},{r} 0 0 0 {r},0 Z")}
+    for nom, (i, j, d, liseré) in coins.items():
+        x, y = place(i, j)
+        e.append(f'<g id="{nom}" transform="translate({x},{y})"><path d="{d}" {fond}/><path d="{liseré}" {trait}/>'
+                 f'<rect width="{r}" height="{r}" fill="none"/></g>')
+        e.append(f'<g id="mask-{nom}" transform="translate({x},{y + 3 * T})"><path d="{d}" fill="#000"/>'
+                 f'<rect width="{r}" height="{r}" fill="none"/></g>')
+    # bords et centre (étirés par Plasma)
+    L = 10
+    bords = {"top": (1, 0, L, r, (0, 0, L, 1)), "bottom": (1, 2, L, r, (0, r - 1, L, 1)),
+             "left": (0, 1, r, L, (0, 0, 1, L)), "right": (2, 1, r, L, (r - 1, 0, 1, L))}
+    for nom, (i, j, w, h, (lx, ly, lw, lh)) in bords.items():
+        x, y = place(i, j)
+        e.append(f'<g id="{nom}" transform="translate({x},{y})"><rect width="{w}" height="{h}" {fond}/>'
+                 f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {trait}/></g>')
+        e.append(f'<rect id="mask-{nom}" x="{x}" y="{y + 3 * T}" width="{w}" height="{h}" fill="#000"/>')
+    x, y = place(1, 1)
+    e.append(f'<rect id="center" x="{x}" y="{y}" width="{L}" height="{L}" {fond}/>')
+    e.append(f'<rect id="mask-center" x="{x}" y="{y + 3 * T}" width="{L}" height="{L}" fill="#000"/>')
+    # marges intérieures (contenu)
+    for k, (w, h) in {"top": (L, marges[0]), "bottom": (L, marges[2]), "left": (marges[3], L),
+                      "right": (marges[1], L)}.items():
+        e.append(f'<rect id="hint-{k}-margin" x="{x0 + 7 * T}" y="{y0 + list("tblr").index(k[0]) * T}" '
+                 f'width="{w}" height="{h}" fill="none"/>')
+    # ombre douce (dégradés), décalée vers le bas
+    if ombre:
+        s = ombre
+        ht = haut_ombre if haut_ombre is not None else max(4, s - decal)
+        bas = s + decal
+        d = [f'<radialGradient id="oc" cx="1" cy="1" r="1"><stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
+             f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
+             '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>']
+        for nom, (vx, vy) in {"t": (0, 1), "b": (0, 0), "l": (1, 0), "r": (0, 0)}.items():
+            pass
+        d.append(f'<linearGradient id="ov" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
+                 f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
+                 '<stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>')
+        e.insert(0, "<defs>" + "".join(d) + "</defs>")
+        sx0, sy0 = x0 + 9 * T, y0
+        tailles = {"topleft": (s, ht), "topright": (s, ht), "bottomleft": (s, bas), "bottomright": (s, bas)}
+        rot = {"topleft": 0, "topright": 90, "bottomright": 180, "bottomleft": 270}
+        for n, (w, h) in tailles.items():
+            i = list(tailles).index(n)
+            cx, cy = sx0 + (i % 2) * 2 * T, sy0 + (i // 2) * 2 * T
+            # coin : quart de dégradé radial orienté vers l'extérieur
+            fx = {"topleft": (1, 1), "topright": (0, 1), "bottomleft": (1, 0), "bottomright": (0, 0)}[n]
+            e.append(f'<radialGradient id="g{n}" cx="{fx[0]}" cy="{fx[1]}" r="1">'
+                     f'<stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
+                     f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
+                     '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>')
+            e.append(f'<rect id="shadow-{n}" x="{cx}" y="{cy}" width="{w}" height="{h}" fill="url(#g{n})"/>')
+        for n, (w, h, x1, y1, x2, y2) in {"top": (L, ht, 0, 1, 0, 0), "bottom": (L, bas, 0, 0, 0, 1),
+                                          "left": (s, L, 1, 0, 0, 0), "right": (s, L, 0, 0, 1, 0)}.items():
+            i = list(("top", "bottom", "left", "right")).index(n)
+            e.append(f'<linearGradient id="l{n}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">'
+                     f'<stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
+                     f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
+                     '<stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>')
+            e.append(f'<rect id="shadow-{n}" x="{sx0 + i * T}" y="{sy0 + 5 * T}" width="{w}" height="{h}" fill="url(#l{n})"/>')
+        e.append(f'<rect id="shadow-center" x="{sx0}" y="{sy0 + 7 * T}" width="{L}" height="{L}" fill="none"/>')
+        for k, v in {"top": ht, "bottom": bas, "left": s, "right": s}.items():
+            w, h = (L, v) if k in ("top", "bottom") else (v, L)
+            e.append(f'<rect id="shadow-hint-{k}-margin" x="{sx0 + 5 * T}" y="{sy0 + list(("top", "bottom", "left", "right")).index(k) * T}" '
+                     f'width="{w}" height="{h}" fill="none"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{x0 + 16 * T}" height="{y0 + 9 * T}">'
+            f'{STYLE}{"".join(e)}</svg>\n')
+
+
+ELEMENTS = {
+    # chemin : (rayon, marges haut/droite/bas/gauche, opacité translucide, ombre)
+    "dialogs/background.svg": (14, (10, 10, 10, 10), 0.86, 22),
+    "widgets/panel-background.svg": (16, (5, 8, 5, 8), 0.78, 16),
+    "widgets/tooltip.svg": (10, (8, 10, 8, 10), 0.90, 14),
+    "widgets/background.svg": (18, (14, 14, 14, 14), 0.80, 18),
+}
+
+
+def generer():
+    for chemin, (r, marges, translucide, ombre) in ELEMENTS.items():
+        for sous, op in (("", 0.96), ("translucent/", translucide), ("opaque/", 1.0)):
+            p = os.path.join(SORTIE, sous + chemin)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(cadre(r, marges, op, ombre=0 if sous == "opaque/" else ombre))
+    meta = {"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": "nounoursos", "Name": "NounoursOS",
+                        "Description": "Style Plasma de NounoursOS : verre dépoli, coins arrondis, ombre douce",
+                        "License": "CC-BY-SA-4.0", "Version": "2.0", "Website": "https://nounourscorp.fr/"},
+            "X-Plasma-API-Minimum-Version": "6.0"}
+    with open(os.path.join(SORTIE, "metadata.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=4, ensure_ascii=False)
+    with open(os.path.join(SORTIE, "plasmarc"), "w") as f:
+        # Pas de fichier « colors » : le style suit le schéma de couleurs du thème NounoursOS
+        f.write("[ContrastEffect]\nenabled=true\ncontrast=0.25\nintensity=1.6\nsaturation=1.8\n\n"
+                "[BlurBehindEffect]\nenabled=true\ncontrast=0.9\nintensity=1.0\nsaturation=1.6\n\n"
+                "[AdaptiveTransparency]\nenabled=true\n")
+    print(f"Style Plasma : {SORTIE}")
+
+
+if __name__ == "__main__":
+    generer()

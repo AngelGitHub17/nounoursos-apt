@@ -1,0 +1,8 @@
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=kwin4_decoration_qml_nounoursos
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
+
+[TabBox]
+LayoutName=thumbnail_grid

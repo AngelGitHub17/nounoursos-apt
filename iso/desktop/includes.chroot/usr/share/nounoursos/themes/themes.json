@@ -7,11 +7,11 @@
       "clair",
       "sombre"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
-      "clair": "breeze",
-      "sombre": "breeze-dark"
+      "clair": "Papirus",
+      "sombre": "Papirus-Dark"
     },
     "pointeur": [
       "NounoursOS",
@@ -40,14 +40,14 @@
       "clair",
       "sombre"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
-      "clair": "breeze",
-      "sombre": "breeze-dark"
+      "clair": "Papirus",
+      "sombre": "Papirus-Dark"
     },
     "pointeur": [
-      "breeze_cursors",
+      "NounoursOS",
       24
     ],
     "sons": "NounoursOS",
@@ -79,8 +79,8 @@
     "modes": [
       "sombre"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
       "sombre": "Papirus-Dark"
     },
@@ -152,8 +152,8 @@
       "clair",
       "sombre"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
       "clair": "Papirus-Light",
       "sombre": "Papirus-Dark"
@@ -192,11 +192,11 @@
       "clair",
       "sombre"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
-      "clair": "breeze",
-      "sombre": "breeze-dark"
+      "clair": "Papirus",
+      "sombre": "Papirus-Dark"
     },
     "pointeur": [
       "NounoursOS",
@@ -232,8 +232,8 @@
       "sombre",
       "clair"
     ],
-    "style": "Breeze",
-    "deco": "breeze",
+    "style": "NounoursOS",
+    "deco": "nounoursos",
     "icones": {
       "clair": "breeze",
       "sombre": "breeze-dark"

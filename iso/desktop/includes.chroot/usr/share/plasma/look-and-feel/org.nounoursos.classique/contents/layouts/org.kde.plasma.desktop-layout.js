@@ -20,11 +20,10 @@ panel.location = "bottom";
 panel.height = Math.round(gridUnit * 2.6);
 try { panel.floating = true; } catch (e) {}
 
-var menu = panel.addWidget("org.kde.plasma.kickoff");
-menu.currentConfigGroup = ["General"];
-menu.writeConfig("icon", "nounoursos");
-
-panel.addWidget("org.kde.plasma.pager");
+panel.addWidget("org.nounoursos.menu");            // menu de l'ourson
+var lanceur = panel.addWidget("org.kde.plasma.icon");  // toutes les applis en plein écran (Meta+A)
+lanceur.currentConfigGroup = ["General"];
+lanceur.writeConfig("url", "file:///usr/share/applications/nounoursos-lanceur.desktop");
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
@@ -33,7 +32,7 @@ tasks.writeConfig("launchers", [
     "preferred://browser",
     "applications:NounoursLauncher.desktop",
     "applications:org.kde.konsole.desktop",
-    "applications:org.kde.discover.desktop",
+    "applications:nounoursos-magasin.desktop",
     "applications:nounoursos-parametres.desktop"
 ]);
 

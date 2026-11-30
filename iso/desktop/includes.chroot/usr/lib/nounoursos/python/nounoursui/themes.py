@@ -89,6 +89,8 @@ def changer_mode(mode):
     if not t or mode not in t["modes"]:
         return None
     _run(["plasma-apply-colorscheme", nom_couleurs(t, mode)])
+    if t["style"] == "NounoursOS" and (DEMO or os.path.isdir(f"/usr/share/Kvantum/{nom_couleurs(t, mode)}")):
+        _kw("Kvantum/kvantum.kvconfig", "General", "theme", nom_couleurs(t, mode))
     icones = t["icones"].get(mode)
     if icones:
         _icones(icones)
@@ -107,14 +109,24 @@ def _icones(nom):
 
 
 def _apparence(t, mode):
-    # Style des applis et décoration des fenêtres
-    _kw("kdeglobals", "KDE", "widgetStyle", t["style"])
+    # Style des applis : Kvantum NounoursOS assorti au schéma (Oxygen pour Rétro)
+    couleurs = nom_couleurs(t, mode)
+    if t["style"] == "NounoursOS" and (DEMO or os.path.isdir(f"/usr/share/Kvantum/{couleurs}")):
+        _kw("Kvantum/kvantum.kvconfig", "General", "theme", couleurs)
+        _kw("kdeglobals", "KDE", "widgetStyle", "kvantum")
+    else:
+        _kw("kdeglobals", "KDE", "widgetStyle", "Oxygen" if t["style"] == "Oxygen" else "Breeze")
+    # Barres et menus (style Plasma NounoursOS) et sélecteur de fenêtres en vignettes
+    if DEMO or os.path.isdir("/usr/share/plasma/desktoptheme/nounoursos"):
+        _run(["plasma-apply-desktoptheme", "nounoursos"])
+    _kw("kwinrc", "TabBox", "LayoutName", "thumbnail_grid")
+    # Décoration des fenêtres
     if t["deco"] == "oxygen":
         _kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.oxygen")
         _kw("kwinrc", "org.kde.kdecoration2", "theme", "Oxygen")
     else:
-        _kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
-        _kw("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+        _kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+        _kw("kwinrc", "org.kde.kdecoration2", "theme", "kwin4_decoration_qml_nounoursos")
     # Icônes, pointeur, sons
     if t["icones"].get(mode):
         _icones(t["icones"][mode])

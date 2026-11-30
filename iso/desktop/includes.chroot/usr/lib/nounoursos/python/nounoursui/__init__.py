@@ -520,7 +520,10 @@ def apply_color_scheme(dark, accent=None):
         if themes.changer_mode("sombre" if dark else "clair"):
             return
     nom = teinte_de(accent or read_conf("apparence.conf", {"accent": HONEY}).get("accent"))
-    spawn(["plasma-apply-colorscheme", f"NounoursOS{nom}{'Sombre' if dark else 'Clair'}"])
+    schema = f"NounoursOS{nom}{'Sombre' if dark else 'Clair'}"
+    spawn(["plasma-apply-colorscheme", schema])
+    if os.path.isdir(f"/usr/share/Kvantum/{schema}"):       # style des applis assorti
+        spawn(["kwriteconfig6", "--file", "Kvantum/kvantum.kvconfig", "--group", "General", "--key", "theme", schema])
 
 
 def apply_accent(accent):

@@ -1,8 +1,9 @@
 [KDE]
+widgetStyle=kvantum
 LookAndFeelPackage=org.nounoursos.classique
 
 [Icons]
-Theme=breeze
+Theme=Papirus
 
 [General]
 BrowserApplication=nounours-browser.desktop

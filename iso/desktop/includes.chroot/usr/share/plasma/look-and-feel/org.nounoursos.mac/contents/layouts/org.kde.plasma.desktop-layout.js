@@ -21,9 +21,7 @@ top.location = "top";
 top.height = Math.round(gridUnit * 1.6);
 try { top.floating = false; } catch (e) {}
 
-var menu = top.addWidget("org.kde.plasma.kickoff");
-menu.currentConfigGroup = ["General"];
-menu.writeConfig("icon", "nounoursos");
+top.addWidget("org.nounoursos.menu");         // menu de l'ourson (à la place du menu K)
 
 top.addWidget("org.kde.plasma.appmenu");
 top.addWidget("org.kde.plasma.panelspacer");
@@ -58,7 +56,7 @@ tasks.writeConfig("launchers", [
     "applications:nounoursos-jeux.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:org.kde.kate.desktop",
-    "applications:org.kde.discover.desktop",
+    "applications:nounoursos-magasin.desktop",
     "applications:nounoursos-parametres.desktop"
 ]);
 tasks.writeConfig("iconSpacing", 2);

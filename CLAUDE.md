@@ -44,7 +44,9 @@ iso/
   assets/                 Générateurs : identite.py (logo, fonds, GRUB, Plymouth, SDDM, installateur, ISO),
                           icones.py (icônes Paramètres), make-themes.py (teintes + fonds assortis),
                           curseur.py, sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server),
-                          themes.py (pack de thèmes : couleurs, fonds, aperçus, themes.json)
+                          themes.py (pack de thèmes : couleurs, fonds, aperçus, themes.json),
+                          plasma_theme.py (thème Plasma « nounoursos » : dock, panneau, bulles arrondis),
+                          kvantum.py (style d'applications Kvantum par schéma, base KvGnome GPL-3.0+)
   bootloaders/splash.svg  Menu de démarrage de l'ISO
   outils/                 fusionner-iso.bat / .sh (ISO > 2 Gio découpée)
 scripts/
@@ -147,4 +149,6 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       dkparkofwebOVH, `www4/nounoursos/`) les affiche « Bientôt » jusqu'à ce que la Release contienne
       `NounoursOS-pos-<version>-amd64.iso` / `NounoursOS-pos-server-<version>-amd64.iso` (ou `.partN` + `.sha256`) :
       garder exactement ces noms dans iso.yml
-- [ ] 2.0 : Debian 14 « Forky » avec assistant de mise à niveau
+- [ ] 2.0 « look NounoursOS » : thème Plasma, décoration QML (feux tricolores), Kvantum, menu de l'ourson,
+      Papirus ; fichiers sources dans `iso/assets` + `kwin/decorations/kwin4_decoration_qml_nounoursos`
+- [ ] 3.0 : Debian 14 « Forky » avec assistant de mise à niveau

@@ -130,8 +130,55 @@ def lanceur():
     return plasma(LANCEUR_ORDRE)
 
 
+# 2.0 : nouveau look (menu de l'ourson à la place du menu K, style Plasma, applis et fenêtres NounoursOS)
+MENU_AJOUT = """
+panels().forEach(function (p) {
+    var w = p.widgets(), k = false, m = false;
+    for (var i = 0; i < w.length; i++) {
+        if (w[i].type == "org.kde.plasma.kickoff" || w[i].type == "org.kde.plasma.kicker") k = true;
+        if (w[i].type == "org.nounoursos.menu") m = true;
+    }
+    if (k && !m) p.addWidget("org.nounoursos.menu");
+});
+"""
+MENU_RETRAIT = """
+panels().forEach(function (p) {
+    var w = p.widgets(), m = false;
+    for (var i = 0; i < w.length; i++) if (w[i].type == "org.nounoursos.menu") m = true;
+    if (!m) return;
+    for (var j = 0; j < w.length; j++)
+        if (w[j].type == "org.kde.plasma.kickoff" || w[j].type == "org.kde.plasma.kicker") w[j].remove();
+});
+"""
+# Le menu K était le premier élément : le menu de l'ourson prend sa place (écrit à part, sinon Plasma
+# réécrit l'ordre après un ajout ou un retrait ; appliqué à la prochaine ouverture de session)
+MENU_ORDRE = """
+panels().forEach(function (p) {
+    var w = p.widgets(), m = null;
+    for (var i = 0; i < w.length; i++) if (w[i].type == "org.nounoursos.menu") m = w[i];
+    if (!m) return;
+    p.currentConfigGroup = ["General"];
+    var ordre = (p.readConfig("AppletOrder") || "").split(";").filter(function (x) { return x && x != String(m.id); });
+    ordre.unshift(String(m.id));
+    p.writeConfig("AppletOrder", ordre.join(";"));
+});
+"""
+
+
+def nouveau_look():
+    if plasma(MENU_AJOUT):
+        time.sleep(4)
+        plasma(MENU_RETRAIT)
+        time.sleep(4)
+        plasma(MENU_ORDRE)
+    p = subprocess.run(["nounoursos-theme", "actuel"], capture_output=True, text=True).stdout.split()
+    subprocess.run(["nounoursos-theme", "appliquer", *(p or ["origami"])], capture_output=True)
+    return True
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
-          ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur)]
+          ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
+          ("2.0-nouveau-look", nouveau_look)]
 
 
 def main():

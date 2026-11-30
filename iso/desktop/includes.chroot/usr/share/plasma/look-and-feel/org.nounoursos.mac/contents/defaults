@@ -1,24 +1,24 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=kvantum
 
 [kdeglobals][General]
 ColorScheme=NounoursOSMielClair
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=Papirus
 
 [plasmarc][Theme]
-name=default
+name=nounoursos
 
 [kcminputrc][Mouse]
 cursorTheme=NounoursOS
 
 [kwinrc][WindowSwitcher]
-LayoutName=org.kde.breeze.desktop
+LayoutName=thumbnail_grid
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=kwin4_decoration_qml_nounoursos
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 

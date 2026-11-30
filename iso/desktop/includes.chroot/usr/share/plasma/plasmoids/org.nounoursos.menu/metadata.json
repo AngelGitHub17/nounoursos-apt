@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Application Launchers",
+        "Description": "Le menu de l'ourson : à propos, Paramètres, Magasin, veille, redémarrer, éteindre…",
+        "Icon": "nounoursos",
+        "Id": "org.nounoursos.menu",
+        "License": "GPL-2.0-or-later",
+        "Name": "Menu NounoursOS",
+        "Version": "2.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.launchermenu" ]
+}

@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Authors": [{ "Name": "NounoursCorp" }],
+        "Category": "",
+        "Description": "Fenêtres NounoursOS : coins arrondis, boutons ronds, couleurs du thème",
+        "Id": "kwin4_decoration_qml_nounoursos",
+        "License": "GPL-2.0-or-later",
+        "Name": "NounoursOS",
+        "Version": "2.0"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
