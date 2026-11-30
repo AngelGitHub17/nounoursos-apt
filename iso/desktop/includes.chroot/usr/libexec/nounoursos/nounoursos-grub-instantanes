@@ -1,0 +1,21 @@
+#!/bin/sh
+# NounoursOS — garde le menu « États précédents » à jour (appelé après chaque passage d'APT).
+#   nounoursos-grub-instantanes            régénère grub.cfg si la liste des instantanés a changé
+#   nounoursos-grub-instantanes apres-maj  idem + affiche le menu au prochain démarrage
+#   nounoursos-grub-instantanes reussi     démarrage réussi après une mise à jour : menu de nouveau discret
+set -e
+ETAT=/var/lib/nounoursos
+[ -f /etc/snapper/configs/root ] || exit 0
+[ -x /etc/grub.d/42_nounoursos_instantanes ] && command -v update-grub >/dev/null || exit 0
+mkdir -p "$ETAT"
+case "${1:-}" in
+  apres-maj) touch "$ETAT/maj-recente" ;;
+  reussi)
+    [ -f "$ETAT/maj-recente" ] || exit 0
+    rm -f "$ETAT/maj-recente"
+    update-grub >/dev/null 2>&1 || true
+    exit 0 ;;
+esac
+empreinte=$( (ls -1 /.snapshots 2>/dev/null; ls -1 /boot 2>/dev/null; [ -f "$ETAT/maj-recente" ] && echo maj) | md5sum | cut -c1-32)
+[ "$empreinte" = "$(cat "$ETAT/grub-instantanes" 2>/dev/null)" ] && exit 0
+update-grub >/dev/null 2>&1 && echo "$empreinte" > "$ETAT/grub-instantanes" || true

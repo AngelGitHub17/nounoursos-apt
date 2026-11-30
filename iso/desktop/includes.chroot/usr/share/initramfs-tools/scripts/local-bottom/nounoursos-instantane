@@ -1,0 +1,35 @@
+#!/bin/sh
+# NounoursOS — démarrer sur un instantané Btrfs (entrée « État du … » du menu de démarrage).
+# L'instantané est en lecture seule : on pose par-dessus une couche en mémoire (overlay) pour que le
+# système démarre normalement. Rien n'est écrit dans l'instantané ; tout est oublié à l'arrêt, sauf
+# /home (monté depuis @home par fstab) et ce que l'utilisateur choisit de « garder ».
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+numero=""
+for arg in $(cat /proc/cmdline); do
+  case "$arg" in nounoursos.instantane=*) numero="${arg#nounoursos.instantane=}" ;; esac
+done
+[ -n "$numero" ] || exit 0
+
+. /scripts/functions
+modprobe overlay 2>/dev/null || true
+base=/run/nounoursos-instantane
+mkdir -p "$base/bas" "$base/haut"
+if ! mount -n -o move "${rootmnt}" "$base/bas"; then
+  log_failure_msg "NounoursOS : impossible de préparer l'instantané $numero"
+  exit 0
+fi
+mount -n -t tmpfs -o mode=0755,size=50% tmpfs "$base/haut"
+mkdir -p "$base/haut/donnees" "$base/haut/travail"
+if mount -n -t overlay -o "lowerdir=$base/bas,upperdir=$base/haut/donnees,workdir=$base/haut/travail" \
+     overlay "${rootmnt}"; then
+  echo "$numero" > "$base/numero"
+  log_success_msg "NounoursOS : démarrage sur l'instantané $numero"
+else
+  # Sans overlay, on démarre quand même l'instantané en lecture seule plutôt que rien
+  mount -n -o move "$base/bas" "${rootmnt}"
+  log_failure_msg "NounoursOS : instantané $numero en lecture seule"
+fi
+exit 0

@@ -1,0 +1,13 @@
+[Unit]
+Description=NounoursOS : démarrage réussi après une mise à jour (menu de démarrage de nouveau discret)
+After=graphical.target multi-user.target
+ConditionPathExists=/var/lib/nounoursos/maj-recente
+ConditionKernelCommandLine=!nounoursos.instantane
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 120
+ExecStart=/usr/libexec/nounoursos/nounoursos-grub-instantanes reussi
+
+[Install]
+WantedBy=graphical.target multi-user.target

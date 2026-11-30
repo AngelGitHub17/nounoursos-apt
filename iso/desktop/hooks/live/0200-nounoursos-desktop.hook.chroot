@@ -75,6 +75,7 @@ systemctl enable nounoursos-maj-demarrage.service || true
 systemctl enable nounoursos-parefeu-init.service || true
 # Retour en arrière : instantanés Btrfs préparés au premier démarrage de la machine installée
 systemctl enable nounoursos-instantanes.service || true
+systemctl enable nounoursos-demarrage-reussi.service || true
 # Calamares : étape « Fonctions » (cases à cocher, depuis /usr/share/nounoursos/fonctions.json)
 python3 - <<'PY'
 import json

@@ -2911,8 +2911,32 @@ class Settings(QMainWindow):
         pg = page("Retour en arrière", "Une mise à jour ou un réglage a cassé quelque chose ? Remettez le "
                                        "système dans l'état d'avant. Vos documents (dossier personnel) ne "
                                        "bougent jamais.")
-        liste = self._instantanes()
         self.ret_msg = label("", "sub", wrap=True)
+        # Démarré sur un état précédent depuis le menu de démarrage (overlay en mémoire)
+        essai = os.environ.get("NOUNOURSOS_ESSAI_INSTANTANE") if DEMO else None
+        try:
+            with open("/run/nounoursos-instantane/numero") as f:
+                essai = f.read().strip()
+        except OSError:
+            pass
+        if essai:
+            card = Card()
+            card.add(SettingRow(f"Vous essayez l'état n° {essai}",
+                                "NounoursOS a démarré sur un état précédent, sans rien modifier : tant que vous ne "
+                                "le gardez pas, le prochain redémarrage revient à l'état actuel. Vos documents "
+                                "sont ceux d'aujourd'hui.", None, real_icon("", 26, key="retour")))
+            garder = button("Garder cet état", "primary", lambda: self._ret_action(
+                ["instantane-garder"], "Copie de cet état en cours (quelques minutes)…",
+                "C'est fait : redémarrez pour retrouver cet état pour de bon."))
+            card.add(SettingRow("Ça fonctionne mieux ainsi ?", "« Garder cet état » le rend définitif (une copie de "
+                                "l'état actuel est conservée par sécurité).", garder))
+            card.add(SettingRow("Revenir à l'état actuel", None,
+                                button("Redémarrer", None, lambda: spawn(["qdbus6", "org.kde.LogoutPrompt",
+                                                                          "/LogoutPrompt", "promptReboot"]))))
+            pg.body.addWidget(card)
+            pg.body.addWidget(self.ret_msg)
+            return finish(pg)
+        liste = self._instantanes()
         if liste is None:
             try:
                 fs = subprocess.run(["findmnt", "-no", "FSTYPE", "/"], capture_output=True, text=True,
@@ -2967,6 +2991,10 @@ class Settings(QMainWindow):
             b.clicked.connect(lambda _=False, x=x, t=titre: self._ret_restaurer(x, t))
             card2.add(SettingRow(titre, self._date_fr(x["date"]) + ("  ·  conservé" if x["important"] else ""), b))
         pg.body.addWidget(card2)
+        pg.body.addWidget(label("NounoursOS ne démarre plus après une mise à jour ? Au démarrage, ouvrez « États "
+                                "précédents de NounoursOS » dans le menu (il s'affiche tout seul après chaque mise à "
+                                "jour) : le système démarre dans son état d'avant, et vous pourrez le garder ici.",
+                                "sub", wrap=True))
         pg.body.addWidget(label("Les instantanés ne remplacent pas une sauvegarde : ils sont sur le même disque. "
                                 "Pour vos documents, utilisez la Capsule temporelle.", "sub", wrap=True))
         pg.body.addWidget(self.ret_msg)

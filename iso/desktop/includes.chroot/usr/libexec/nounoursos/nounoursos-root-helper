@@ -218,6 +218,29 @@ UNIT
     d=$(printf '%s' "${2:-Point de restauration}" | tr -cd '[:alnum:] àâäçéèêëîïôöùûüÿÀÂÇÉÈÊËÎÔÙÛ._:()-' | cut -c1-80)
     snapper -c root create -c number -d "$d" --userdata "important=yes" -p
     ;;
+  instantane-garder)
+    # Démarré sur un instantané (overlay) : on recopie cet état dans le sous-volume système @,
+    # qui n'est pas monté comme racine en ce moment. /home, journaux et cache ne sont pas touchés.
+    n=$(cat /run/nounoursos-instantane/numero 2>/dev/null || true)
+    case "$n" in ''|*[!0-9]*) echo "Ce démarrage n'est pas un instantané." >&2; exit 2 ;; esac
+    racine=$(findmnt -no SOURCE /run/nounoursos-instantane/bas | sed 's/\[.*//')
+    sousvol=$(findmnt -no FSROOT /run/nounoursos-instantane/bas)
+    systeme=${sousvol%%/.snapshots/*}
+    [ -n "$racine" ] && [ -n "$systeme" ] && [ "$systeme" != "$sousvol" ] || { echo "Disposition Btrfs inattendue." >&2; exit 3; }
+    tmp=/run/nounoursos-garder; mkdir -p "$tmp"
+    mount -o rw,subvolid=5 "$racine" "$tmp"
+    trap 'umount "$tmp" 2>/dev/null || true' EXIT
+    touch "$tmp/.nounoursos-ecriture" 2>/dev/null && rm -f "$tmp/.nounoursos-ecriture" || { echo "Le disque est en lecture seule." >&2; exit 3; }
+    cible="$tmp$systeme"; source="$tmp$sousvol"
+    [ -d "$cible/.snapshots" ] && [ -d "$source/usr" ] || { echo "Sous-volumes introuvables." >&2; exit 3; }
+    # Copie de secours de l'état actuel de @ (accessible ensuite dans Retour en arrière)
+    btrfs subvolume snapshot -r "$cible" "$tmp/@avant-retour-$(date +%Y%m%d-%H%M%S)" >/dev/null 2>&1 || true
+    rsync -aAXH --delete --info=progress2 \
+      --exclude=/.snapshots --exclude=/home/ --exclude=/var/log/ --exclude=/var/cache/ --exclude=/swap/ \
+      --exclude=/proc/ --exclude=/sys/ --exclude=/dev/ --exclude=/run/ --exclude=/tmp/ --exclude=/boot/efi/ \
+      "$source/" "$cible/"
+    echo "État $n gardé. Redémarrez pour l'utiliser."
+    ;;
   instantane-restaurer)
     # Remet les fichiers du système (hors /home, journaux et cache) dans l'état de l'instantané N
     case "$2" in ''|*[!0-9]*) echo "usage: instantane-restaurer <numéro>" >&2; exit 2 ;; esac

@@ -210,6 +210,10 @@ take "$P" "$D" "usr/share/Kvantum/NounoursOS*"
 take "$P" "$D" "etc/xdg/Kvantum/kvantum.kvconfig"
 take "$P" "$D" "etc/xdg/kwinrc"
 take "$P" "$D" "etc/xdg/plasmarc"
+take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-instantane"
+take "$P" "$D" "usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane"
+take "$P" "$D" "etc/grub.d/42_nounoursos_instantanes"
+take "$P" "$D" "etc/apt/apt.conf.d/81nounoursos-instantanes"
 take "$P" "$C" "usr/share/icons/hicolor/*/apps/nounoursos.*"
 take "$P" "$C" "usr/share/nounoursos/logo*"
 take "$P" "$C" "usr/share/nounoursos/grub-background.png"
@@ -258,6 +262,16 @@ if [ "$1" = "configure" ]; then
   # Retour en arrière : prépare snapper si le système est en Btrfs (sans effet sinon)
   systemctl enable nounoursos-instantanes.service >/dev/null 2>&1 || true
   if [ -d /run/systemd/system ]; then systemctl start --no-block nounoursos-instantanes.service >/dev/null 2>&1 || true; fi
+  # 2.0 : démarrer sur un état précédent (initramfs avec overlay, entrées du menu de démarrage)
+  systemctl enable nounoursos-demarrage-reussi.service >/dev/null 2>&1 || true
+  S=$(cat /usr/share/initramfs-tools/hooks/nounoursos-instantane \
+          /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane 2>/dev/null | md5sum | cut -c1-32)
+  if [ "$S" != "$(cat /var/lib/nounoursos/initramfs-instantane 2>/dev/null)" ] && command -v update-initramfs >/dev/null \
+     && [ ! -e /run/nounoursos-instantane/numero ]; then
+    mkdir -p /var/lib/nounoursos
+    update-initramfs -u >/dev/null 2>&1 && echo "$S" > /var/lib/nounoursos/initramfs-instantane || true
+  fi
+  [ -x /usr/libexec/nounoursos/nounoursos-grub-instantanes ] && /usr/libexec/nounoursos/nounoursos-grub-instantanes >/dev/null 2>&1 || true
   # Curseur NounoursOS par défaut, aussi pour les applications hors KDE
   update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme \
     /usr/share/icons/NounoursOS/cursor.theme 95 >/dev/null 2>&1 || true

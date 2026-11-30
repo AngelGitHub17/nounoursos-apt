@@ -1,0 +1,58 @@
+#!/bin/sh
+# NounoursOS — menu de démarrage : « États précédents de NounoursOS » (instantanés snapper du système).
+# Chaque entrée démarre le noyau de l'instantané, posé sur une couche en mémoire (initramfs
+# nounoursos-instantane) : on peut essayer sans rien casser, puis « Garder cet état » dans Paramètres.
+# Après une mise à jour, le menu s'affiche au démarrage suivant (puis redevient discret).
+set -e
+MAX=${NOUNOURSOS_INSTANTANES_MAX:-6}
+SNAP=${NOUNOURSOS_SNAPSHOTS:-/.snapshots}
+ETAT=${NOUNOURSOS_ETAT:-/var/lib/nounoursos}
+
+[ -f /etc/snapper/configs/root ] || [ -n "$NOUNOURSOS_SNAPSHOTS" ] || exit 0
+[ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || [ -n "$NOUNOURSOS_SNAPSHOTS" ] || exit 0
+uuid=$(findmnt -no UUID / 2>/dev/null || true)
+sousvol=$(findmnt -no FSROOT / 2>/dev/null || echo /@)
+[ -n "$uuid" ] || exit 0
+[ "$sousvol" = "/" ] && sousvol=""
+
+if [ -f "$ETAT/maj-recente" ]; then
+  cat <<GRUB
+# Mise à jour récente : menu visible pour pouvoir revenir à l'état d'avant
+set timeout_style=menu
+if [ "\${timeout}" = 0 ]; then set timeout=5; fi
+GRUB
+fi
+
+entrees=""
+n=0
+for d in $(ls -1 "$SNAP" 2>/dev/null | grep -E '^[0-9]+$' | sort -rn); do
+  info="$SNAP/$d/info.xml"
+  racine="$SNAP/$d/snapshot"
+  [ -f "$info" ] && [ -d "$racine/boot" ] || continue
+  noyau=$(ls -1 "$racine"/boot/vmlinuz-* 2>/dev/null | sort -V | tail -1)
+  [ -n "$noyau" ] || continue
+  version=${noyau##*/vmlinuz-}
+  initrd="$racine/boot/initrd.img-$version"
+  [ -f "$initrd" ] || continue
+  date=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$info" | head -1)
+  desc=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$info" | head -1 | tr -d '"$`\\')
+  jour=$(date -d "${date} UTC" "+%d/%m/%Y à %H:%M" 2>/dev/null || echo "$date")
+  titre="État du $jour${desc:+ — $desc}"
+  chemin="$sousvol/.snapshots/$d/snapshot"
+  entrees="$entrees
+  menuentry '$(printf '%s' "$titre" | sed "s/'/’/g")' --class nounoursos --id nounoursos-instantane-$d {
+    insmod btrfs
+    search --no-floppy --fs-uuid --set=root $uuid
+    echo 'Démarrage de NounoursOS dans son état du $jour…'
+    linux $chemin/boot/vmlinuz-$version root=UUID=$uuid rootflags=subvol=${chemin#/} ro quiet splash nounoursos.instantane=$d
+    initrd $chemin/boot/initrd.img-$version
+  }"
+  n=$((n + 1))
+  [ "$n" -lt "$MAX" ] || break
+done
+
+[ -n "$entrees" ] || exit 0
+cat <<GRUB
+submenu 'États précédents de NounoursOS' --class nounoursos --id nounoursos-instantanes {$entrees
+}
+GRUB
