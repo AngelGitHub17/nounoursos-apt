@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Trois éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`). Deux à venir : **NounoursOS for POS** (`pos`, poste de caisse NounoursPOS)
 et **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (1.4 « Miel »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (1.5 « Câlin »).
 
 Tout est en **français** : interface, commentaires, messages de commit, notes de version.
 
@@ -43,7 +43,8 @@ iso/
   nt/                     Posée par-dessus desktop/ : pin noyau backports, Wine, nounoursos-exe
   assets/                 Générateurs : identite.py (logo, fonds, GRUB, Plymouth, SDDM, installateur, ISO),
                           icones.py (icônes Paramètres), make-themes.py (teintes + fonds assortis),
-                          curseur.py, sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server)
+                          curseur.py, sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server),
+                          themes.py (pack de thèmes : couleurs, fonds, aperçus, themes.json)
   bootloaders/splash.svg  Menu de démarrage de l'ISO
   outils/                 fusionner-iso.bat / .sh (ISO > 2 Gio découpée)
 scripts/
@@ -56,7 +57,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
-`apercu`, `migration`, `streamer`). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -91,6 +92,10 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - Cockpit (Server) : `cockpit-ws --no-tls --port 9090 --local-session=cockpit-bridge` dans un conteneur,
   puis Chromium headless sur `http://127.0.0.1:9090/cockpit/@localhost/nounoursos/index.html`
   (attendre ~10 s : la page interroge `nounoursos-roles etat`).
+- Thèmes : `nounoursos-theme appliquer neon` dans `dbus-run-session` (HOME jetable), puis lire kdeglobals/kwinrc ;
+  rendu : `systemsettings` sous Xvfb avec `QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE`.
+- Installateur : `calamares -d -c <dossier>` (settings.conf réduit à netinstall + nounoursos-fonctions,
+  lien `qml` vers /usr/share/calamares/qml) sous Xvfb ; le module Python se teste avec un faux `libcalamares`.
 - Minecraft : `NOUNOURSOS_MINECRAFT=<dossier> nounoursos-minecraft installer 1.21.11 --accepter-cluf`.
 
 ## Tâches
@@ -113,6 +118,13 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] LocalSend, widgets Météo/Agenda, NounoursAccount, Minecraft en 1 clic, kit streamer OBS, curseur et sons
 - [x] Server : Cockpit NounoursOS + rôles (paquets `nounoursos-server`, `nounoursos-minecraft`)
 
+### Fait (1.5 « Câlin »)
+- [x] Pack de thèmes (`iso/assets/themes.py` → themes.json, `nounoursos-theme`), clair/sombre au soleil
+- [x] Fonctions à cocher : `usr/share/nounoursos/fonctions.json` = source unique (étape netinstall de
+      Calamares générée par le hook, module `/usr/lib/calamares/modules/nounoursos-fonctions`,
+      `/etc/nounoursos/fonctions.conf`, `nounoursos-fonction actif <clé>`, Paramètres › Fonctions)
+- [x] Automatisations (`nounoursos-automatisations`), Coffre-fort (gocryptfs), Point d'accès Wi-Fi
+
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
 - [x] NounoursNT : rebaptême (textes + images), workflow de construction et de publication
@@ -128,7 +140,8 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [ ] Reconnaissance du visage (attendre un Howdy empaqueté pour Debian 13)
 - [ ] NT : Wine avec ntsync, un préfixe par programme, raccourcis automatiques dans le menu
 - [ ] Fond animé : se mettre en pause quand une fenêtre couvre tout l'écran
-- [ ] 1.5 : démarrer sur un instantané, préférences NounoursAccount synchronisées, aperçu à la barre d'espace
+- [ ] 1.6 : démarrer sur un instantané, préférences NounoursAccount synchronisées, aperçu à la barre d'espace
+- [ ] Tester en VM l'étape « Fonctions » de l'installateur (décocher WinBoat, widgets…) et les 7 thèmes
 - [ ] Server : preseed Proxmox, rapport hebdomadaire des mises à jour
 - [ ] Éditions `pos` et `pos-server` (NounoursPOS). La page https://nounourscorp.fr/nounoursos/ (dépôt
       dkparkofwebOVH, `www4/nounoursos/`) les affiche « Bientôt » jusqu'à ce que la Release contienne

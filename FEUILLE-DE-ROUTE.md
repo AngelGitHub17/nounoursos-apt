@@ -42,12 +42,18 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Server : Cockpit aux couleurs NounoursOS, rôles Web (PHP/MariaDB), Jellyfin, Minecraft
 - *Reporté : démarrer sur un instantané depuis le menu de démarrage (grub-btrfs n'est pas dans Debian 13), aperçu avec la barre d'espace dans Dolphin, synchronisation des préférences NounoursAccount, multidiffusion sans service tiers*
 
-## 1.5 🔜
+## 1.5 « Câlin » ✅
+
+- Pack de 7 thèmes complets (Origami, Verre, Néon, Rétro, Papier, Forêt, Contraste élevé), clair/sombre automatique
+- Fonctions à cocher dans l'installateur (Calamares) et dans Paramètres › Fonctions
+- Automatisations, Coffre-fort (gocryptfs), Point d'accès Wi-Fi avec QR code
+
+## 1.6 🔜
 
 | Fonction | Détail |
 |---|---|
-| **Démarrer sur un instantané** | Entrées du menu de démarrage pour les instantanés (grub-btrfs ou équivalent) |
-| **NounoursAccount** | Préférences synchronisées entre machines (fond, teinte, dispositions) |
+| **Démarrer sur un instantané** | Entrées du menu de démarrage pour les instantanés |
+| **NounoursAccount** | Préférences synchronisées entre machines (thème, fond, dispositions) |
 | **Aperçu à la barre d'espace** | Raccourci dans Dolphin |
 
 ## LiberNT et NounoursNT ✅ (aperçu)
