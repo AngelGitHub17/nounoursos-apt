@@ -44,6 +44,8 @@ SECTIONS = [
       "", "vpn ethernet proxy filaire")],
     [("notifications", "Notifications", "preferences-desktop-notification-bell", RED, "N",
       "kcm_notifications", "", "ne pas deranger alertes"),
+     ("pointacces", "Point d'accès Wi-Fi", "network-wireless-hotspot|network-wireless", BLUE, "P", None, "",
+      "partage connexion hotspot point acces wifi modem qr"),
      ("son", "Son", "preferences-desktop-sound", RED, "S", None, "", "volume haut-parleur micro audio")],
     [("compte", "NounoursAccount", "user-identity|im-user", HONEY, "N", None, "",
       "compte nounoursaccount connexion nounourscorp pieces profil sites"),
@@ -67,6 +69,8 @@ SECTIONS = [
       "minecraft serveur paper jouer amis monde sauvegarde console java"),
      ("streamer", "Kit streamer", "com.obsproject.Studio|obs|camera-web", "#9146FF", "S", None, "",
       "stream live obs twitch youtube kick direct scenes cle diffusion streamer"),
+     ("automatisations", "Automatisations", "system-run|chronometer", "#0E7C86", "A", None, "",
+      "automatisation regle quand alors heure batterie secteur wifi appli raccourcis routine"),
      ("concentration", "Concentration", "preferences-desktop-notification-bell|notifications-disabled", "#5B5BD6",
       "C", None, "", "ne pas deranger focus travail jeu stream notifications horaire mode"),
      ("telephone", "Téléphone", "kdeconnect|smartphone|phone", GREEN, "T", "kcm_kdeconnect", "",
@@ -102,6 +106,8 @@ SECTIONS = [
       "economiseur screensaver horloge inactivite"),
      ("verrouillage", "Écran de verrouillage", "system-lock-screen", GREY, "V", "kcm_screenlocker", "",
       "mot de passe veille"),
+     ("coffre", "Coffre-fort", "folder-locked|security-high", "#6B4E9B", "C", None, "",
+      "coffre fort chiffre chiffrement secret prive dossier mot de passe vault"),
      ("empreinte", "Empreinte et visage", "preferences-desktop-user-password", PINK, "E", None, "",
       "empreinte digitale doigt touch id visage howdy deverrouillage"),
      ("utilisateurs", "Utilisateurs", "preferences-system-users|system-users", GREY, "U", "kcm_users", "",
@@ -2104,6 +2110,403 @@ class Settings(QMainWindow):
             self.mig_msg.setText(txt)
         self._mig_copie.fini.connect(fin)
         self._mig_copie.start()
+
+    # Coffre-fort (dossier chiffré) ----------------------------------------------------------
+    def page_coffre(self):
+        from . import coffre as CF
+        from PyQt6.QtWidgets import QLineEdit, QComboBox
+        pg = page("Coffre-fort", "Un dossier chiffré pour vos papiers, mots de passe et photos privées. Fermé, "
+                                 "son contenu est illisible, même si quelqu'un emporte le disque.")
+        self.cf_msg = label("", "sub", wrap=True)
+        card = Card()
+        if not CF.disponible() and not DEMO:
+            card.add(SettingRow("Coffre-fort indisponible", "Le paquet gocryptfs est absent (Paramètres › Fonctions "
+                                "ou sudo apt install gocryptfs).", None, real_icon("", 26, key="coffre")))
+            pg.body.addWidget(card)
+            return finish(pg)
+        existe = CF.existe() or DEMO
+        mdp = QLineEdit()
+        mdp.setEchoMode(QLineEdit.EchoMode.Password)
+        mdp.setFixedWidth(220)
+        self.cf_mdp = mdp
+        if not existe:
+            mdp.setPlaceholderText("Mot de passe (8 caractères ou plus)")
+            mdp2 = QLineEdit()
+            mdp2.setEchoMode(QLineEdit.EchoMode.Password)
+            mdp2.setPlaceholderText("Le même, encore une fois")
+            mdp2.setFixedWidth(220)
+            self.cf_mdp2 = mdp2
+            card.add(SettingRow("Créer mon coffre-fort", "Choisissez un mot de passe que vous n'oublierez pas.",
+                                mdp, real_icon("", 26, key="coffre")))
+            card.add(SettingRow("Confirmer", None, mdp2))
+            pg.body.addWidget(card)
+            pg.body.addWidget(button("Créer le coffre-fort", "primary", self._cf_creer), 0, Qt.AlignmentFlag.AlignLeft)
+        else:
+            ouvert = CF.ouvert() if not DEMO else False
+            if ouvert:
+                b = button("Fermer à clé", "primary", self._cf_fermer)
+                card.add(SettingRow("Coffre ouvert", f"Vos fichiers sont dans {CF.POINT}.", b,
+                                    real_icon("", 26, key="coffre")))
+                card.add(SettingRow("Ouvrir le dossier", None, button("Ouvrir", "", lambda: spawn(["xdg-open", CF.POINT]))))
+            else:
+                mdp.setPlaceholderText("Mot de passe")
+                mdp.returnPressed.connect(self._cf_ouvrir)
+                card.add(SettingRow("Coffre fermé à clé", "Entrez votre mot de passe pour l'ouvrir.", mdp,
+                                    real_icon("", 26, key="coffre")))
+                self.cf_delai = QComboBox()
+                for lib, m in (("5 minutes", 5), ("15 minutes", 15), ("1 heure", 60), ("Jamais", 0)):
+                    self.cf_delai.addItem(lib, m)
+                self.cf_delai.setCurrentIndex(int(read_conf("coffre.conf", {"delai": "1"}).get("delai", "1")))
+                self.cf_delai.currentIndexChanged.connect(lambda i: write_conf("coffre.conf", {"delai": i}))
+                card.add(SettingRow("Refermer tout seul après", "Sans utilisation du coffre.", self.cf_delai))
+            pg.body.addWidget(card)
+            if not ouvert:
+                pg.body.addWidget(button("Ouvrir le coffre-fort", "primary", self._cf_ouvrir), 0,
+                                  Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(label("Le mot de passe n'est enregistré nulle part : sans lui (ni la clé de secours donnée "
+                                "à la création), personne ne peut rouvrir le coffre, pas même NounoursCorp.", "sub",
+                                wrap=True))
+        pg.body.addWidget(self.cf_msg)
+        return finish(pg)
+
+    def _cf_creer(self):
+        from . import coffre as CF
+        if self.cf_mdp.text() != self.cf_mdp2.text():
+            self.cf_msg.setText("Les deux mots de passe sont différents.")
+            return
+        if DEMO:
+            return
+        try:
+            cle = CF.creer(self.cf_mdp.text())
+        except (CF.ErreurCoffre, OSError, subprocess.TimeoutExpired) as e:
+            self.cf_msg.setText(str(e))
+            return
+        if cle:
+            QMessageBox.information(self, "Clé de secours du coffre-fort",
+                                    "Notez cette clé sur papier et rangez-la en lieu sûr. Elle permet d'ouvrir le "
+                                    "coffre si vous oubliez le mot de passe :\n\n" + cle)
+        self.open_page("coffre")
+        self.cf_msg.setText("Coffre-fort créé. Entrez le mot de passe pour l'ouvrir.")
+
+    def _cf_ouvrir(self):
+        from . import coffre as CF
+        if DEMO:
+            return
+        minutes = self.cf_delai.currentData() if hasattr(self, "cf_delai") else 15
+        try:
+            CF.ouvrir(self.cf_mdp.text(), minutes)
+        except (CF.ErreurCoffre, OSError, subprocess.TimeoutExpired) as e:
+            self.cf_mdp.clear()
+            self.cf_msg.setText(str(e))
+            return
+        spawn(["xdg-open", CF.POINT])
+        self.open_page("coffre")
+
+    def _cf_fermer(self):
+        from . import coffre as CF
+        try:
+            CF.fermer()
+        except CF.ErreurCoffre as e:
+            self.cf_msg.setText(str(e))
+            return
+        self.open_page("coffre")
+        self.cf_msg.setText("Coffre fermé à clé.")
+
+    # Point d'accès Wi-Fi ---------------------------------------------------------------------
+    def page_pointacces(self):
+        from . import pointacces as PA
+        from PyQt6.QtWidgets import QLineEdit
+        pg = page("Point d'accès Wi-Fi", "Partagez la connexion de cet ordinateur (câble, clé 4G…) avec votre "
+                                         "téléphone, une console ou un autre ordinateur.")
+        self.pa_msg = label("", "sub", wrap=True)
+        nom, mdp = PA.reglages() if not DEMO else ("NounoursOS de Camille", "k7pqz3mwa9")
+        actif = PA.actif() if not DEMO else True
+        card = Card()
+        t = Toggle(actif)
+        t.toggled.connect(self._pa_basculer)
+        card.add(SettingRow("Point d'accès", "Allumé" if actif else "Éteint", t, real_icon("", 26, key="pointacces")))
+        self.pa_nom = QLineEdit(nom)
+        self.pa_nom.setFixedWidth(240)
+        self.pa_mdp = QLineEdit(mdp)
+        self.pa_mdp.setFixedWidth(240)
+        card.add(SettingRow("Nom du réseau", None, self.pa_nom))
+        card.add(SettingRow("Mot de passe", None, self.pa_mdp))
+        pg.body.addWidget(card)
+        pg.body.addWidget(button("Enregistrer", "", self._pa_enregistrer), 0, Qt.AlignmentFlag.AlignLeft)
+        qr = self._pa_qr(PA.code_qr() if not DEMO else "WIFI:T:WPA;S:NounoursOS de Camille;P:k7pqz3mwa9;;")
+        if qr:
+            pg.body.addWidget(label("SE CONNECTER EN UN GESTE", "section"))
+            c2 = Card()
+            ql = QLabel()
+            ql.setPixmap(qr)
+            c2.add(SettingRow("Scannez avec l'appareil photo", "iPhone et Android se connectent tout seuls.", ql))
+            pg.body.addWidget(c2)
+        pg.body.addWidget(self.pa_msg)
+        return finish(pg)
+
+    def _pa_qr(self, texte, taille=150):
+        try:
+            import qrcode
+        except ImportError:
+            return None
+        from PyQt6.QtGui import QPainter, QColor
+        q = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        q.add_data(texte)
+        q.make(fit=True)
+        m = q.get_matrix()
+        n = len(m)
+        pix = QPixmap(taille, taille)
+        pix.fill(QColor("white"))
+        p = QPainter(pix)
+        k = taille / n
+        for y, ligne in enumerate(m):
+            for x, v in enumerate(ligne):
+                if v:
+                    p.fillRect(int(x * k), int(y * k), int(k + 1), int(k + 1), QColor("#1B1329"))
+        p.end()
+        return pix
+
+    def _pa_enregistrer(self):
+        from . import pointacces as PA
+        if DEMO:
+            return
+        try:
+            PA.enregistrer(self.pa_nom.text(), self.pa_mdp.text())
+        except PA.ErreurPointAcces as e:
+            self.pa_msg.setText(str(e))
+            return
+        relance = PA.actif()
+        if relance:
+            PA.arreter()
+            try:
+                PA.demarrer()
+            except PA.ErreurPointAcces as e:
+                self.pa_msg.setText(str(e))
+        self.open_page("pointacces")
+        self.pa_msg.setText("Enregistré." + (" Le point d'accès a redémarré." if relance else ""))
+
+    def _pa_basculer(self, on):
+        from . import pointacces as PA
+        if DEMO:
+            return
+        try:
+            PA.demarrer() if on else PA.arreter()
+        except (PA.ErreurPointAcces, OSError, subprocess.TimeoutExpired) as e:
+            self.pa_msg.setText(str(e))
+            return
+        self.open_page("pointacces")
+
+    # Automatisations ---------------------------------------------------------------------
+    def page_automatisations(self):
+        from . import automatisations as A
+        from PyQt6.QtWidgets import QComboBox
+        pg = page("Automatisations", "« Quand… alors… » : NounoursOS fait les choses à votre place, à heure fixe "
+                                     "ou quand quelque chose change.")
+        self.au_msg = label("", "sub", wrap=True)
+        regles = A.lire() if not DEMO else [dict(m, id=str(i), actif=i != 2) for i, m in enumerate(A.MODELES[:3])]
+        pg.body.addWidget(label("MES AUTOMATISATIONS", "section"))
+        card = Card()
+        if not regles:
+            card.add(SettingRow("Aucune automatisation", "Partez d'une idée ci-dessous ou créez la vôtre.", None))
+        for r in regles:
+            t = Toggle(r.get("actif", True))
+            t.toggled.connect(lambda on, rid=r["id"]: self._au_basculer(rid, on))
+            suppr = button("Supprimer", "", lambda _=False, rid=r["id"]: self._au_supprimer(rid))
+            w = QWidget()
+            h = QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.addWidget(suppr)
+            h.addWidget(t)
+            card.add(SettingRow(r["nom"], A.resume(r), w, real_icon("", 26, key="automatisations")))
+        pg.body.addWidget(card)
+
+        pg.body.addWidget(label("IDÉES", "section"))
+        c2 = Card()
+        noms = {r["nom"] for r in regles}
+        for m in A.MODELES:
+            if m["nom"] in noms:
+                continue
+            b = button("Ajouter", "", lambda _=False, m=m: self._au_ajouter(m["nom"], m["quand"], m["alors"]))
+            c2.add(SettingRow(m["nom"], A.resume(dict(m, id="")), b))
+        pg.body.addWidget(c2)
+
+        pg.body.addWidget(label("CRÉER", "section"))
+        c3 = Card()
+        self.au_quand = QComboBox()
+        for k, (lib, _d) in A.QUAND.items():
+            self.au_quand.addItem(lib, k)
+        self.au_qparams = QWidget()
+        self.au_qparams_l = QHBoxLayout(self.au_qparams)
+        self.au_qparams_l.setContentsMargins(0, 0, 0, 0)
+        c3.add(SettingRow("Quand", None, self.au_quand))
+        c3.add(SettingRow("", None, self.au_qparams))
+        self.au_alors = QComboBox()
+        for k, (lib, _d) in A.ALORS.items():
+            self.au_alors.addItem(lib, k)
+        self.au_aparams = QWidget()
+        self.au_aparams_l = QHBoxLayout(self.au_aparams)
+        self.au_aparams_l.setContentsMargins(0, 0, 0, 0)
+        la = QWidget()
+        va = QHBoxLayout(la)
+        va.setContentsMargins(0, 0, 0, 0)
+        va.addWidget(self.au_alors)
+        va.addWidget(self.au_aparams)
+        c3.add(SettingRow("Alors", None, la))
+        self.au_quand.currentIndexChanged.connect(lambda _i: self._au_params_quand())
+        self.au_alors.currentIndexChanged.connect(lambda _i: self._au_params_alors())
+        self._au_params_quand()
+        self._au_params_alors()
+        pg.body.addWidget(c3)
+        pg.body.addWidget(button("Créer l'automatisation", "primary", self._au_creer), 0, Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(self.au_msg)
+        return finish(pg)
+
+    def _au_vider(self, lay):
+        while lay.count():
+            w = lay.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+
+    def _au_params_quand(self):
+        from PyQt6.QtWidgets import QTimeEdit, QCheckBox, QSpinBox, QLineEdit
+        from PyQt6.QtCore import QTime
+        from . import automatisations as A
+        self._au_vider(self.au_qparams_l)
+        self.au_q = {}
+        t = self.au_quand.currentData()
+        if t == "heure":
+            te = QTimeEdit(QTime(18, 30))
+            te.setDisplayFormat("HH:mm")
+            te.setMinimumWidth(90)
+            self.au_qparams_l.addWidget(te)
+            self.au_q["heure"] = te
+            self.au_q["jours"] = []
+            for i, j in enumerate(A.JOURS):
+                c = QCheckBox(j)
+                c.setChecked(i < 5)
+                self.au_qparams_l.addWidget(c)
+                self.au_q["jours"].append(c)
+        elif t == "batterie_faible":
+            sp = QSpinBox()
+            sp.setRange(5, 90)
+            sp.setValue(20)
+            sp.setSuffix(" %")
+            self.au_qparams_l.addWidget(sp)
+            self.au_q["seuil"] = sp
+        elif t == "wifi":
+            e = QLineEdit((A.ssid() or "") if not DEMO else "MaBox")
+            e.setPlaceholderText("Nom du réseau")
+            self.au_qparams_l.addWidget(e)
+            self.au_q["ssid"] = e
+        elif t in ("appli", "appli_fermee"):
+            e = QLineEdit("steam")
+            e.setPlaceholderText("Nom du programme (steam, obs…)")
+            self.au_qparams_l.addWidget(e)
+            self.au_q["processus"] = e
+
+    def _au_params_alors(self):
+        from PyQt6.QtWidgets import QComboBox, QSpinBox, QLineEdit
+        from . import automatisations as A
+        self._au_vider(self.au_aparams_l)
+        self.au_a = {}
+        t = self.au_alors.currentData()
+        choix = {"mode": A.MODES, "theme": {"clair": "Clair", "sombre": "Sombre"}, "energie": A.PROFILS,
+                 "ndp": {True: "Activer", False: "Couper"}, "wifi": {True: "Activer", False: "Couper"}}
+        if t in choix:
+            cb = QComboBox()
+            for k, v in choix[t].items():
+                cb.addItem(v, k)
+            self.au_aparams_l.addWidget(cb)
+            self.au_a[{"mode": "mode", "theme": "mode", "energie": "profil"}.get(t, "actif")] = cb
+        elif t in ("volume", "luminosite"):
+            sp = QSpinBox()
+            sp.setRange(0, 100)
+            sp.setValue(30 if t == "volume" else 50)
+            sp.setSuffix(" %")
+            self.au_aparams_l.addWidget(sp)
+            self.au_a["niveau"] = sp
+        elif t == "lancer":
+            cb = QComboBox()
+            cb.setMinimumWidth(200)
+            for nom, fichier in self._au_applis():
+                cb.addItem(nom, fichier)
+            self.au_aparams_l.addWidget(cb)
+            self.au_a["appli"] = cb
+        elif t == "notification":
+            e = QLineEdit("C'est l'heure !")
+            self.au_aparams_l.addWidget(e)
+            self.au_a["texte"] = e
+
+    def _au_applis(self):
+        out = []
+        for f in glob.glob("/usr/share/applications/*.desktop"):
+            nom, cache = None, False
+            try:
+                for l in open(f, encoding="utf-8", errors="ignore"):
+                    if l.startswith("Name=") and nom is None:
+                        nom = l[5:].strip()
+                    if l.strip() in ("NoDisplay=true", "Hidden=true"):
+                        cache = True
+            except OSError:
+                continue
+            if nom and not cache:
+                out.append((nom, os.path.basename(f)))
+        return sorted(out, key=lambda x: x[0].lower()) or [("Dolphin", "org.kde.dolphin.desktop")]
+
+    def _au_valeur(self, w):
+        from PyQt6.QtWidgets import QComboBox, QSpinBox, QLineEdit, QTimeEdit
+        if isinstance(w, QComboBox):
+            return w.currentData()
+        if isinstance(w, QSpinBox):
+            return w.value()
+        if isinstance(w, QTimeEdit):
+            return w.time().toString("HH:mm")
+        if isinstance(w, QLineEdit):
+            return w.text().strip()
+        return None
+
+    def _au_creer(self):
+        from . import automatisations as A
+        quand = {"type": self.au_quand.currentData()}
+        for k, w in self.au_q.items():
+            quand[k] = [i for i, c in enumerate(w) if c.isChecked()] if k == "jours" else self._au_valeur(w)
+        if quand.get("type") == "heure" and not quand.get("jours"):
+            self.au_msg.setText("Cochez au moins un jour.")
+            return
+        if quand.get("type") in ("wifi", "appli", "appli_fermee") and not (quand.get("ssid") or quand.get("processus")):
+            self.au_msg.setText("Indiquez le nom du réseau ou du programme.")
+            return
+        action = {"type": self.au_alors.currentData()}
+        for k, w in self.au_a.items():
+            action[k] = self._au_valeur(w)
+        brouillon = {"quand": quand, "alors": [action]}
+        self._au_ajouter(A.resume(brouillon), quand, [action])
+
+    def _au_ajouter(self, nom, quand, alors):
+        from . import automatisations as A
+        if DEMO:
+            self.au_msg.setText("[démo] " + nom)
+            return
+        A.ajouter(nom, quand, alors)
+        self.open_page("automatisations")
+        self.au_msg.setText(f"Automatisation ajoutée : {nom}.")
+
+    def _au_basculer(self, rid, on):
+        from . import automatisations as A
+        if DEMO:
+            return
+        r = A.lire()
+        for x in r:
+            if x["id"] == rid:
+                x["actif"] = on
+        A.ecrire(r)
+
+    def _au_supprimer(self, rid):
+        from . import automatisations as A
+        if DEMO:
+            return
+        A.ecrire([x for x in A.lire() if x["id"] != rid])
+        self.open_page("automatisations")
 
     # Fonctions (choisies à l'installation, modifiables ici) ----------------------------------------
     def _fonctions(self):

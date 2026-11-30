@@ -67,6 +67,9 @@ GLYPHS = {
     "minecraft": ("#3F8E3C", f'<path {S} d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2z"/><path {S} d="M4 7.2 12 11.6 20 7.2M12 11.6v9.6"/><path {S} d="M8 9.4v3M16 9.4v3M8.6 15.6l1.6.9"/>'),
     "streamer": ("#9146FF", f'<rect {S} x="2.8" y="5.5" width="13" height="13" rx="2.5"/><path {S} d="M15.8 10.2 21.2 7v10l-5.4-3.2"/><circle cx="7" cy="9.6" r="1.4" fill="white"/>'),
     "fonctions": ("#8A5A2B", f'<rect {S} x="3" y="3.5" width="7.5" height="7.5" rx="2"/><rect {S} x="13.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect {S} x="3" y="13" width="7.5" height="7.5" rx="2"/><path {S} d="M14 16.8l2.2 2.2 4.3-4.6"/>'),
+    "automatisations": ("#0E7C86", f'<path {S} d="M13 2.8 5.5 13.2h6l-1 8 7.6-10.4h-6z"/>'),
+    "coffre": ("#6B4E9B", f'<rect {S} x="3.5" y="4" width="17" height="15.5" rx="2.5"/><circle {S} cx="12" cy="11.7" r="3.6"/><path {S} d="M12 8.1v1.4M12 13.9v1.4M8.4 11.7h1.4M14.2 11.7h1.4M6 19.5v1.5M18 19.5v1.5"/>'),
+    "pointacces": (BLUE, f'<circle cx="12" cy="13" r="1.8" fill="white"/><path {S} d="M8.6 9.6a4.8 4.8 0 0 0 0 6.8M15.4 9.6a4.8 4.8 0 0 1 0 6.8M5.6 6.6a9 9 0 0 0 0 12.8M18.4 6.6a9 9 0 0 1 0 12.8"/>'),
     "tous": (GREY, f'<path {S} d="M12 2.8l1.6 2.5 2.9-.6.6 2.9 2.5 1.6-1.5 2.6 1.5 2.6-2.5 1.6-.6 2.9-2.9-.6-1.6 2.5-1.6-2.5-2.9.6-.6-2.9-2.5-1.6 1.5-2.6-1.5-2.6 2.5-1.6.6-2.9 2.9.6z"/><circle {S} cx="12" cy="12" r="3"/>'),
 }
 
