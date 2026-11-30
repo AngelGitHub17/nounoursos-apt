@@ -1,0 +1,4 @@
+#!/bin/sh
+# NounoursOS for POS Server — le Server, préparé au premier démarrage pour le magasin
+set -e
+systemctl enable nounoursos-magasin-preparer.service

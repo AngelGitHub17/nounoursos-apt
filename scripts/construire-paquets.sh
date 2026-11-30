@@ -106,6 +106,8 @@ if [ "$1" = "configure" ]; then
   case "$ed" in
     server) pretty="NounoursOS Server" ;;
     nt)     pretty="NounoursOS NT" ;;
+    pos)    pretty="NounoursOS for POS" ;;
+    pos-server) pretty="NounoursOS for POS Server" ;;
     *)      ed=desktop; pretty="NounoursOS" ;;
   esac
   for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
@@ -360,6 +362,48 @@ if [ "$1" = "configure" ]; then
   if command -v ufw >/dev/null; then ufw allow 9090/tcp >/dev/null 2>&1 || true; fi
   systemctl enable cockpit.socket >/dev/null 2>&1 || true
   if [ -d /run/systemd/system ]; then systemctl start cockpit.socket >/dev/null 2>&1 || true; fi
+fi
+exit 0
+EOF
+build "$P"
+
+# -----------------------------------------------------------------------------
+log "nounoursos-pos $DESKTOP_VERSION"
+P="$WORK/nounoursos-pos"
+D="$ISO/pos/includes.chroot"
+mkdir -p "$P/DEBIAN"
+take "$P" "$D" "usr/bin/nounoursos-caisse"
+take "$P" "$D" "usr/libexec/nounoursos/nounoursos-caisse-session"
+take "$P" "$D" "usr/lib/nounoursos/python/nounours_caisse.py"
+take "$P" "$D" "usr/lib/nounoursos/python/nounours_caisse_reglages.py"
+take "$P" "$D" "usr/lib/systemd/system/nounoursos-caisse.service"
+take "$P" "$D" "usr/lib/systemd/system/nounoursos-caisse-pont.service"
+chmod 755 "$P/usr/bin/nounoursos-caisse" "$P/usr/libexec/nounoursos/nounoursos-caisse-session"
+cat > "$P/DEBIAN/control" <<EOF
+Package: nounoursos-pos
+Version: ${DESKTOP_VERSION}
+Architecture: all
+Maintainer: ${MAINTAINER}
+Installed-Size: @SIZE@
+Section: misc
+Priority: optional
+Depends: nounoursos-release, python3, python3-pyqt6, qt6-wayland, cage, chromium, curl
+Recommends: wlr-randr, fonts-inter, chromium-l10n, chromium-sandbox, unattended-upgrades, openssh-server, ufw
+Homepage: https://nounourscorp.fr/
+Description: NounoursOS for POS : poste de caisse en mode kiosque
+ Session kiosque (cage) qui ouvre l'application NounoursPOS ou une caisse web en plein écran,
+ écran de réglage protégé par code, pont d'impression ESC/POS local (tickets, tiroir-caisse).
+EOF
+cat > "$P/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ]; then
+  id caisse >/dev/null 2>&1 || useradd -m -s /usr/sbin/nologin -c "Caisse NounoursOS" caisse
+  for g in lp video input render audio; do getent group "$g" >/dev/null && usermod -aG "$g" caisse || true; done
+  install -d -o caisse -g caisse -m 755 /var/lib/nounoursos-caisse
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+  systemctl enable nounoursos-caisse.service nounoursos-caisse-pont.service >/dev/null 2>&1 || true
+  if [ -d /run/systemd/system ]; then systemctl try-restart nounoursos-caisse-pont.service >/dev/null 2>&1 || true; fi
 fi
 exit 0
 EOF

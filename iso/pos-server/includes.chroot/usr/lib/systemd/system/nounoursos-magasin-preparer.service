@@ -1,0 +1,18 @@
+[Unit]
+Description=NounoursOS for POS Server : préparation du serveur de magasin (site web + base de données, sauvegardes des caisses)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/nounoursos/magasin-pret
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/nounoursos/nounoursos-roles installer web
+ExecStart=/usr/libexec/nounoursos/nounoursos-roles installer sauvegardes
+ExecStart=/bin/sh -c 'mkdir -p /var/lib/nounoursos && date -Is > /var/lib/nounoursos/magasin-pret'
+TimeoutStartSec=45min
+Restart=on-failure
+RestartSec=5min
+
+[Install]
+WantedBy=multi-user.target

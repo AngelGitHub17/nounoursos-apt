@@ -38,9 +38,11 @@ Tout est en **français** : interface, commentaires, messages de commit, notes d
 ```
 iso/
   VERSION                 VERSION, CODENAME, DEBIAN_BASE (source unique)
-  build.sh                sudo ./build.sh desktop|server|nt
+  build.sh                sudo ./build.sh desktop|server|nt|pos|pos-server
   common/ desktop/ server/ Couches live-build (package-lists, hooks/live, includes.chroot)
   nt/                     Posée par-dessus desktop/ : pin noyau backports, Wine, nounoursos-exe
+  pos/                    Base à part (sans KDE) : kiosque cage + Chromium/NounoursPOS, réglages, pont ESC/POS
+  pos-server/             Posée par-dessus server/ : rôles web + sauvegardes préparés au premier démarrage
   assets/                 Générateurs : identite.py (logo, fonds, GRUB, Plymouth, SDDM, installateur, ISO),
                           icones.py (icônes Paramètres), make-themes.py (teintes + fonds assortis),
                           curseur.py, sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server),
@@ -100,6 +102,10 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - Installateur : `calamares -d -c <dossier>` (settings.conf réduit à netinstall + nounoursos-fonctions,
   lien `qml` vers /usr/share/calamares/qml) sous Xvfb ; le module Python se teste avec un faux `libcalamares`.
 - Minecraft : `NOUNOURSOS_MINECRAFT=<dossier> nounoursos-minecraft installer 1.21.11 --accepter-cluf`.
+- Caisse (POS) : pont d'impression avec `NOUNOURSOS_CAISSE_CONF=<fichier>` + fausse imprimante réseau (socket) ;
+  kiosque : `WLR_BACKENDS=headless WLR_RENDERER=pixman cage -- nounoursos-caisse-session` en utilisateur caisse,
+  captures avec `grim`. Dans un conteneur, Chromium ne peut pas créer ses processus de rendu (page blanche) :
+  le rendu de la caisse web se vérifie en VM.
 
 ## Tâches
 

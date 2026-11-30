@@ -1,0 +1,11 @@
+#!/bin/sh
+ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+echo
+echo "  NounoursOS for POS Server — serveur de magasin"
+echo "  Tableau de bord : https://${ip:-<adresse>}:9090  (rôles, comptes de sauvegarde des caisses)"
+if [ -f /var/lib/nounoursos/magasin-pret ]; then
+  echo "  Site et base de données prêts : déposez le serveur NounoursPOS dans /var/www/html"
+else
+  echo "  Préparation en cours (site web, base de données, sauvegardes) : journalctl -u nounoursos-magasin-preparer"
+fi
+echo

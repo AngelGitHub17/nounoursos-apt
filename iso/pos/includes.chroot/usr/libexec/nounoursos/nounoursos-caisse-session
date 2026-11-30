@@ -1,0 +1,35 @@
+#!/bin/sh
+# NounoursOS for POS — ce que la session kiosque (cage) affiche, en boucle :
+# réglages au premier démarrage, puis la caisse (application NounoursPOS ou site web en plein écran).
+# Pour revenir aux réglages : « nounoursos-caisse reglages » (Cockpit, SSH ou Ctrl+Alt+F2).
+export PYTHONPATH=/usr/lib/nounoursos/python
+CONF=/var/lib/nounoursos-caisse/caisse.json
+DEMANDE=/run/nounoursos-caisse/reglages
+PROFIL="$HOME/.config/nounoursos-caisse-chromium"
+
+champ() { python3 -c "import nounours_caisse as K; print(K.lire().get('$1', ''))"; }
+
+rotation() {
+  r=$(champ rotation)
+  [ -n "$r" ] && [ "$r" != normal ] && command -v wlr-randr >/dev/null || return 0
+  for s in $(wlr-randr 2>/dev/null | awk '/^[^ ]/{print $1}'); do wlr-randr --output "$s" --transform "$r" || true; done
+}
+
+while :; do
+  rotation
+  if [ -e "$DEMANDE" ] || ! python3 -c "import sys, nounours_caisse as K; sys.exit(0 if K.configuree() else 1)"; then
+    if [ -e "$DEMANDE" ]; then rm -f "$DEMANDE"; python3 -m nounours_caisse_reglages --pin
+    else python3 -m nounours_caisse_reglages; fi
+    continue
+  fi
+  if [ "$(champ mode)" = app ] && [ -x /usr/bin/nounourspos ]; then
+    /usr/bin/nounourspos --plein-ecran
+  else
+    chromium --kiosk --no-first-run --noerrdialogs --disable-infobars --disable-translate \
+      --disable-session-crashed-bubble --disable-features=TranslateUI,OverscrollHistoryNavigation \
+      --overscroll-history-navigation=0 --disable-pinch --password-store=basic \
+      --autoplay-policy=no-user-gesture-required --ozone-platform=wayland \
+      --user-data-dir="$PROFIL" --app="$(champ url)"
+  fi
+  sleep 1
+done

@@ -1,0 +1,20 @@
+#!/bin/sh
+# NounoursOS for POS — administration du poste de caisse (en administrateur : sudo).
+#   nounoursos-caisse reglages   rouvre l'écran de réglage (code administrateur demandé)
+#   nounoursos-caisse redemarrer relance la caisse
+#   nounoursos-caisse essai      imprime un ticket d'essai
+#   nounoursos-caisse etat       imprimante et réglages
+set -e
+case "${1:-etat}" in
+  reglages)
+    install -d -o caisse -g caisse /run/nounoursos-caisse
+    touch /run/nounoursos-caisse/reglages
+    pkill -u caisse -x chromium 2>/dev/null || pkill -u caisse -f /usr/bin/nounourspos 2>/dev/null || true
+    echo "Réglages affichés sur l'écran de la caisse." ;;
+  redemarrer) systemctl restart nounoursos-caisse.service ;;
+  essai) curl -fsS -X POST http://127.0.0.1:8765/essai && echo ;;
+  etat)
+    curl -fsS http://127.0.0.1:8765/etat && echo || echo "Pont d'impression arrêté (systemctl status nounoursos-caisse-pont)"
+    systemctl is-active nounoursos-caisse.service >/dev/null && echo "Caisse : en marche" || echo "Caisse : arrêtée" ;;
+  *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

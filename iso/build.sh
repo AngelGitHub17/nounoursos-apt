@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  NounoursOS — script de construction des ISO
-#  Usage : sudo ./build.sh [desktop|server|nt]
+#  Usage : sudo ./build.sh [desktop|server|nt|pos|pos-server]
 #          nt = NounoursOS NT : bureau + noyau récent (ntsync) + Wine, .exe en double-clic
 #          sudo CLEAN=1 ./build.sh desktop    (repart de zéro, vide aussi le cache)
 #  À lancer sur une machine/VM Debian 13 (Trixie).
@@ -17,10 +17,14 @@ case "$EDITION" in
   desktop) PRETTY="NounoursOS" ;;
   server)  PRETTY="NounoursOS Server" ;;
   nt)      PRETTY="NounoursOS NT" ;;
-  *) echo "Usage : sudo $0 [desktop|server|nt]" >&2; exit 1 ;;
+  pos)     PRETTY="NounoursOS for POS" ;;
+  pos-server) PRETTY="NounoursOS for POS Server" ;;
+  *) echo "Usage : sudo $0 [desktop|server|nt|pos|pos-server]" >&2; exit 1 ;;
 esac
 # L'édition NT est le bureau complet + une couche par-dessus (dossier nt/)
 BASE_EDITION="$EDITION"; [ "$EDITION" = nt ] && BASE_EDITION=desktop
+# POS Server = Server + une couche magasin (dossier pos-server/) ; POS est une base à part (pas de KDE)
+[ "$EDITION" = pos-server ] && BASE_EDITION=server
 
 log() { printf '\n\033[1;33m🐻 %s\033[0m\n' "$*"; }
 
@@ -90,6 +94,7 @@ COMMON_OPTS=(
 )
 
 NT_OPTS=()
+case "$EDITION" in pos) HOTE=nounoursos-caisse ;; pos-server) HOTE=nounoursos-magasin ;; *) HOTE=nounoursos-server ;; esac
 # NT : dépôt backports activé pour le noyau récent (pilote ntsync), voir nt/archives/
 [ "$EDITION" = nt ] && NT_OPTS=(--backports true)
 
@@ -105,7 +110,7 @@ else
     --firmware-binary true \
     --debian-installer live \
     --debian-installer-gui false \
-    --bootappend-live "boot=live components locales=fr_FR.UTF-8 keyboard-layouts=fr username=nounours user-fullname=Nounours hostname=nounoursos-server"
+    --bootappend-live "boot=live components locales=fr_FR.UTF-8 keyboard-layouts=fr username=nounours user-fullname=Nounours hostname=$HOTE"
 fi
 
 # --- Copie de nos fichiers : commun puis édition --------------------------------------
@@ -113,6 +118,7 @@ log "Copie des fichiers NounoursOS"
 cp -a "$ROOT/common/." config/
 cp -a "$ROOT/$BASE_EDITION/." config/
 [ "$EDITION" = nt ] && cp -a "$ROOT/nt/." config/
+[ "$EDITION" = pos-server ] && cp -a "$ROOT/pos-server/." config/
 chmod +x config/hooks/live/*.hook.chroot 2>/dev/null || true
 find config/includes.chroot/usr/bin config/includes.chroot/usr/local/bin -type f -exec chmod +x {} + 2>/dev/null || true
 
@@ -129,6 +135,7 @@ if [ -f "$ROOT/../depot.conf" ]; then
   if [ "$BASE_EDITION" = "desktop" ]; then WANT="$WANT nounoursos-minecraft nounoursos-desktop"; OPTIONAL="winboat nounours-launcher nounours-browser localsend"; fi
   if [ "$BASE_EDITION" = "server" ]; then OPTIONAL="nounoursos-minecraft nounoursos-server"; fi
   if [ "$EDITION" = "nt" ]; then OPTIONAL="nounoursos-nt $OPTIONAL"; fi
+  if [ "$EDITION" = "pos" ]; then WANT="$WANT nounoursos-pos"; fi
   IDX=$(curl -fsSL --max-time 30 "$URL/dists/$SUITE/$COMPONENT/binary-amd64/Packages" || true)
   mkdir -p config/packages.chroot
   ok=1

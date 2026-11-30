@@ -1,0 +1,29 @@
+[Unit]
+Description=Caisse NounoursOS (session kiosque sur l'écran principal)
+After=systemd-user-sessions.service plymouth-quit-wait.service dbus.socket systemd-logind.service getty@tty1.service
+Wants=dbus.socket systemd-logind.service nounoursos-caisse-pont.service
+Conflicts=getty@tty1.service
+ConditionPathExists=/dev/tty1
+
+[Service]
+Type=simple
+User=caisse
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland LANG=fr_FR.UTF-8
+RuntimeDirectory=nounoursos-caisse
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/cage -d -s -- /usr/libexec/nounoursos/nounoursos-caisse-session
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

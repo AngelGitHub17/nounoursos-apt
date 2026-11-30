@@ -1,0 +1,21 @@
+# --- NounoursOS for POS : poste de caisse en mode kiosque ---
+cage
+wlr-randr
+chromium
+chromium-l10n
+chromium-sandbox
+python3
+python3-pyqt6
+qt6-wayland
+fonts-inter
+fonts-noto-color-emoji
+curl
+# Réseau, mises à jour, maintenance à distance
+network-manager
+openssh-server
+ufw
+unattended-upgrades
+# Matériel de caisse : douchettes (clavier USB), imprimantes thermiques ESC/POS
+usbutils
+plymouth
+plymouth-themes

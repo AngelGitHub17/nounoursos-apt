@@ -1,0 +1,56 @@
+#!/bin/sh
+# NounoursOS for POS — réglages de l'édition caisse
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+echo "[NounoursOS for POS] Compte de la caisse"
+id caisse >/dev/null 2>&1 || useradd -m -s /usr/sbin/nologin -c "Caisse NounoursOS" caisse
+for g in lp video input render audio; do getent group "$g" >/dev/null && usermod -aG "$g" caisse; done
+install -d -o caisse -g caisse -m 755 /var/lib/nounoursos-caisse
+
+echo "[NounoursOS for POS] Session kiosque au démarrage"
+systemctl set-default graphical.target
+systemctl enable nounoursos-caisse.service nounoursos-caisse-pont.service
+systemctl disable getty@tty1.service >/dev/null 2>&1 || true
+# Une caisse ne se met jamais en veille
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null 2>&1 || true
+mkdir -p /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/10-nounoursos-pos.conf <<'CONF'
+[Login]
+HandlePowerKey=poweroff
+HandleLidSwitch=ignore
+IdleAction=ignore
+CONF
+
+echo "[NounoursOS for POS] Pare-feu : SSH seulement (le pont d'impression n'écoute que sur 127.0.0.1)"
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+for f in /etc/ufw/user.rules:ufw /etc/ufw/user6.rules:ufw6; do
+  r=${f%%:*}; c=${f##*:}; a=0.0.0.0/0; [ "$c" = ufw6 ] && a=::/0
+  if ! grep -q 'dport 22 ' "$r"; then
+    sed -i "/^### RULES ###/a ### tuple ### allow tcp 22 $a any $a in\n-A $c-user-input -p tcp --dport 22 -j ACCEPT" "$r"
+  fi
+done
+
+echo "[NounoursOS for POS] Mises à jour de sécurité automatiques"
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+CONF
+
+echo "[NounoursOS for POS] Chromium : pas de mots de passe enregistrés, pas de traduction, pas de téléchargements"
+mkdir -p /etc/chromium/policies/managed
+cat > /etc/chromium/policies/managed/nounoursos-pos.json <<'CONF'
+{
+  "PasswordManagerEnabled": false,
+  "TranslateEnabled": false,
+  "DownloadRestrictions": 3,
+  "DeveloperToolsAvailability": 2,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "PrintingEnabled": false,
+  "DefaultNotificationsSetting": 2,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "MetricsReportingEnabled": false
+}
+CONF

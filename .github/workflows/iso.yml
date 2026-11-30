@@ -11,7 +11,7 @@ on:
       edition:
         description: "Édition(s) à construire"
         type: choice
-        options: [toutes, desktop, server, nt]
+        options: [toutes, desktop, server, nt, pos, pos-server]
         default: toutes
       publier:
         description: "Publier une Release GitHub avec les ISO"
@@ -35,7 +35,9 @@ jobs:
             desktop) echo 'editions=["desktop"]' >> "$GITHUB_OUTPUT" ;;
             server)  echo 'editions=["server"]'  >> "$GITHUB_OUTPUT" ;;
             nt)      echo 'editions=["nt"]'      >> "$GITHUB_OUTPUT" ;;
-            *)       echo 'editions=["desktop","nt","server"]' >> "$GITHUB_OUTPUT" ;;
+            pos)     echo 'editions=["pos"]'     >> "$GITHUB_OUTPUT" ;;
+            pos-server) echo 'editions=["pos-server"]' >> "$GITHUB_OUTPUT" ;;
+            *)       echo 'editions=["desktop","nt","server","pos","pos-server"]' >> "$GITHUB_OUTPUT" ;;
           esac
 
   iso:
@@ -121,6 +123,8 @@ jobs:
             echo "- **NounoursOS** (bureau KDE) : \`NounoursOS-desktop-${VERSION}-amd64.iso\`"
             echo "- **NounoursOS NT** (bureau + programmes Windows) : \`NounoursOS-nt-${VERSION}-amd64.iso\`"
             echo "- **NounoursOS Server** : \`NounoursOS-server-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS for POS** (poste de caisse) : \`NounoursOS-pos-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS for POS Server** (serveur de magasin) : \`NounoursOS-pos-server-${VERSION}-amd64.iso\`"
             echo
             echo "Copier l'ISO sur une clé USB avec Rufus (mode DD), Balena Etcher ou \`dd\`."
             if ls sortie/*.part* >/dev/null 2>&1; then

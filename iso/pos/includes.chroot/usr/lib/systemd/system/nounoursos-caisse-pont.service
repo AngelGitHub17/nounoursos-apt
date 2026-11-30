@@ -1,0 +1,21 @@
+[Unit]
+Description=Pont d'impression de la caisse NounoursOS (tickets ESC/POS, tiroir-caisse ; 127.0.0.1:8765)
+After=network.target
+
+[Service]
+User=caisse
+Group=caisse
+SupplementaryGroups=lp
+Environment=PYTHONPATH=/usr/lib/nounoursos/python
+ExecStart=/usr/bin/python3 -c "import nounours_caisse as K; K.servir()"
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/var/lib/nounoursos-caisse
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
