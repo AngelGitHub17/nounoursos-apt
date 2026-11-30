@@ -1,0 +1,7 @@
+[Unit]
+Description=Synchronisation des préférences NounoursOS (NounoursAccount)
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-synchro --auto

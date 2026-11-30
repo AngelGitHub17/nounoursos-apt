@@ -1,0 +1,13 @@
+#!/usr/bin/python3
+"""Synchronise les préférences NounoursOS avec NounoursAccount (si activé dans Paramètres)."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui import synchro as S, compte as C  # noqa: E402
+
+if "--auto" in sys.argv and not S.active():
+    sys.exit(0)
+try:
+    print(S.synchroniser())
+except C.ErreurCompte as e:
+    print("Synchronisation impossible :", e, file=sys.stderr)
+    sys.exit(0 if "--auto" in sys.argv else 1)

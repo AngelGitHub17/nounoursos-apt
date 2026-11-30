@@ -178,8 +178,8 @@ def nouveau_look():
 
 def minuteur_sauvegarde():
     """2.0 : le minuteur de la Sauvegarde (il ne fait rien tant qu'elle n'est pas réglée)."""
-    return subprocess.run(["systemctl", "--user", "enable", "--now", "nounoursos-sauvegarde.timer"],
-                          capture_output=True).returncode == 0
+    return subprocess.run(["systemctl", "--user", "enable", "--now", "nounoursos-sauvegarde.timer",
+                           "nounoursos-synchro.timer"], capture_output=True).returncode == 0
 
 
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),

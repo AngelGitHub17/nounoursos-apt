@@ -60,7 +60,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 

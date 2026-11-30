@@ -1165,6 +1165,20 @@ class Settings(QMainWindow):
                 r.clicked.connect(lambda u=url: spawn(["xdg-open", u]))
                 sites.add(r)
             pg.body.addWidget(sites)
+            pg.body.addWidget(label("SYNCHRONISATION", "section"))
+            from . import synchro as SY
+            sy = Card()
+            tog = Toggle(SY.active() or DEMO)
+            tog.toggled.connect(lambda v: (SY.activer(v), v and self._synchro_maintenant()))
+            sy.add(SettingRow("Synchroniser mes préférences", "Thème, mode clair/sombre, disposition, fond d'écran, "
+                              "Concentration, automatisations et assistant : retrouvez-les sur tous vos PC "
+                              "NounoursOS. Aucun mot de passe ni fichier personnel n'est envoyé.", tog,
+                              real_icon("", 26, key="sauvegarde")))
+            quand = SY.derniere()
+            self.sy_ligne = SettingRow("Dernière synchronisation", time.strftime("%d/%m/%Y à %H:%M", time.localtime(quand))
+                                       if quand else "Jamais", button("Synchroniser", None, self._synchro_maintenant))
+            sy.add(self.sy_ligne)
+            pg.body.addWidget(sy)
             pg.body.addWidget(button("Se déconnecter de cet ordinateur", None, lambda: (
                 compte.deconnecter(), self._rafraichir_compte())), 0, Qt.AlignmentFlag.AlignLeft)
             return finish(pg)
@@ -3144,6 +3158,24 @@ class Settings(QMainWindow):
             f"Fichiers récupérés dans « {os.path.basename(cible)} »." if ok else "La récupération a échoué."),
             ok and spawn(["xdg-open", cible])))
         self._caps_rest.start()
+
+    def _synchro_maintenant(self):
+        from . import synchro as SY
+
+        class Fil(QThread):
+            fini = pyqtSignal(str)
+
+            def run(self):
+                if DEMO:
+                    return self.fini.emit("Tout est à jour.")
+                try:
+                    self.fini.emit(SY.synchroniser())
+                except Exception as e:
+                    self.fini.emit(str(e))
+        self.sy_ligne.sub.setText("Synchronisation…")
+        self._sy_fil = Fil()
+        self._sy_fil.fini.connect(lambda m: self.sy_ligne.sub.setText(m))
+        self._sy_fil.start()
 
     # Assistant Nounours ------------------------------------------------------------------
     def page_assistant(self):
