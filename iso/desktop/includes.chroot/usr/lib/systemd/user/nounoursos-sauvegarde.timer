@@ -1,0 +1,11 @@
+[Unit]
+Description=Sauvegarde NounoursOS quotidienne
+
+[Timer]
+OnCalendar=*-*-* 12:30
+OnStartupSec=20min
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

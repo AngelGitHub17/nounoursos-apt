@@ -54,6 +54,7 @@ update-alternatives --set x-cursor-theme /usr/share/icons/NounoursOS/cursor.them
 
 echo "[NounoursOS] Capsule temporelle : minuteur pour chaque compte"
 systemctl --global enable nounoursos-capsule.timer || true
+systemctl --global enable nounoursos-sauvegarde.timer || true
 
 echo "[NounoursOS] Empreinte digitale : acceptée pour sudo, polkit et la connexion"
 pam-auth-update --package --enable fprintd || true

@@ -1,0 +1,9 @@
+[Unit]
+Description=Sauvegarde NounoursOS (chiffrée, hors de la machine)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-sauvegarde auto
+Nice=10
+IOSchedulingClass=idle

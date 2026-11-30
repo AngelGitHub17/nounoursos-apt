@@ -11,6 +11,9 @@ const INFOS = {
     minecraft: { nom: "Minecraft (Paper)", lettre: "M", couleur: "#3F8E3C",
                  desc: "Un serveur Paper prêt à jouer, sauvegardes comprises.",
                  lien: null },
+    sauvegardes: { nom: "Sauvegardes", lettre: "S", couleur: "#D98A3F",
+                   desc: "Les PC NounoursOS de la maison s'y sauvegardent chaque nuit, chiffrés (restic).",
+                   lien: null },
 };
 let admin = false;
 let occupe = false;
@@ -87,6 +90,20 @@ function afficher(etat) {
                 l.textContent = "Ouvrir ↗";
                 l.style.alignSelf = "center";
                 a.append(l);
+            }
+            if (cle === "sauvegardes") {
+                let compte = ` · ${r.comptes ? r.comptes.split(",").length : 0} compte(s)`;
+                if (r.occupe) compte += ` · ${r.occupe} utilisés`;
+                e.append(compte);
+                a.append(bouton("Ajouter un compte", "", () => {
+                    const nom = (prompt("Nom du compte (une personne ou un PC, en minuscules) :") || "").trim();
+                    if (nom) lancer(["sauvegardes-compte", nom], `Nouveau compte de sauvegarde : ${nom}`);
+                }));
+                for (const c of (r.comptes || "").split(",").filter(Boolean))
+                    a.append(bouton(`Supprimer ${c}`, "", () => {
+                        if (confirm(`Supprimer le compte ${c} ? Ses sauvegardes restent sur le disque.`))
+                            lancer(["sauvegardes-supprimer-compte", c], `Suppression du compte ${c}`);
+                    }));
             }
             if (cle === "minecraft")
                 a.append(bouton("Sauvegarder le monde", "", () => lancer(["minecraft-sauvegarder"], "Sauvegarde du monde")));

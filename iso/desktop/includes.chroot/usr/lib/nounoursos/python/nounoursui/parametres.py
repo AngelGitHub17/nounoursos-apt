@@ -60,6 +60,8 @@ SECTIONS = [
       "instantane instantanes snapshot snapper restaurer restauration point btrfs annuler mise a jour"),
      ("capsule", "Capsule temporelle", "backup|document-save", TEAL, "C", None, "",
       "sauvegarde backup time machine restaurer disque externe fichiers perdus"),
+     ("sauvegarde", "Sauvegarde", "backup|cloud-upload", "#2F6FDB", "S", None, "",
+      "sauvegarde cloud chiffree restic serveur sftp disque externe nounoursos server restaurer copie hors site"),
      ("fonctions", "Fonctions", "preferences-system|configure", "#8A5A2B", "F", None, "",
       "fonctions installer retirer activer desactiver winboat launcher browser minecraft telephone localsend "
       "widgets veille instantanes mises a jour automatiques"),
@@ -3140,6 +3142,248 @@ class Settings(QMainWindow):
             f"Fichiers récupérés dans « {os.path.basename(cible)} »." if ok else "La récupération a échoué."),
             ok and spawn(["xdg-open", cible])))
         self._caps_rest.start()
+
+    # Sauvegarde (restic) ---------------------------------------------------------------
+    def page_sauvegarde(self):
+        from . import sauvegarde as SV
+        from PyQt6.QtWidgets import QLineEdit, QComboBox, QCheckBox, QProgressBar
+        pg = page("Sauvegarde", "Une copie chiffrée de vos dossiers, ailleurs que sur cet ordinateur : disque externe, "
+                                "serveur SSH ou NounoursOS Server. Elle part chaque jour, toute seule.")
+        self.sv_msg = label("", "sub", wrap=True)
+        if not SV.disponible() and not DEMO:
+            card = Card()
+            card.add(SettingRow("Sauvegarde indisponible", "Le paquet restic est absent (sudo apt install restic).",
+                                None, real_icon("", 26, key="sauvegarde")))
+            pg.body.addWidget(card)
+            return finish(pg)
+        conf = SV.lire()
+        self.sv_conf = conf
+
+        pg.body.addWidget(label("Destination", "section"))
+        dest = Card()
+        self.sv_type = QComboBox()
+        for k, lib in SV.DESTINATIONS.items():
+            self.sv_type.addItem(lib, k)
+        self.sv_type.setCurrentIndex(max(0, self.sv_type.findData(conf["destination"] or "dossier")))
+        dest.add(SettingRow("Où envoyer les sauvegardes", None, self.sv_type, real_icon("", 26, key="sauvegarde")))
+        self.sv_chemin = QLineEdit(conf.get("chemin", ""))
+        self.sv_chemin.setMinimumWidth(300)
+        self.sv_choisir = button("Choisir…", "", self._sv_choisir_dossier)
+        ligne = QWidget()
+        hl = QHBoxLayout(ligne)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(self.sv_chemin)
+        hl.addWidget(self.sv_choisir)
+        self.sv_ligne_chemin = SettingRow("Dossier", None, ligne)
+        dest.add(self.sv_ligne_chemin)
+        self.sv_compte = QLineEdit(conf.get("utilisateur", ""))
+        self.sv_compte.setFixedWidth(220)
+        self.sv_ligne_compte = SettingRow("Compte de sauvegarde", "Créé dans Cockpit › NounoursOS › Sauvegardes.",
+                                          self.sv_compte)
+        # Lignes propres à NounoursOS Server : un bloc à part (avec ses filets) qu'on masque d'un coup
+        self.sv_bloc_serveur = QWidget()
+        bs = QVBoxLayout(self.sv_bloc_serveur)
+        bs.setContentsMargins(0, 0, 0, 0)
+        bs.setSpacing(0)
+        for ligne_s in (self.sv_ligne_compte,):
+            filet = QFrame()
+            filet.setFixedHeight(1)
+            filet.setStyleSheet(f"background: {colors()['border']}; margin: 0 14px;")
+            bs.addWidget(filet)
+            bs.addWidget(ligne_s)
+        self.sv_mdp = QLineEdit()
+        self.sv_mdp.setEchoMode(QLineEdit.EchoMode.Password)
+        self.sv_mdp.setFixedWidth(220)
+        self.sv_mdp.setPlaceholderText("inchangé" if os.path.exists(SV.CLE_SERVEUR) else "mot de passe du compte")
+        self.sv_ligne_mdp = SettingRow("Mot de passe du compte", None, self.sv_mdp)
+        filet = QFrame()
+        filet.setFixedHeight(1)
+        filet.setStyleSheet(f"background: {colors()['border']}; margin: 0 14px;")
+        bs.addWidget(filet)
+        bs.addWidget(self.sv_ligne_mdp)
+        dest.lay.addWidget(self.sv_bloc_serveur)
+        pg.body.addWidget(dest)
+        self.sv_type.currentIndexChanged.connect(self._sv_type_change)
+        self._sv_type_change()
+
+        pg.body.addWidget(label("Dossiers sauvegardés", "section"))
+        dos = Card()
+        maison = os.path.expanduser("~")
+        candidats = [d for d in sorted(os.listdir(maison)) if not d.startswith(".")
+                     and os.path.isdir(os.path.join(maison, d))] if not DEMO else ["Bureau", "Documents", "Images",
+                                                                                  "Musique", "Téléchargements", "Vidéos"]
+        self.sv_cases = []
+        grille = QWidget()
+        gl = QGridLayout(grille)
+        gl.setContentsMargins(16, 10, 16, 10)
+        for i, d in enumerate(candidats[:24]):
+            c = QCheckBox(d)
+            c.setChecked(d in (SV.DOSSIERS_DEFAUT if DEMO else conf["dossiers"]))
+            self.sv_cases.append(c)
+            gl.addWidget(c, i // 3, i % 3)
+        dos.add(grille)
+        pg.body.addWidget(dos)
+
+        pg.body.addWidget(label("Chiffrement", "section"))
+        chi = Card()
+        self.sv_cle = QLineEdit("•" * 35)
+        self.sv_cle.setReadOnly(True)
+        self.sv_cle.setFixedWidth(300)
+        voir = button("Afficher", "", lambda: (self.sv_cle.setText(SV.cle() if not DEMO else
+                                                                   "abcde-fghij-kmnpq-rstuv-wxyz2-34567")))
+        lc = QWidget()
+        h2 = QHBoxLayout(lc)
+        h2.setContentsMargins(0, 0, 0, 0)
+        h2.addWidget(self.sv_cle)
+        h2.addWidget(voir)
+        chi.add(SettingRow("Clé de chiffrement", "Notez-la sur papier : sans elle, impossible de restaurer sur un "
+                           "autre ordinateur (si celui-ci est perdu ou réinstallé).", lc,
+                           real_icon("", 26, key="coffre")))
+        pg.body.addWidget(chi)
+
+        pg.body.addWidget(label("Automatique", "section"))
+        auto = Card()
+        self.sv_auto = Toggle(conf.get("auto", False))
+        auto.add(SettingRow("Sauvegarder chaque jour", "Vers midi, ou au démarrage si l'ordinateur était éteint. Un "
+                            "disque externe débranché est simplement attendu.", self.sv_auto))
+        if conf.get("derniere"):
+            quand = time.strftime("%d/%m/%Y à %H:%M", time.localtime(conf["derniere"]))
+            ok = str(conf.get("resultat", "")).startswith("ok")
+            auto.add(SettingRow("Dernière sauvegarde", f"{quand} — " + ("réussie" if ok else conf.get("resultat", "")),
+                                None))
+        pg.body.addWidget(auto)
+        self.sv_auto.toggled.connect(lambda v: self._sv_enregistrer())
+
+        boutons = QHBoxLayout()
+        self.sv_btn = button("Sauvegarder maintenant", "primary", self._sv_maintenant)
+        boutons.addWidget(self.sv_btn)
+        boutons.addWidget(button("Enregistrer", "", lambda: (self._sv_enregistrer() and
+                                                             self.sv_msg.setText("Réglages enregistrés."))))
+        boutons.addWidget(button("Voir les sauvegardes", "", self._sv_liste))
+        boutons.addStretch(1)
+        pg.body.addLayout(boutons)
+        self.sv_prog = QProgressBar()
+        self.sv_prog.setRange(0, 0)
+        self.sv_prog.hide()
+        pg.body.addWidget(self.sv_prog)
+        pg.body.addWidget(self.sv_msg)
+        self.sv_liste_card = Card()
+        self.sv_liste_card.hide()
+        pg.body.addWidget(self.sv_liste_card)
+        return finish(pg)
+
+    def _sv_type_change(self):
+        t = self.sv_type.currentData()
+        self.sv_bloc_serveur.setVisible(t == "serveur")
+        self.sv_choisir.setVisible(t == "dossier")
+        titre = {"dossier": "Dossier (sur le disque externe)", "sftp": "Adresse SSH",
+                 "serveur": "Adresse du serveur"}[t]
+        aide = {"dossier": "/media/moi/MonDisque", "sftp": "moi@serveur.fr:/sauvegardes  (connexion par clé SSH)",
+                "serveur": "192.168.1.20  (adresse de NounoursOS Server)"}[t]
+        self.sv_ligne_chemin.findChild(QLabel).setText(titre)
+        self.sv_chemin.setPlaceholderText(aide)
+
+    def _sv_choisir_dossier(self):
+        from PyQt6.QtWidgets import QFileDialog
+        d = QFileDialog.getExistingDirectory(self, "Dossier de sauvegarde", "/media")
+        if d:
+            self.sv_chemin.setText(d)
+
+    def _sv_enregistrer(self):
+        from . import sauvegarde as SV
+        conf = SV.lire()
+        conf.update(destination=self.sv_type.currentData(), chemin=self.sv_chemin.text().strip(),
+                    utilisateur=self.sv_compte.text().strip(), auto=self.sv_auto.isChecked(),
+                    dossiers=[c.text() for c in self.sv_cases if c.isChecked()])
+        if not conf["chemin"]:
+            self.sv_msg.setText("Indiquez d'abord la destination.")
+            return False
+        if DEMO:
+            return True
+        SV.ecrire(conf)
+        if self.sv_mdp.text():
+            SV._ecrire_secret(SV.CLE_SERVEUR, self.sv_mdp.text())
+            self.sv_mdp.clear()
+            self.sv_mdp.setPlaceholderText("inchangé")
+        spawn(["systemctl", "--user", "enable", "--now", "nounoursos-sauvegarde.timer"])
+        return True
+
+    def _sv_maintenant(self):
+        from . import sauvegarde as SV
+        if not self._sv_enregistrer():
+            return
+
+        class Fil(QThread):
+            fini = pyqtSignal(bool, str)
+
+            def run(self):
+                if DEMO:
+                    time.sleep(1)
+                    return self.fini.emit(True, "ok")
+                try:
+                    self.fini.emit(True, SV.sauvegarder())
+                except SV.ErreurSauvegarde as e:
+                    self.fini.emit(False, str(e))
+        self.sv_btn.setEnabled(False)
+        self.sv_prog.show()
+        self.sv_msg.setText("Sauvegarde en cours… la première peut être longue, vous pouvez continuer à travailler.")
+        self._sv_fil = Fil()
+        self._sv_fil.fini.connect(lambda ok, msg: (self.sv_prog.hide(), self.sv_btn.setEnabled(True),
+                                                   self.sv_msg.setText("Sauvegarde terminée." if ok else
+                                                                       "La sauvegarde a échoué : " + msg)))
+        self._sv_fil.start()
+
+    def _sv_liste(self):
+        from . import sauvegarde as SV
+
+        class Fil(QThread):
+            fini = pyqtSignal(object)
+
+            def run(self):
+                if DEMO:
+                    return self.fini.emit([{"id": "52488a05", "date": "2026-11-30 12:41", "machine": "nounours"},
+                                           {"id": "0df35a28", "date": "2026-11-29 12:37", "machine": "nounours"}])
+                try:
+                    self.fini.emit(SV.instantanes())
+                except SV.ErreurSauvegarde as e:
+                    self.fini.emit(str(e))
+        self.sv_msg.setText("Lecture des sauvegardes…")
+        self._sv_lf = Fil()
+        self._sv_lf.fini.connect(self._sv_afficher_liste)
+        self._sv_lf.start()
+
+    def _sv_afficher_liste(self, res):
+        if isinstance(res, str):
+            self.sv_msg.setText(res)
+            return
+        self.sv_msg.setText(f"{len(res)} sauvegarde(s)." if res else "Aucune sauvegarde pour l'instant.")
+        ancienne = self.sv_liste_card
+        card = Card()
+        ancienne.parentWidget().layout().replaceWidget(ancienne, card)
+        ancienne.deleteLater()
+        self.sv_liste_card = card
+        for s in res[:30]:
+            jour = time.strftime("%d/%m/%Y à %H:%M", time.strptime(s["date"], "%Y-%m-%d %H:%M"))
+            card.add(SettingRow(f"Sauvegarde du {jour}", f"{s['machine']} · {s['id']}",
+                                button("Restaurer", "", lambda _=False, i=s["id"]: self._sv_restaurer(i))))
+        card.setVisible(bool(res))
+
+    def _sv_restaurer(self, ident):
+        from . import sauvegarde as SV
+
+        class Fil(QThread):
+            fini = pyqtSignal(bool, str)
+
+            def run(self):
+                try:
+                    self.fini.emit(True, SV.restaurer(ident) if not DEMO else "/tmp")
+                except SV.ErreurSauvegarde as e:
+                    self.fini.emit(False, str(e))
+        self.sv_msg.setText("Restauration en cours… (les fichiers actuels ne sont pas touchés)")
+        self._sv_rf = Fil()
+        self._sv_rf.fini.connect(lambda ok, r: (self.sv_msg.setText(
+            f"Fichiers restaurés dans « {os.path.basename(r)} »." if ok else "Échec : " + r), ok and spawn(["xdg-open", r])))
+        self._sv_rf.start()
 
     # Empreinte et visage ------------------------------------------------------------
     DOIGTS = [("right-index-finger", "Index droit"), ("right-middle-finger", "Majeur droit"),
