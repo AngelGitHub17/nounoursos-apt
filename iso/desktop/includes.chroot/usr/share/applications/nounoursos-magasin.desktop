@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Magasin NounoursOS
+GenericName=Applications
+Comment=Installer des applications en un clic (sélection NounoursCorp, Debian et Flathub)
+Exec=nounoursos-magasin
+Icon=nounoursos-magasin
+Categories=System;PackageManager;
+Keywords=magasin;store;boutique;applications;installer;logiciels;flatpak;flathub;apt;
+StartupWMClass=nounoursos-magasin

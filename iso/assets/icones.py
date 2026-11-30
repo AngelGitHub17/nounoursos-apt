@@ -77,6 +77,15 @@ GLYPHS = {
 }
 
 
+# Icônes d'applications NounoursOS (menu, dock, lanceur) : même dessin, dans hicolor
+APPS_OUT = os.path.join(os.path.dirname(__file__), "..", "desktop", "includes.chroot", "usr", "share", "icons",
+                        "hicolor", "scalable", "apps")
+APPS = {
+    "nounoursos-magasin": (HONEY, f'<path {S} d="M5 8.5h14l-1.2 11a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z"/>'
+                                  f'<path {S} d="M8.8 8.5V7a3.2 3.2 0 0 1 6.4 0v1.5"/><path {F} d="M12 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>'),
+}
+
+
 def svg(color, glyph):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
@@ -96,3 +105,8 @@ if __name__ == "__main__":
         with open(os.path.join(OUT, name + ".svg"), "w") as f:
             f.write(svg(color, glyph))
     print(len(GLYPHS), "icônes dans", os.path.normpath(OUT))
+    os.makedirs(APPS_OUT, exist_ok=True)
+    for name, (color, glyph) in APPS.items():
+        with open(os.path.join(APPS_OUT, name + ".svg"), "w") as f:
+            f.write(svg(color, glyph))
+    print(len(APPS), "icônes d'applications dans", os.path.normpath(APPS_OUT))

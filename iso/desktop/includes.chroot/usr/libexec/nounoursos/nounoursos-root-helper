@@ -124,6 +124,22 @@ PY
       systemctl disable --now nounoursos-parental.service >/dev/null 2>&1 || true
       rm -f /etc/NetworkManager/conf.d/90-nounoursos-famille.conf; nmcli general reload 2>/dev/null || true
     fi ;;
+  magasin)
+    # Magasin NounoursOS : installer ou supprimer UN paquet Debian, sans jamais toucher au système NounoursOS
+    a="$2"; p="$3"
+    case "$a" in installer|supprimer) ;; *) echo "usage: magasin installer|supprimer <paquet>" >&2; exit 2 ;; esac
+    printf '%s' "$p" | grep -Eq '^[a-z0-9][a-z0-9.+-]+$' || { echo "Nom de paquet invalide" >&2; exit 2; }
+    export DEBIAN_FRONTEND=noninteractive
+    if [ "$a" = installer ]; then
+      apt-get install -y "$p"
+    else
+      retraits=$(apt-get -s remove "$p" 2>/dev/null | awk '/^Remv/{print $2}')
+      if printf '%s\n' "$retraits" | grep -Eq '^(nounoursos-|plasma-workspace$|plasma-desktop$|sddm$|kwin-|systemd$|network-manager$|linux-image-)'; then
+        echo "Supprimer $p retirerait une partie du système NounoursOS : refusé." >&2; exit 3
+      fi
+      apt-get remove -y "$p"
+    fi
+    ;;
   jeux-lutris)
     export DEBIAN_FRONTEND=noninteractive
     apt-get install -y lutris ;;

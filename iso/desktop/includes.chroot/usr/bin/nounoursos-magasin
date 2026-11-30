@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Magasin NounoursOS."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.magasin import main  # noqa: E402
+sys.exit(main())

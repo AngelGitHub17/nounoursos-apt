@@ -1,0 +1,57 @@
+{
+  "categories": [
+    {"id": "nounourscorp", "nom": "NounoursCorp", "icone": "nounoursos"},
+    {"id": "internet", "nom": "Internet", "icone": "applications-internet"},
+    {"id": "bureautique", "nom": "Bureautique", "icone": "applications-office"},
+    {"id": "creation", "nom": "Création", "icone": "applications-graphics"},
+    {"id": "jeux", "nom": "Jeux", "icone": "applications-games"},
+    {"id": "dev", "nom": "Développement", "icone": "applications-development"},
+    {"id": "utilitaires", "nom": "Utilitaires", "icone": "applications-utilities"}
+  ],
+  "applis": [
+    {"id": "nounours-browser", "nom": "NounoursBrowser", "resume": "Le navigateur léger de NounoursCorp, compatible avec les extensions Firefox.", "categorie": "nounourscorp", "apt": "nounours-browser", "icone": "nounours-browser", "une": true, "desktop": "nounours-browser"},
+    {"id": "nounours-launcher", "nom": "NounoursLauncher", "resume": "Tout l'univers NounoursCorp au même endroit : sites, serveur Minecraft, TV.", "categorie": "nounourscorp", "apt": "nounours-launcher", "icone": "nounours-launcher", "une": true, "desktop": "nounours-launcher"},
+    {"id": "winboat", "nom": "WinBoat", "resume": "Lancer des applications Windows comme si elles étaient installées ici.", "categorie": "nounourscorp", "apt": "winboat", "icone": "winboat", "desktop": "winboat"},
+    {"id": "localsend", "nom": "LocalSend", "resume": "Envoyer des fichiers à un téléphone ou un PC du même réseau, sans câble.", "categorie": "nounourscorp", "apt": "localsend", "icone": "localsend", "desktop": "localsend_app"},
+
+    {"id": "firefox", "nom": "Firefox", "resume": "Le navigateur libre de Mozilla.", "categorie": "internet", "apt": "firefox-esr", "icone": "firefox-esr", "desktop": "firefox-esr"},
+    {"id": "chromium", "nom": "Chromium", "resume": "Le navigateur libre à la base de Google Chrome.", "categorie": "internet", "apt": "chromium", "icone": "chromium", "desktop": "chromium"},
+    {"id": "thunderbird", "nom": "Thunderbird", "resume": "Courriel, agenda et contacts.", "categorie": "internet", "apt": "thunderbird", "icone": "thunderbird", "desktop": "thunderbird"},
+    {"id": "discord", "nom": "Discord", "resume": "Discuter en vocal, vidéo et texte avec tes communautés.", "categorie": "internet", "flatpak": "com.discordapp.Discord", "icone": "discord", "une": true},
+    {"id": "spotify", "nom": "Spotify", "resume": "Musique et podcasts en streaming.", "categorie": "internet", "flatpak": "com.spotify.Client", "icone": "spotify", "une": true},
+    {"id": "telegram", "nom": "Telegram", "resume": "Messagerie rapide et synchronisée.", "categorie": "internet", "flatpak": "org.telegram.desktop", "icone": "telegram"},
+    {"id": "filezilla", "nom": "FileZilla", "resume": "Envoyer des fichiers sur un serveur FTP ou SFTP (ton hébergement web, par exemple).", "categorie": "internet", "apt": "filezilla", "icone": "filezilla", "desktop": "filezilla"},
+
+    {"id": "libreoffice", "nom": "LibreOffice", "resume": "Traitement de texte, tableur et présentations, compatibles Microsoft Office.", "categorie": "bureautique", "apt": "libreoffice", "icone": "libreoffice-startcenter", "desktop": "libreoffice-startcenter"},
+    {"id": "onlyoffice", "nom": "ONLYOFFICE", "resume": "Suite bureautique à l'interface proche de Microsoft Office.", "categorie": "bureautique", "flatpak": "org.onlyoffice.desktopeditors", "icone": "onlyoffice-desktopeditors"},
+    {"id": "obsidian", "nom": "Obsidian", "resume": "Prendre des notes en Markdown et les relier entre elles.", "categorie": "bureautique", "flatpak": "md.obsidian.Obsidian", "icone": "obsidian"},
+    {"id": "keepassxc", "nom": "KeePassXC", "resume": "Coffre à mots de passe, chiffré et hors ligne.", "categorie": "bureautique", "apt": "keepassxc", "icone": "keepassxc", "desktop": "org.keepassxc.KeePassXC"},
+
+    {"id": "gimp", "nom": "GIMP", "resume": "Retoucher des photos et créer des images.", "categorie": "creation", "apt": "gimp", "icone": "gimp", "desktop": "gimp"},
+    {"id": "krita", "nom": "Krita", "resume": "Peinture et dessin numériques.", "categorie": "creation", "apt": "krita", "icone": "krita", "desktop": "org.kde.krita", "une": true},
+    {"id": "inkscape", "nom": "Inkscape", "resume": "Dessin vectoriel : logos, affiches, schémas.", "categorie": "creation", "apt": "inkscape", "icone": "inkscape", "desktop": "org.inkscape.Inkscape"},
+    {"id": "kdenlive", "nom": "Kdenlive", "resume": "Montage vidéo complet.", "categorie": "creation", "apt": "kdenlive", "icone": "kdenlive", "desktop": "org.kde.kdenlive"},
+    {"id": "obs", "nom": "OBS Studio", "resume": "Enregistrer l'écran et diffuser en direct sur Twitch, YouTube ou Kick.", "categorie": "creation", "apt": "obs-studio", "icone": "com.obsproject.Studio", "desktop": "com.obsproject.Studio", "une": true},
+    {"id": "blender", "nom": "Blender", "resume": "Modélisation, animation et rendu 3D.", "categorie": "creation", "apt": "blender", "icone": "blender", "desktop": "blender"},
+    {"id": "audacity", "nom": "Audacity", "resume": "Enregistrer et monter du son.", "categorie": "creation", "apt": "audacity", "icone": "audacity", "desktop": "audacity"},
+
+    {"id": "steam", "nom": "Steam", "resume": "La boutique de jeux de Valve (le Mode jeu de Paramètres prépare tout).", "categorie": "jeux", "flatpak": "com.valvesoftware.Steam", "icone": "steam", "une": true},
+    {"id": "heroic", "nom": "Heroic", "resume": "Tes jeux Epic Games, GOG et Amazon.", "categorie": "jeux", "flatpak": "com.heroicgameslauncher.hgl", "icone": "com.heroicgameslauncher.hgl"},
+    {"id": "prism", "nom": "Prism Launcher", "resume": "Lanceur Minecraft avec gestion des mods.", "categorie": "jeux", "flatpak": "org.prismlauncher.PrismLauncher", "icone": "org.prismlauncher.PrismLauncher"},
+    {"id": "supertuxkart", "nom": "SuperTuxKart", "resume": "Course de karts en 3D, seul ou à plusieurs.", "categorie": "jeux", "apt": "supertuxkart", "icone": "supertuxkart", "desktop": "supertuxkart"},
+    {"id": "0ad", "nom": "0 A.D.", "resume": "Jeu de stratégie historique en temps réel.", "categorie": "jeux", "apt": "0ad", "icone": "0ad", "desktop": "0ad"},
+    {"id": "luanti", "nom": "Luanti", "resume": "Jeu de construction en blocs, libre (anciennement Minetest).", "categorie": "jeux", "apt": "luanti", "icone": "luanti", "desktop": "org.luanti.luanti"},
+
+    {"id": "vscode", "nom": "Visual Studio Code", "resume": "Éditeur de code de Microsoft.", "categorie": "dev", "flatpak": "com.visualstudio.code", "icone": "com.visualstudio.code", "une": true},
+    {"id": "kate", "nom": "Kate", "resume": "Éditeur de texte et de code de KDE.", "categorie": "dev", "apt": "kate", "icone": "kate", "desktop": "org.kde.kate"},
+    {"id": "git", "nom": "Git", "resume": "Gestion de versions (en ligne de commande).", "categorie": "dev", "apt": "git", "icone": "git"},
+    {"id": "intellij", "nom": "IntelliJ IDEA Community", "resume": "Environnement Java (plugins Minecraft, par exemple).", "categorie": "dev", "flatpak": "com.jetbrains.IntelliJ-IDEA-Community", "icone": "com.jetbrains.IntelliJ-IDEA-Community"},
+    {"id": "dbeaver", "nom": "DBeaver", "resume": "Gérer des bases MySQL, MariaDB, PostgreSQL…", "categorie": "dev", "flatpak": "io.dbeaver.DBeaverCommunity", "icone": "io.dbeaver.DBeaverCommunity"},
+
+    {"id": "vlc", "nom": "VLC", "resume": "Lit toutes les vidéos et musiques.", "categorie": "utilitaires", "apt": "vlc", "icone": "vlc", "desktop": "vlc"},
+    {"id": "gparted", "nom": "GParted", "resume": "Gérer les partitions des disques.", "categorie": "utilitaires", "apt": "gparted", "icone": "gparted", "desktop": "gparted"},
+    {"id": "kcalc", "nom": "KCalc", "resume": "Calculatrice scientifique.", "categorie": "utilitaires", "apt": "kcalc", "icone": "accessories-calculator", "desktop": "org.kde.kcalc"},
+    {"id": "bitwarden", "nom": "Bitwarden", "resume": "Gestionnaire de mots de passe synchronisé.", "categorie": "utilitaires", "flatpak": "com.bitwarden.desktop", "icone": "com.bitwarden.desktop"},
+    {"id": "flatseal", "nom": "Flatseal", "resume": "Régler les autorisations des applis Flatpak.", "categorie": "utilitaires", "flatpak": "com.github.tchx84.Flatseal", "icone": "com.github.tchx84.Flatseal"}
+  ]
+}
