@@ -1,10 +1,10 @@
 # CLAUDE.md — NounoursOS
 
 Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
-Trois éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
-**NounoursOS Server** (`server`). Deux à venir : **NounoursOS for POS** (`pos`, poste de caisse NounoursPOS)
-et **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (1.5 « Câlin »).
+Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
+**NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
+**NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.0 « Tanière »).
 
 Tout est en **français** : interface, commentaires, messages de commit, notes de version.
 
@@ -134,6 +134,18 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       `/etc/nounoursos/fonctions.conf`, `nounoursos-fonction actif <clé>`, Paramètres › Fonctions)
 - [x] Automatisations (`nounoursos-automatisations`), Coffre-fort (gocryptfs), Point d'accès Wi-Fi
 
+### Fait (2.0 « Tanière »)
+- [x] Nouveau look : thème Plasma `nounoursos` (`iso/assets/plasma_theme.py`), décoration QML « feux tricolores »
+      (`kwin4_decoration_qml_nounoursos`), Kvantum par schéma (`iso/assets/kvantum.py`), menu de l'ourson
+      (`org.nounoursos.menu`), Papirus ; migration « 2.0-nouveau-look » des sessions existantes
+- [x] Lanceur (Meta+A), Centre de jeux, Magasin (`magasin.json` + AppStream + Flathub), Assistant (Meta+N,
+      `intentions.py`, Ollama facultatif), Studio créateur (ffmpeg), contrôle parental, pare-feu, bureau à distance
+- [x] Sauvegarde restic (`nounoursos-sauvegarde`) + rôle Sauvegardes du Server (restic-rest-server)
+- [x] Démarrer sur un instantané : `/etc/grub.d/42_nounoursos_instantanes`, initramfs `nounoursos-instantane`
+      (overlay), `instantane-garder` dans le helper root, menu visible après une mise à jour
+- [x] Préférences synchronisées (`synchro.py`, API `launcher/api.php?r=prefs/get|put`, PR dkparkofwebOVH n° 2)
+- [x] Éditions `pos` (cage + Chromium/NounoursPOS, `nounours_caisse.py` : pont ESC/POS 127.0.0.1:8765) et `pos-server`
+
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
 - [x] NounoursNT : rebaptême (textes + images), workflow de construction et de publication
@@ -149,13 +161,13 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [ ] Reconnaissance du visage (attendre un Howdy empaqueté pour Debian 13)
 - [ ] NT : Wine avec ntsync, un préfixe par programme, raccourcis automatiques dans le menu
 - [ ] Fond animé : se mettre en pause quand une fenêtre couvre tout l'écran
-- [ ] 1.6 : démarrer sur un instantané, préférences NounoursAccount synchronisées, aperçu à la barre d'espace
+- [ ] Aperçu à la barre d'espace dans Dolphin
+- [ ] Tester en VM : démarrage sur un instantané + « Garder cet état », édition POS (rendu de la caisse web,
+      ticket sur une vraie imprimante ESC/POS, tiroir), POS Server (rôles préparés au premier démarrage)
+- [ ] Fusionner la PR dkparkofwebOVH n° 2 (API prefs) pour que la synchronisation fonctionne
 - [ ] Tester en VM l'étape « Fonctions » de l'installateur (décocher WinBoat, widgets…) et les 7 thèmes
 - [ ] Server : preseed Proxmox, rapport hebdomadaire des mises à jour
-- [ ] Éditions `pos` et `pos-server` (NounoursPOS). La page https://nounourscorp.fr/nounoursos/ (dépôt
-      dkparkofwebOVH, `www4/nounoursos/`) les affiche « Bientôt » jusqu'à ce que la Release contienne
-      `NounoursOS-pos-<version>-amd64.iso` / `NounoursOS-pos-server-<version>-amd64.iso` (ou `.partN` + `.sha256`) :
-      garder exactement ces noms dans iso.yml
-- [ ] 2.0 « look NounoursOS » : thème Plasma, décoration QML (feux tricolores), Kvantum, menu de l'ourson,
-      Papirus ; fichiers sources dans `iso/assets` + `kwin/decorations/kwin4_decoration_qml_nounoursos`
+- [ ] NounoursPOS natif : quand le paquet `nounourspos` existera, l'édition POS le lance (mode « app »).
+      Noms d'ISO attendus par nounourscorp.fr (dépôt dkparkofwebOVH, `www4/nounoursos/`) :
+      `NounoursOS-pos-<version>-amd64.iso` / `NounoursOS-pos-server-<version>-amd64.iso` : garder ces noms dans iso.yml
 - [ ] 3.0 : Debian 14 « Forky » avec assistant de mise à niveau

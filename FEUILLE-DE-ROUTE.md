@@ -48,13 +48,22 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fonctions à cocher dans l'installateur (Calamares) et dans Paramètres › Fonctions
 - Automatisations, Coffre-fort (gocryptfs), Point d'accès Wi-Fi avec QR code
 
-## 1.6 🔜
+## 2.0 « Tanière » ✅
+
+- Nouveau look (thème Plasma, décoration « feux tricolores », Kvantum, menu de l'ourson, Papirus), lanceur et dock
+- Magasin NounoursOS, Assistant Nounours (IA locale facultative), Studio créateur, Centre de jeux
+- Sauvegarde chiffrée (restic) + rôle Sauvegardes du Server, contrôle parental, pare-feu simple, bureau à distance
+- Démarrer sur un état précédent depuis le menu de démarrage (overlay en mémoire) et le garder
+- Préférences synchronisées avec NounoursAccount
+- Éditions NounoursOS for POS et NounoursOS for POS Server
+
+## 2.1 🔜
 
 | Fonction | Détail |
 |---|---|
-| **Démarrer sur un instantané** | Entrées du menu de démarrage pour les instantanés |
-| **NounoursAccount** | Préférences synchronisées entre machines (thème, fond, dispositions) |
 | **Aperçu à la barre d'espace** | Raccourci dans Dolphin |
+| **NounoursPOS natif** | Quand l'application existera : paquet `nounourspos`, choisi tout seul par l'édition POS |
+| **POS Server** | Tableau de bord des caisses du magasin (ventes, état des imprimantes) dans Cockpit |
 
 ## LiberNT et NounoursNT ✅ (aperçu)
 
@@ -78,14 +87,7 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 | **Installation automatique** | Installation sans questions (preseed) pour les machines virtuelles Proxmox |
 | **Mises à jour sans surprise** | Rapport hebdomadaire et redémarrage programmé après les mises à jour du noyau |
 
-## NounoursOS for POS et for POS Server 💡
-
-| Édition | Détail |
-|---|---|
-| **NounoursOS for POS** | Poste de caisse : NounoursPOS en plein écran au démarrage, douchette, imprimante de tickets, tiroir-caisse |
-| **NounoursOS for POS Server** | Serveur de magasin : base NounoursPOS, stocks et ventes de toutes les caisses, multi-magasin |
-
 ## Plus tard 💡
 
-- Passage à Debian 14 « Forky » avec assistant de mise à niveau (NounoursOS 2.0)
+- Passage à Debian 14 « Forky » avec assistant de mise à niveau (NounoursOS 3.0)
 - Version ARM (Raspberry Pi 5)

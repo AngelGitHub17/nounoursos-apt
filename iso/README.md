@@ -7,8 +7,10 @@ Distribution Linux de **NounoursCorp**, basée sur **Debian 13 « Trixie »**.
 | **NounoursOS** (`desktop`) | KDE Plasma 6, deux dispositions au choix : **Classique** ou **Mac** (barre de menus + dock) | Calamares (graphique) |
 | **NounoursOS NT** (`nt`) | Le bureau + couche Windows : noyau récent avec **ntsync**, **Wine**, `.exe` / `.msi` en double-clic | Calamares (graphique) |
 | **NounoursOS Server** (`server`) | Console uniquement, SSH, pare-feu ufw, fail2ban, mises à jour de sécurité automatiques | Debian-Installer (texte) |
+| **NounoursOS for POS** (`pos`) | Poste de caisse en kiosque (cage) : caisse web ou NounoursPOS en plein écran, tickets ESC/POS, tiroir-caisse | Debian-Installer (texte) |
+| **NounoursOS for POS Server** (`pos-server`) | Le Server, préparé pour le magasin : site + base de données, sauvegardes des caisses | Debian-Installer (texte) |
 
-Version actuelle : **1.3 « Origami »** (modifiable dans `VERSION`).
+Version actuelle : **2.0 « Tanière »** (modifiable dans `VERSION`).
 
 ---
 
@@ -61,6 +63,8 @@ Récupérer le projet : `git clone https://github.com/AngelGitHub17/nounoursos-a
 cd nounoursos
 sudo ./build.sh desktop     # → out/NounoursOS-desktop-1.0-amd64.iso
 sudo ./build.sh server      # → out/NounoursOS-server-1.0-amd64.iso
+sudo ./build.sh pos         # → out/NounoursOS-pos-1.0-amd64.iso (poste de caisse)
+sudo ./build.sh pos-server  # → out/NounoursOS-pos-server-1.0-amd64.iso
 ```
 
 - 1ᵉʳ build : **30 à 60 min** (téléchargement de ~2 Go de paquets).
@@ -97,7 +101,7 @@ En live : utilisateur `nounours`, mot de passe `live`.
 
 ```
 nounoursos/
-├── build.sh                 Script de build (desktop | server | nt)
+├── build.sh                 Script de build (desktop | server | nt | pos | pos-server)
 ├── VERSION                  Numéro et nom de version (source unique)
 ├── assets/                  Sources SVG : logo, fond d'écran
 ├── common/                  Partagé par toutes les éditions

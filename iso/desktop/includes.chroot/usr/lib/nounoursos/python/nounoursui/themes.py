@@ -111,7 +111,9 @@ def _icones(nom):
 def _apparence(t, mode):
     # Style des applis : Kvantum NounoursOS assorti au schéma (Oxygen pour Rétro)
     couleurs = nom_couleurs(t, mode)
-    if t["style"] == "NounoursOS" and (DEMO or os.path.isdir(f"/usr/share/Kvantum/{couleurs}")):
+    moteur = any(os.path.exists(f"/usr/lib/{a}/qt6/plugins/styles/libkvantum.so")
+                 for a in ("x86_64-linux-gnu", "aarch64-linux-gnu"))
+    if t["style"] == "NounoursOS" and (DEMO or (moteur and os.path.isdir(f"/usr/share/Kvantum/{couleurs}"))):
         _kw("Kvantum/kvantum.kvconfig", "General", "theme", couleurs)
         _kw("kdeglobals", "KDE", "widgetStyle", "kvantum")
     else:
