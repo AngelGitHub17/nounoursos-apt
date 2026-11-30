@@ -46,6 +46,10 @@ SECTIONS = [
       "kcm_notifications", "", "ne pas deranger alertes"),
      ("pointacces", "Point d'accès Wi-Fi", "network-wireless-hotspot|network-wireless", BLUE, "P", None, "",
       "partage connexion hotspot point acces wifi modem qr"),
+     ("parefeu", "Pare-feu", "security-high|firewall-config", "#B42318", "P", None, "",
+      "pare-feu firewall ufw securite ports connexions entrantes bloquer public maison"),
+     ("distance", "Bureau à distance", "krdc|preferences-desktop-remote-desktop", "#2F6FDB", "D", None, "",
+      "bureau a distance rdp prendre la main partage ecran aide depannage krdp krdc"),
      ("son", "Son", "preferences-desktop-sound", RED, "S", None, "", "volume haut-parleur micro audio")],
     [("compte", "NounoursAccount", "user-identity|im-user", HONEY, "N", None, "",
       "compte nounoursaccount connexion nounourscorp pieces profil sites"),
@@ -2110,6 +2114,151 @@ class Settings(QMainWindow):
             self.mig_msg.setText(txt)
         self._mig_copie.fini.connect(fin)
         self._mig_copie.start()
+
+    # Pare-feu ------------------------------------------------------------------------------
+    PF_SERVICES = [("kdeconnect", "Téléphone (KDE Connect)"), ("localsend", "Partage de fichiers (LocalSend)"),
+                   ("minecraft", "Serveur Minecraft"), ("bureau", "Bureau à distance"),
+                   ("partage", "Dossiers partagés (Windows/Samba)"), ("ssh", "Connexion SSH")]
+
+    def page_parefeu(self):
+        pg = page("Pare-feu", "Bloque les connexions qui arrivent de l'extérieur. Vos applis peuvent toujours "
+                              "aller sur Internet.")
+        self.pf_msg = label("", "sub", wrap=True)
+        e = self._pf_etat()
+        card = Card()
+        t = Toggle(e.get("actif", False))
+        t.toggled.connect(lambda on: self._pf(["activer" if on else "desactiver"]))
+        card.add(SettingRow("Pare-feu", "Activé" if e.get("actif") else "Désactivé", t, real_icon("", 26, key="parefeu")))
+        pg.body.addWidget(card)
+        pg.body.addWidget(label("RÉSEAU", "section"))
+        from PyQt6.QtWidgets import QRadioButton
+        c2 = Card()
+        grp = QButtonGroup(self)
+        for cle, titre, sous in (("maison", "Maison ou travail", "Les appareils du réseau local peuvent utiliser les "
+                                  "services autorisés ci-dessous."),
+                                 ("public", "Public", "Café, gare, hôtel : rien ne peut entrer.")):
+            rb = QRadioButton()
+            rb.setChecked((e.get("profil") or "maison") == cle)
+            rb.toggled.connect(lambda on, cle=cle: on and self._pf(["profil", cle]))
+            grp.addButton(rb)
+            c2.add(SettingRow(titre, sous, rb))
+        pg.body.addWidget(c2)
+        pg.body.addWidget(label("AUTORISÉ SUR LE RÉSEAU LOCAL", "section"))
+        c3 = Card()
+        actifs = set((e.get("services") or "").split())
+        for cle, nom in self.PF_SERVICES:
+            ts = Toggle(cle in actifs)
+            ts.toggled.connect(lambda on, cle=cle: self._pf(["service", cle, "on" if on else "off"]))
+            c3.add(SettingRow(nom, None, ts))
+        pg.body.addWidget(c3)
+        pg.body.addWidget(button("Voir les connexions bloquées (24 h)", "", self._pf_journal), 0,
+                          Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(self.pf_msg)
+        return finish(pg)
+
+    def _pf_etat(self):
+        """État écrit par nounoursos-parefeu dans /etc/nounoursos/parefeu.conf (lisible sans mot de passe)."""
+        if DEMO:
+            return {"actif": True, "profil": "maison", "services": "kdeconnect localsend"}
+        e = {"actif": False, "profil": "maison", "services": "kdeconnect localsend"}
+        try:
+            for l in open("/etc/nounoursos/parefeu.conf", encoding="utf-8"):
+                if "=" in l:
+                    k, v = (x.strip() for x in l.split("=", 1))
+                    e[k] = (v == "true") if k == "actif" else v
+        except OSError:
+            pass
+        return e
+
+    def _pf(self, args):
+        if DEMO:
+            self.pf_msg.setText("[démo] " + " ".join(args))
+            return
+        r = subprocess.run(["pkexec", HELPER, "parefeu", *args], capture_output=True, text=True, timeout=120)
+        self.pf_msg.setText("C'est fait." if r.returncode == 0 else "Annulé." if r.returncode in (126, 127)
+                            else "Échec : " + (r.stderr.strip().splitlines() or ["?"])[-1])
+        if args[0] in ("activer", "desactiver", "profil"):
+            self.open_page("parefeu")
+
+    def _pf_journal(self):
+        if DEMO:
+            lignes = ["2026-11-30T09:12:44 192.168.1.77 TCP 22", "2026-11-30T08:03:10 85.12.4.9 TCP 3389"]
+        else:
+            r = subprocess.run(["pkexec", HELPER, "parefeu", "journal"], capture_output=True, text=True, timeout=60)
+            lignes = [l for l in r.stdout.splitlines() if l.strip()]
+        if not lignes:
+            self.pf_msg.setText("Aucune connexion bloquée ces dernières 24 heures.")
+            return
+        txt = "\n".join(f"{l.split()[0][11:16]}  {l.split()[1]} → port {l.split()[3]} ({l.split()[2]})"
+                         for l in lignes[-15:] if len(l.split()) >= 4)
+        QMessageBox.information(self, "Connexions bloquées", "Tentatives bloquées par le pare-feu :\n\n" + txt)
+
+    # Bureau à distance --------------------------------------------------------------------
+    def page_distance(self):
+        from . import distance as BD
+        from PyQt6.QtWidgets import QLineEdit
+        pg = page("Bureau à distance", "Faites-vous aider (ou aidez quelqu'un) sans vous déplacer : l'autre personne "
+                                       "voit votre écran et peut prendre la souris.")
+        self.bd_msg = label("", "sub", wrap=True)
+        card = Card()
+        if not BD.disponible() and not DEMO:
+            card.add(SettingRow("Partage indisponible", "Le paquet krdp est absent.", None))
+        else:
+            actif = BD.actif() if not DEMO else True
+            t = Toggle(bool(actif))
+            t.toggled.connect(self._bd_partager)
+            card.add(SettingRow("Partager mon écran", "Une fenêtre vous demandera d'accepter.", t,
+                                real_icon("", 26, key="distance")))
+            if actif and getattr(self, "bd_code", None) or DEMO:
+                adr = ", ".join(BD.adresses()) if not DEMO else "192.168.1.42"
+                code = getattr(self, "bd_code", "482 915")
+                card.add(SettingRow("À donner à l'autre personne", f"Adresse : {adr}  ·  Utilisateur : "
+                                    f"{BD.UTILISATEUR}  ·  Code : {code}", None))
+        pg.body.addWidget(card)
+        pg.body.addWidget(label("AIDER QUELQU'UN", "section"))
+        c2 = Card()
+        self.bd_adr = QLineEdit()
+        self.bd_adr.setPlaceholderText("Adresse de l'autre ordinateur (ex. 192.168.1.42)")
+        self.bd_adr.setFixedWidth(280)
+        self.bd_adr.returnPressed.connect(self._bd_aider)
+        c2.add(SettingRow("Prendre la main", "Il vous faudra le code à 6 chiffres qu'il ou elle voit à l'écran.",
+                          self.bd_adr))
+        pg.body.addWidget(c2)
+        pg.body.addWidget(button("Se connecter", "primary", self._bd_aider), 0, Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(label("Fonctionne avec NounoursOS, Windows (Bureau à distance) et Mac (Windows App). "
+                                "Arrêtez le partage dès que l'aide est terminée.", "sub", wrap=True))
+        pg.body.addWidget(self.bd_msg)
+        return finish(pg)
+
+    def _bd_partager(self, on):
+        from . import distance as BD
+        if DEMO:
+            return
+        if not on:
+            BD.arreter()
+            self.bd_code = None
+            self.open_page("distance")
+            self.bd_msg.setText("Partage arrêté.")
+            return
+        self.bd_code = BD.partager()
+        self.bd_code = self.bd_code[:3] + " " + self.bd_code[3:]
+        try:                       # pare-feu actif : ouvrir le port au réseau local
+            e = self._pf_etat()
+            if e.get("actif") and "bureau" not in (e.get("services") or "").split():
+                subprocess.run(["pkexec", HELPER, "parefeu", "service", "bureau", "on"], timeout=120)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+        self.open_page("distance")
+
+    def _bd_aider(self):
+        from . import distance as BD
+        if DEMO:
+            return
+        if not BD.client_disponible():
+            self.bd_msg.setText("KRDC n'est pas installé.")
+            return
+        if BD.prendre_la_main(self.bd_adr.text()):
+            self.bd_msg.setText("Connexion… entrez le code à 6 chiffres quand KRDC le demande.")
 
     # Coffre-fort (dossier chiffré) ----------------------------------------------------------
     def page_coffre(self):

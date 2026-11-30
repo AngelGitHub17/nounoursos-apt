@@ -69,6 +69,8 @@ done
 echo "[NounoursOS] Droits des outils NounoursOS"
 chmod 755 /usr/bin/nounoursos-* /usr/libexec/nounoursos/*
 systemctl enable nounoursos-maj-demarrage.service || true
+# Pare-feu actif dès le premier démarrage (profil Maison) — nouvelles installations seulement
+systemctl enable nounoursos-parefeu-init.service || true
 # Retour en arrière : instantanés Btrfs préparés au premier démarrage de la machine installée
 systemctl enable nounoursos-instantanes.service || true
 # Calamares : étape « Fonctions » (cases à cocher, depuis /usr/share/nounoursos/fonctions.json)

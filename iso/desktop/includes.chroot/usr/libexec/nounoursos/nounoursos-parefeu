@@ -1,0 +1,67 @@
+#!/bin/bash
+# NounoursOS — pare-feu simple (ufw), appelé en root par le root-helper.
+#   nounoursos-parefeu etat                         → JSON
+#   nounoursos-parefeu activer|desactiver
+#   nounoursos-parefeu profil maison|public
+#   nounoursos-parefeu service <nom> on|off
+#   nounoursos-parefeu journal                      → connexions bloquées récentes
+# Les règles NounoursOS portent le commentaire « nounoursos:<service> » et sont recalculées à chaque
+# changement. Profil Maison : services ouverts au réseau local seulement. Public : rien n'entre.
+set -euo pipefail
+CONF=/etc/nounoursos/parefeu.conf
+RESEAUX_LOCAUX="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
+declare -A PORTS=(
+  [kdeconnect]="1714:1764/tcp 1714:1764/udp"
+  [localsend]="53317/tcp 53317/udp"
+  [minecraft]="25565/tcp"
+  [bureau]="3389/tcp"
+  [ssh]="22/tcp"
+  [partage]="139/tcp 445/tcp"
+)
+SERVICES_DEFAUT="kdeconnect localsend"
+
+lire() { sed -n "s/^$1 *= *//p" "$CONF" 2>/dev/null | tail -1; }
+ecrire() {
+  install -d /etc/nounoursos; touch "$CONF"
+  if grep -q "^$1 *=" "$CONF"; then sed -i "s|^$1 *=.*|$1 = $2|" "$CONF"; else echo "$1 = $2" >> "$CONF"; fi
+}
+services() {
+  if grep -q '^services *=' "$CONF" 2>/dev/null; then lire services; else echo "$SERVICES_DEFAUT"; fi
+}
+
+appliquer() {
+  # retirer nos anciennes règles (de la dernière à la première, les numéros changent)
+  ufw status numbered 2>/dev/null | grep 'nounoursos:' | sed -n 's/^\[ *\([0-9]*\)\].*/\1/p' | sort -rn | \
+    while read -r n; do yes | ufw delete "$n" >/dev/null; done || true
+  [ "$(lire profil)" = public ] && return 0
+  for s in $(services); do
+    for p in ${PORTS[$s]:-}; do
+      for r in $RESEAUX_LOCAUX; do
+        ufw allow from "$r" to any port "${p%/*}" proto "${p#*/}" comment "nounoursos:$s" >/dev/null
+      done
+    done
+  done
+}
+
+case "${1:-}" in
+  etat)
+    actif=false; ufw status 2>/dev/null | grep -q "Status: active" && actif=true
+    printf '{"actif": %s, "profil": "%s", "services": "%s"}\n' "$actif" "$(lire profil || true)" "$(services)" ;;
+  activer)
+    ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null
+    appliquer; ufw --force enable >/dev/null; ufw logging low >/dev/null; ecrire actif true ;;
+  desactiver)
+    ufw --force disable >/dev/null; ecrire actif false ;;
+  profil)
+    case "${2:-}" in maison|public) ;; *) echo "profil : maison ou public" >&2; exit 2 ;; esac
+    ecrire profil "$2"; appliquer ;;
+  service)
+    s="${2:-}"; [ -n "${PORTS[$s]+x}" ] || { echo "Service inconnu" >&2; exit 2; }
+    liste=" $(services) "; liste="${liste// $s / }"
+    [ "${3:-}" = on ] && liste="$liste $s"
+    ecrire services "$(echo $liste)"; appliquer ;;
+  journal)
+    journalctl -k --since "-24h" --no-pager -o short-iso 2>/dev/null | grep 'UFW BLOCK' | tail -50 | \
+      sed -E 's/^([^ ]+) .*SRC=([^ ]+) .*PROTO=([^ ]+).*DPT=([0-9]+).*/\1 \2 \3 \4/' ;;
+  *) echo "usage: nounoursos-parefeu etat|activer|desactiver|profil|service|journal" >&2; exit 2 ;;
+esac

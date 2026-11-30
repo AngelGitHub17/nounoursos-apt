@@ -1,0 +1,12 @@
+[Unit]
+Description=NounoursOS : premier réglage du pare-feu (profil Maison)
+ConditionPathExists=!/etc/nounoursos/parefeu.conf
+ConditionPathExists=/usr/sbin/ufw
+After=local-fs.target network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/nounoursos/nounoursos-parefeu activer
+
+[Install]
+WantedBy=multi-user.target

@@ -100,6 +100,9 @@ CONF
         printf '[main]\nactive = %s\n' "$etat" > /etc/nounoursos/veille.conf ;;
     esac
     ;;
+  parefeu)
+    shift
+    exec /usr/libexec/nounoursos/nounoursos-parefeu "$@" ;;
   themes-paquets)
     # Pack de thèmes : seulement les paquets connus (icônes, styles, pointeurs, polices)
     shift
