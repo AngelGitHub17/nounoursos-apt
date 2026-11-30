@@ -35,7 +35,7 @@
   {
     "id": "verre",
     "nom": "Verre",
-    "desc": "Des fenêtres vitrées et lumineuses, ciel bleu et flou d'arrière-plan.",
+    "desc": "Barres, dock et menus en verre clair qui laisse voir le fond, avec des reflets sur les bords.",
     "modes": [
       "clair",
       "sombre"
@@ -56,11 +56,12 @@
       10
     ],
     "effets": {
-      "flou": 14,
-      "transparence": true,
+      "flou": 15,
+      "transparence": false,
       "gelee": false,
       "animations": 1.0
     },
+    "plasma": "nounoursos-verre",
     "teintes": false,
     "couleurs": {
       "clair": "NounoursOSVerreClair",

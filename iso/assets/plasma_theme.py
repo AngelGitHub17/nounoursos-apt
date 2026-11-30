@@ -19,8 +19,43 @@ STYLE = """<style id="current-color-scheme" type="text/css">
 </style>"""
 
 
-def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, haut_ombre=None):
-    """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r."""
+def reflets(r, L, place, T):
+    """Verre façon « Liquid Glass » : liseré lumineux en haut qui s'éteint vers le bas, bande de lumière
+    intérieure sous le bord haut, filet sombre très fin à l'extérieur pour détacher le verre du fond."""
+    e = ['<linearGradient id="bande" x1="0" y1="0" x2="0" y2="1">'
+         '<stop offset="0" stop-color="#fff" stop-opacity="0.34"/>'
+         '<stop offset="0.55" stop-color="#fff" stop-opacity="0.08"/>'
+         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+         '<linearGradient id="cote" x1="0" y1="0" x2="0" y2="1">'
+         '<stop offset="0" stop-color="#fff" stop-opacity="0.30"/>'
+         '<stop offset="1" stop-color="#fff" stop-opacity="0.16"/></linearGradient>']
+    ext = 'fill="#000" fill-opacity="0.16"'
+    # coins du haut : arc lumineux + bande intérieure ; coins du bas : arc discret
+    # Anneaux pleins (pas de trait : un trait déborde du morceau et Plasma l'agrandit d'un pixel,
+    # ce qui dessine des petits carrés aux coins sur un verre aussi transparent)
+    anneaux = {"topleft": (0, 0, f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},1 A{r - 1},{r - 1} 0 0 0 1,{r} Z", True),
+               "topright": (2, 0, f"M0,0 A{r},{r} 0 0 1 {r},{r} L{r - 1},{r} A{r - 1},{r - 1} 0 0 0 0,1 Z", True),
+               "bottomleft": (0, 2, f"M0,0 L1,0 A{r - 1},{r - 1} 0 0 0 {r},{r - 1} L{r},{r} A{r},{r} 0 0 1 0,0 Z", False),
+               "bottomright": (2, 2, f"M{r},0 L{r - 1},0 A{r - 1},{r - 1} 0 0 1 0,{r - 1} L0,{r} A{r},{r} 0 0 0 {r},0 Z", False)}
+    for nom, (i, j, d, haut) in anneaux.items():
+        x, y = place(i, j)
+        coul = 'fill="#fff" fill-opacity="0.62"' if haut else 'fill="#fff" fill-opacity="0.14"'
+        bande = (f'<path d="M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z" fill="url(#bande)"/>' if nom == "topleft" else
+                 f'<path d="M0,0 A{r},{r} 0 0 1 {r},{r} L0,{r} Z" fill="url(#bande)"/>' if nom == "topright" else "")
+        e.append(f'<g id="{nom}-reflet" transform="translate({x},{y})">{bande}<path d="{d}" {coul}/></g>')
+    x, y = place(1, 0)
+    e.append(f'<g id="top-reflet" transform="translate({x},{y})"><rect width="{L}" height="{r}" fill="url(#bande)"/>'
+             f'<rect y="0" width="{L}" height="1" fill="#fff" fill-opacity="0.62"/></g>')
+    x, y = place(1, 2)
+    e.append(f'<g id="bottom-reflet" transform="translate({x},{y})"><rect y="{r - 1}" width="{L}" height="1" fill="#fff" fill-opacity="0.14"/></g>')
+    for nom, i, lx in (("left", 0, 0), ("right", 2, r - 1)):
+        x, y = place(i, 1)
+        e.append(f'<g id="{nom}-reflet" transform="translate({x},{y})"><rect x="{lx}" width="1" height="{L}" fill="url(#cote)"/></g>')
+    return e, ext
+
+
+def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, haut_ombre=None, verre=False):
+    """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r. verre=True : reflets façon Liquid Glass."""
     e = []
     T = 64          # espacement entre les morceaux dans le document
     x0, y0 = 40, 40
@@ -50,6 +85,22 @@ def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, ha
         e.append(f'<g id="{nom}" transform="translate({x},{y})"><rect width="{w}" height="{h}" {fond}/>'
                  f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {trait}/></g>')
         e.append(f'<rect id="mask-{nom}" x="{x}" y="{y + 3 * T}" width="{w}" height="{h}" fill="#000"/>')
+    if verre:
+        calques, _ = reflets(r, L, place, T)
+        defs, morceaux = calques[0], calques[1:]
+        e.insert(0, "<defs>" + defs + "</defs>")
+        # Chaque reflet rejoint le morceau du même nom (Plasma ne dessine que les éléments à son id)
+        for m in morceaux:
+            nom = m.split('id="')[1].split('-reflet')[0]
+            contenu = m.split('">', 1)[1].rsplit("</g>", 1)[0]
+            for k, el in enumerate(e):
+                if el.startswith(f'<g id="{nom}" '):
+                    e[k] = el[:-4] + contenu + "</g>"
+                elif el.startswith(f'<rect id="{nom}" ') and nom in ("top", "bottom", "left", "right"):
+                    pass
+            for k, el in enumerate(e):
+                if el.startswith(f'<g id="{nom}" ') and contenu not in el:
+                    e[k] = el[:-4] + contenu + "</g>"
     x, y = place(1, 1)
     e.append(f'<rect id="center" x="{x}" y="{y}" width="{L}" height="{L}" {fond}/>')
     e.append(f'<rect id="mask-center" x="{x}" y="{y + 3 * T}" width="{L}" height="{L}" fill="#000"/>')
@@ -111,25 +162,47 @@ ELEMENTS = {
 }
 
 
-def generer():
-    for chemin, (r, marges, translucide, ombre) in ELEMENTS.items():
-        for sous, op in (("", 0.96), ("translucent/", translucide), ("opaque/", 1.0)):
-            p = os.path.join(SORTIE, sous + chemin)
+# Verre façon Liquid Glass : bien plus clair (le flou et la saturation de KWin font le reste),
+# coins plus ronds, reflets ; utilisé par le thème « Verre »
+ELEMENTS_VERRE = {
+    "dialogs/background.svg": (20, (12, 12, 12, 12), 0.42, 26),
+    "widgets/panel-background.svg": (22, (6, 10, 6, 10), 0.30, 18),
+    "widgets/tooltip.svg": (14, (8, 12, 8, 12), 0.55, 14),
+    "widgets/background.svg": (24, (16, 16, 16, 16), 0.36, 20),
+}
+
+
+def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc):
+    for chemin, (r, marges, translucide, ombre) in elements.items():
+        for sous, op in (("", 0.62 if verre else 0.96), ("translucent/", translucide), ("opaque/", 1.0)):
+            p = os.path.join(sortie, sous + chemin)
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as f:
-                f.write(cadre(r, marges, op, ombre=0 if sous == "opaque/" else ombre))
-    meta = {"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": "nounoursos", "Name": "NounoursOS",
-                        "Description": "Style Plasma de NounoursOS : verre dépoli, coins arrondis, ombre douce",
-                        "License": "CC-BY-SA-4.0", "Version": "2.0", "Website": "https://nounourscorp.fr/"},
+                f.write(cadre(r, marges, op, ombre=0 if sous == "opaque/" else ombre,
+                              verre=verre and sous != "opaque/"))
+    meta = {"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": ident, "Name": nom, "Description": desc,
+                        "License": "CC-BY-SA-4.0", "Version": "2.1", "Website": "https://nounourscorp.fr/"},
             "X-Plasma-API-Minimum-Version": "6.0"}
-    with open(os.path.join(SORTIE, "metadata.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(sortie, "metadata.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=4, ensure_ascii=False)
-    with open(os.path.join(SORTIE, "plasmarc"), "w") as f:
+    with open(os.path.join(sortie, "plasmarc"), "w") as f:
         # Pas de fichier « colors » : le style suit le schéma de couleurs du thème NounoursOS
-        f.write("[ContrastEffect]\nenabled=true\ncontrast=0.25\nintensity=1.6\nsaturation=1.8\n\n"
-                "[BlurBehindEffect]\nenabled=true\ncontrast=0.9\nintensity=1.0\nsaturation=1.6\n\n"
-                "[AdaptiveTransparency]\nenabled=true\n")
-    print(f"Style Plasma : {SORTIE}")
+        f.write(plasmarc)
+    print(f"Style Plasma : {sortie}")
+
+
+def generer():
+    ecrire_style(SORTIE, "nounoursos", "NounoursOS",
+                 "Style Plasma de NounoursOS : verre dépoli, coins arrondis, ombre douce", ELEMENTS, False,
+                 "[ContrastEffect]\nenabled=true\ncontrast=0.25\nintensity=1.6\nsaturation=1.8\n\n"
+                 "[BlurBehindEffect]\nenabled=true\ncontrast=0.9\nintensity=1.0\nsaturation=1.6\n\n"
+                 "[AdaptiveTransparency]\nenabled=true\n")
+    ecrire_style(SORTIE + "-verre", "nounoursos-verre", "NounoursOS Verre",
+                 "Verre clair et lumineux façon Liquid Glass : très transparent, flou marqué, reflets sur les bords",
+                 ELEMENTS_VERRE, True,
+                 "[ContrastEffect]\nenabled=true\ncontrast=0.18\nintensity=1.15\nsaturation=2.2\n\n"
+                 "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.1\nsaturation=2.2\n\n"
+                 "[AdaptiveTransparency]\nenabled=false\n")
 
 
 if __name__ == "__main__":

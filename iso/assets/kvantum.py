@@ -99,6 +99,13 @@ def generer():
             kv = re.sub(rf"^{re.escape(k)}=.*$", f"{k}={hexa(v)}", kv, flags=re.M)
         kv = re.sub(r"=(black|white)\b", lambda m: "=" + hexa(p["texte"] if (m.group(1) == "black") != sombre
                                                                else p["vue"]), kv)
+        if "Verre" in nom:
+            # Thème Verre : menus, bulles et listes déroulantes translucides et floutés (les fenêtres
+            # restent opaques, comme le verre d'Apple : la matière est réservée aux barres et menus)
+            for k, v in {"popup_blurring": "true", "reduce_menu_opacity": "28", "menu_blur_radius": "14",
+                         "tooltip_blur_radius": "10", "menu_shadow_depth": "10"}.items():
+                kv = re.sub(rf"^{k}=.*$", f"{k}={v}", kv, flags=re.M) if re.search(rf"^{k}=", kv, re.M) \
+                    else kv.replace("[%General]\n", f"[%General]\n{k}={v}\n", 1)
         d = os.path.join(SORTIE, nom)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, nom + ".svg"), "w", encoding="utf-8") as fh:

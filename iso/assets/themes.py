@@ -34,7 +34,7 @@ THEMES = [
      "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus", "sombre": "Papirus-Dark"},
      "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "effets": {"flou": 6, "transparence": False, "gelee": False, "animations": 1.0}},
-    {"id": "verre", "nom": "Verre", "desc": "Des fenêtres vitrées et lumineuses, ciel bleu et flou d'arrière-plan.",
+    {"id": "verre", "nom": "Verre", "desc": "Barres, dock et menus en verre clair qui laisse voir le fond, avec des reflets sur les bords.",
      "modes": ["clair", "sombre"],
      "palettes": {
          "clair": {"fenetre": "#E6EFF8", "vue": "#F7FAFD", "bouton": "#F2F7FC", "entete": "#CFE0F2",
@@ -45,7 +45,8 @@ THEMES = [
                     "selection_texte": "#FFFFFF"}},
      "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus", "sombre": "Papirus-Dark"},
      "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
-     "effets": {"flou": 14, "transparence": True, "gelee": False, "animations": 1.0}},
+     "plasma": "nounoursos-verre",
+     "effets": {"flou": 15, "transparence": False, "gelee": False, "animations": 1.0}},
     {"id": "neon", "nom": "Néon", "desc": "Nuit violette, magenta et cyan : le thème des joueurs et des streamers.",
      "modes": ["sombre"],
      "palettes": {
@@ -350,6 +351,8 @@ def generer():
     for t in THEMES:
         entree = {k: t[k] for k in ("id", "nom", "desc", "modes", "style", "deco", "icones", "pointeur", "sons",
                                      "police", "effets")}
+        if t.get("plasma"):
+            entree["plasma"] = t["plasma"]
         entree["teintes"] = bool(t.get("teintes"))
         if t["id"] == "origami":
             entree["couleurs"] = None          # NounoursOS<Teinte><Mode> (make-themes.py)

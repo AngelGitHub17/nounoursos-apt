@@ -9,7 +9,7 @@
         "Name": "NounoursOS",
         "Description": "Style Plasma de NounoursOS : verre dépoli, coins arrondis, ombre douce",
         "License": "CC-BY-SA-4.0",
-        "Version": "2.0",
+        "Version": "2.1",
         "Website": "https://nounourscorp.fr/"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

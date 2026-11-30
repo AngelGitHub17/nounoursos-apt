@@ -119,8 +119,11 @@ def _apparence(t, mode):
     else:
         _kw("kdeglobals", "KDE", "widgetStyle", "Oxygen" if t["style"] == "Oxygen" else "Breeze")
     # Barres et menus (style Plasma NounoursOS) et sélecteur de fenêtres en vignettes
-    if DEMO or os.path.isdir("/usr/share/plasma/desktoptheme/nounoursos"):
-        _run(["plasma-apply-desktoptheme", "nounoursos"])
+    style_plasma = t.get("plasma", "nounoursos")
+    if not DEMO and not os.path.isdir(f"/usr/share/plasma/desktoptheme/{style_plasma}"):
+        style_plasma = "nounoursos"
+    if DEMO or os.path.isdir(f"/usr/share/plasma/desktoptheme/{style_plasma}"):
+        _run(["plasma-apply-desktoptheme", style_plasma])
     _kw("kwinrc", "TabBox", "LayoutName", "thumbnail_grid")
     # Décoration des fenêtres
     if t["deco"] == "oxygen":

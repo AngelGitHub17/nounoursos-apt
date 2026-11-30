@@ -1,5 +1,7 @@
 # NounoursOS : généré par iso/assets/kvantum.py depuis KvGnomeDark (Kvantum, GPL-3.0+)
 [%General]
+tooltip_blur_radius=10
+menu_blur_radius=14
 author=Tsu Jan
 comment=A dark theme with a Gnome like look and feel
 x11drag=all
@@ -13,7 +15,7 @@ toolbar_interior_spacing=2
 spread_progressbar=true
 spread_menuitems=true
 composite=true
-menu_shadow_depth=6
+menu_shadow_depth=10
 tooltip_shadow_depth=6
 scroll_width=12
 scroll_arrows=false
@@ -33,7 +35,7 @@ toolbutton_style=1
 click_behavior=0
 translucent_windows=false
 blurring=false
-popup_blurring=false
+popup_blurring=true
 vertical_spin_indicators=false
 inline_spin_indicators=true
 inline_spin_separator=true
@@ -62,7 +64,7 @@ intensity=1.00
 joined_inactive_tabs=true
 no_inactiveness=false
 no_window_pattern=false
-reduce_menu_opacity=0
+reduce_menu_opacity=28
 reduce_window_opacity=0
 respect_DE=true
 saturation=1.00

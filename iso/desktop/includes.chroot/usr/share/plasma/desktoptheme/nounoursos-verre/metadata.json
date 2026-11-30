@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NounoursCorp"
+            }
+        ],
+        "Id": "nounoursos-verre",
+        "Name": "NounoursOS Verre",
+        "Description": "Verre clair et lumineux façon Liquid Glass : très transparent, flou marqué, reflets sur les bords",
+        "License": "CC-BY-SA-4.0",
+        "Version": "2.1",
+        "Website": "https://nounourscorp.fr/"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
