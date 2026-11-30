@@ -60,6 +60,8 @@ SECTIONS = [
       "instantane instantanes snapshot snapper restaurer restauration point btrfs annuler mise a jour"),
      ("capsule", "Capsule temporelle", "backup|document-save", TEAL, "C", None, "",
       "sauvegarde backup time machine restaurer disque externe fichiers perdus"),
+     ("assistant", "Assistant Nounours", "help-about|dialog-question", HONEY, "A", None, "",
+      "assistant nounours ia intelligence artificielle ollama llama question demander meta+n chat"),
      ("sauvegarde", "Sauvegarde", "backup|cloud-upload", "#2F6FDB", "S", None, "",
       "sauvegarde cloud chiffree restic serveur sftp disque externe nounoursos server restaurer copie hors site"),
      ("fonctions", "Fonctions", "preferences-system|configure", "#8A5A2B", "F", None, "",
@@ -3142,6 +3144,77 @@ class Settings(QMainWindow):
             f"Fichiers récupérés dans « {os.path.basename(cible)} »." if ok else "La récupération a échoué."),
             ok and spawn(["xdg-open", cible])))
         self._caps_rest.start()
+
+    # Assistant Nounours ------------------------------------------------------------------
+    def page_assistant(self):
+        from . import intentions as I
+        from PyQt6.QtWidgets import QComboBox, QProgressBar
+        pg = page("Assistant Nounours", "Appuyez sur Meta+N et demandez en français : « mets le son à 30 % », "
+                                        "« installe Discord », « minuteur de 10 minutes »… Tout se passe sur cet "
+                                        "ordinateur.")
+        self.as_msg = label("", "sub", wrap=True)
+        r = I.reglages()
+        card = Card()
+        card.add(SettingRow("Ouvrir l'assistant", "Raccourci : Meta+N (touche Windows + N).",
+                            button("Ouvrir", "", lambda: spawn(["nounoursos-assistant"])),
+                            real_icon("", 26, key="assistant")))
+        pg.body.addWidget(card)
+
+        pg.body.addWidget(label("IA locale (facultative)", "section"))
+        ia = Card()
+        modeles = I.modeles_ia() if not DEMO else ["llama3.2:3b"]
+        tog = Toggle(r.get("ia", True))
+        tog.toggled.connect(lambda v: I.ecrire_reglages(dict(I.reglages(), ia=v)))
+        ia.add(SettingRow("Répondre aux autres questions avec l'IA locale",
+                          "Pour tout ce que l'assistant ne sait pas faire seul. Le modèle tourne sur cet ordinateur "
+                          "(Ollama) : aucune phrase n'est envoyée sur Internet.", tog))
+        if modeles:
+            choix = QComboBox()
+            for m in modeles:
+                choix.addItem(m, m)
+            choix.setCurrentIndex(max(0, choix.findData(r.get("modele") or modeles[0])))
+            choix.currentIndexChanged.connect(lambda _: I.ecrire_reglages(dict(I.reglages(), modele=choix.currentData())))
+            ia.add(SettingRow("Modèle utilisé", "IA locale installée et en marche.", choix))
+        else:
+            self.as_modele = QComboBox()
+            for m, lib in I.MODELES:
+                self.as_modele.addItem(lib, m)
+            ia.add(SettingRow("Modèle à installer", "Ollama et le modèle choisi seront téléchargés (2 à 4 Go). "
+                              "Mot de passe administrateur demandé.", self.as_modele))
+            self.as_btn = button("Installer l'IA locale", "primary", self._as_installer)
+            ia.add(SettingRow("Installer", None, self.as_btn))
+        pg.body.addWidget(ia)
+        self.as_prog = QProgressBar()
+        self.as_prog.setRange(0, 0)
+        self.as_prog.hide()
+        pg.body.addWidget(self.as_prog)
+        pg.body.addWidget(self.as_msg)
+        return finish(pg)
+
+    def _as_installer(self):
+        modele = self.as_modele.currentData()
+        self.as_btn.setEnabled(False)
+        self.as_prog.show()
+        self.as_msg.setText("Installation de l'IA locale… le téléchargement peut prendre un moment.")
+        p = QProcess(self)
+        p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+
+        def fin(code, _s):
+            self.as_prog.hide()
+            self.as_btn.setEnabled(True)
+            if code == 0:
+                from . import intentions as I
+                I.ecrire_reglages(dict(I.reglages(), ia=True, modele=modele))
+                self.as_msg.setText("L'IA locale est prête : posez-lui vos questions avec Meta+N.")
+                self.open_page("assistant")
+            elif code in (126, 127):
+                self.as_msg.setText("Installation annulée.")
+            else:
+                sortie = bytes(p.readAll()).decode(errors="replace").strip().splitlines()
+                self.as_msg.setText("L'installation a échoué : " + (sortie[-1] if sortie else f"code {code}"))
+        p.finished.connect(fin)
+        self._as_proc = p
+        p.start("pkexec", [HELPER, "assistant-ia", modele])
 
     # Sauvegarde (restic) ---------------------------------------------------------------
     def page_sauvegarde(self):

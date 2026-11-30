@@ -240,7 +240,7 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, papirus-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, qt-style-kvantum, restic
+ ufw, krdp, krdc, python3-vdf, gamemode, qt-style-kvantum, restic, brightnessctl, zstd
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,

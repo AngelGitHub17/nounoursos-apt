@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Assistant Nounours
+Exec=nounoursos-assistant --cache
+Icon=nounoursos-assistant
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

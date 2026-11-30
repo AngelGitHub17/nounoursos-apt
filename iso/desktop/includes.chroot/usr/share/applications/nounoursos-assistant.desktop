@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Assistant Nounours
+GenericName=Assistant
+Comment=Demander en français : son, Wi-Fi, thème, applis, minuteur, calculs…
+Exec=nounoursos-assistant
+Icon=nounoursos-assistant
+Categories=Utility;
+Keywords=assistant;nounours;ia;demander;aide;commande vocale;
+X-KDE-Shortcuts=Meta+N
+StartupNotify=false

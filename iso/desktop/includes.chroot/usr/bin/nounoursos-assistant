@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Assistant Nounours (Meta+N)."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.assistant import main  # noqa: E402
+sys.exit(main())
