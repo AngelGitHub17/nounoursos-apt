@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Studio créateur
+GenericName=Montage vidéo rapide
+Comment=Couper, titrer et exporter vos vidéos pour YouTube, Shorts, TikTok ou en GIF
+Exec=nounoursos-studio %f
+Icon=nounoursos-studio
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=video/mp4;video/x-matroska;video/quicktime;video/webm;video/x-flv;
+Keywords=studio;montage;video;couper;youtube;tiktok;shorts;gif;streamer;obs;

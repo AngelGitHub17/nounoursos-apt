@@ -83,6 +83,7 @@ GLYPHS = {
 APPS_OUT = os.path.join(os.path.dirname(__file__), "..", "desktop", "includes.chroot", "usr", "share", "icons",
                         "hicolor", "scalable", "apps")
 APPS = {
+    "nounoursos-studio": (PINK, f'<rect {S} x="3" y="6" width="13" height="12" rx="2.2"/><path {S} d="M16 10.5l4.5-2.6v8.2L16 13.5"/><path {F} d="M8 9.6l4 2.4-4 2.4z"/>'),
     "nounoursos-assistant": (HONEY, f'<path {S} d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path {F} d="M12 6.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/>'),
     "nounoursos-magasin": (HONEY, f'<path {S} d="M5 8.5h14l-1.2 11a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z"/>'
                                   f'<path {S} d="M8.8 8.5V7a3.2 3.2 0 0 1 6.4 0v1.5"/><path {F} d="M12 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>'),

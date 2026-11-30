@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Studio créateur NounoursOS."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.studio_ui import main  # noqa: E402
+sys.exit(main())
