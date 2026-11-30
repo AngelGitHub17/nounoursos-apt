@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lanceur NounoursOS (prêt en arrière-plan)
+Exec=nounoursos-lanceur --cache
+Icon=view-app-grid
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

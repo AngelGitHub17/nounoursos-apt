@@ -44,18 +44,31 @@ try { dock.lengthMode = "fit"; } catch (e) {}      // Plasma ≥ 6.1
 try { dock.floating = true; } catch (e) {}
 try { dock.hiding = "dodgewindows"; } catch (e) {}
 
+// Lanceur plein écran NounoursOS (aussi avec Meta+A)
+var lanceur = dock.addWidget("org.kde.plasma.icon");
+lanceur.currentConfigGroup = ["General"];
+lanceur.writeConfig("url", "file:///usr/share/applications/nounoursos-lanceur.desktop");
+
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "preferred://browser",
     "applications:NounoursLauncher.desktop",
+    "applications:nounoursos-jeux.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:org.kde.kate.desktop",
     "applications:org.kde.discover.desktop",
     "applications:nounoursos-parametres.desktop"
 ]);
 tasks.writeConfig("iconSpacing", 2);
+// Dock : aperçus des fenêtres au survol, badges de notification (automatiques), son coupable
+tasks.writeConfig("showToolTips", true);
+tasks.writeConfig("highlightWindows", true);
+tasks.writeConfig("groupedTaskVisualization", 1);
+tasks.writeConfig("interactiveMute", true);
+tasks.writeConfig("minimizeActiveTaskOnClick", true);
+tasks.writeConfig("unhideOnAttention", true);
 
 dock.addWidget("org.kde.plasma.marginsseparator");
 dock.addWidget("org.kde.plasma.trash");

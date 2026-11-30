@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Lanceur NounoursOS (plein écran). --cache : démarrer caché (ouverture de session)."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.lanceur import main  # noqa: E402
+sys.exit(main())

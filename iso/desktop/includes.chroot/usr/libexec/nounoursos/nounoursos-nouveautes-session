@@ -76,8 +76,62 @@ def widgets_choisis():
             .indexOf(w.type) >= 0) w.remove(); }); });""")
 
 
+# 2.0 : lanceur plein écran au début du dock, aperçus des fenêtres dans le dock
+LANCEUR_AJOUT = """
+panels().forEach(function (p) {
+    var w = p.widgets(), dock = null, deja = false;
+    for (var i = 0; i < w.length; i++) {
+        if (w[i].type == "org.kde.plasma.icontasks") dock = w[i];
+        if (w[i].type == "org.kde.plasma.icon") {
+            w[i].currentConfigGroup = ["General"];
+            if (String(w[i].readConfig("url")).indexOf("nounoursos-lanceur") >= 0) deja = true;
+        }
+    }
+    if (!dock) return;
+    dock.currentConfigGroup = ["General"];
+    dock.writeConfig("showToolTips", true);
+    dock.writeConfig("highlightWindows", true);
+    dock.writeConfig("groupedTaskVisualization", 1);
+    dock.writeConfig("interactiveMute", true);
+    if (deja) return;
+    var l = p.addWidget("org.kde.plasma.icon");
+    l.currentConfigGroup = ["General"];
+    l.writeConfig("url", "file:///usr/share/applications/nounoursos-lanceur.desktop");
+});
+"""
+LANCEUR_ORDRE = """
+panels().forEach(function (p) {
+    var w = p.widgets(), dock = null, l = null;
+    for (var i = 0; i < w.length; i++) {
+        if (w[i].type == "org.kde.plasma.icontasks") dock = w[i];
+        if (w[i].type == "org.kde.plasma.icon") {
+            w[i].currentConfigGroup = ["General"];
+            if (String(w[i].readConfig("url")).indexOf("nounoursos-lanceur") >= 0) l = w[i];
+        }
+    }
+    if (!dock || !l) return;
+    p.currentConfigGroup = ["General"];
+    var avant = (p.readConfig("AppletOrder") || "").split(";").filter(function (x) { return x; });
+    var ordre = [];
+    for (var j = 0; j < avant.length; j++) {
+        if (avant[j] == String(l.id)) continue;
+        if (avant[j] == String(dock.id)) ordre.push(String(l.id));
+        ordre.push(avant[j]);
+    }
+    if (ordre.length == avant.length) p.writeConfig("AppletOrder", ordre.join(";"));
+});
+"""
+
+
+def lanceur():
+    if not plasma(LANCEUR_AJOUT):
+        return False
+    time.sleep(4)
+    return plasma(LANCEUR_ORDRE)
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
-          ("1.5-widgets-choisis", widgets_choisis)]
+          ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur)]
 
 
 def main():

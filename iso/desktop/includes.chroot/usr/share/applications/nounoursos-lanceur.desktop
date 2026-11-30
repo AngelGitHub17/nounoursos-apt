@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Lanceur
+Name[fr]=Lanceur
+Comment=Toutes vos applis en plein écran
+Exec=nounoursos-lanceur
+Icon=view-app-grid
+Categories=System;
+X-KDE-Shortcuts=Meta+A
+StartupNotify=false
+NoDisplay=true

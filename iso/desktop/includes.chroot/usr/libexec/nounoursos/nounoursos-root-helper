@@ -100,6 +100,9 @@ CONF
         printf '[main]\nactive = %s\n' "$etat" > /etc/nounoursos/veille.conf ;;
     esac
     ;;
+  jeux-lutris)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get install -y lutris ;;
   parefeu)
     shift
     exec /usr/libexec/nounoursos/nounoursos-parefeu "$@" ;;

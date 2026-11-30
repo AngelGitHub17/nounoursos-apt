@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Centre de jeux
+Comment=Steam, Epic, GOG, Amazon, Lutris et Minecraft au même endroit
+Exec=nounoursos-jeux
+Icon=applications-games
+Categories=Game;
+Keywords=jeux;steam;epic;gog;heroic;lutris;minecraft;games;
