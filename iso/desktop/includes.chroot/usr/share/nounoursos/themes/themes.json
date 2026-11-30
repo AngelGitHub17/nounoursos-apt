@@ -1,0 +1,267 @@
+[
+  {
+    "id": "origami",
+    "nom": "Origami",
+    "desc": "L'ourson de NounoursOS : miel sur prune, avec ses six teintes.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "clair": "breeze",
+      "sombre": "breeze-dark"
+    },
+    "pointeur": [
+      "NounoursOS",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 6,
+      "transparence": false,
+      "gelee": false,
+      "animations": 1.0
+    },
+    "teintes": true,
+    "couleurs": null,
+    "fond": null
+  },
+  {
+    "id": "verre",
+    "nom": "Verre",
+    "desc": "Des fenêtres vitrées et lumineuses, ciel bleu et flou d'arrière-plan.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "clair": "breeze",
+      "sombre": "breeze-dark"
+    },
+    "pointeur": [
+      "breeze_cursors",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 14,
+      "transparence": true,
+      "gelee": false,
+      "animations": 1.0
+    },
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSVerreClair",
+      "sombre": "NounoursOSVerreSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Verre",
+    "accent": {
+      "clair": "#2E7DD7",
+      "sombre": "#4EA3F2"
+    }
+  },
+  {
+    "id": "neon",
+    "nom": "Néon",
+    "desc": "Nuit violette, magenta et cyan : le thème des joueurs et des streamers.",
+    "modes": [
+      "sombre"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "sombre": "Papirus-Dark"
+    },
+    "pointeur": [
+      "breeze_cursors",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 10,
+      "transparence": false,
+      "gelee": false,
+      "animations": 0.8
+    },
+    "teintes": false,
+    "couleurs": {
+      "sombre": "NounoursOSNeonSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Neon",
+    "accent": {
+      "sombre": "#FF2BD6"
+    }
+  },
+  {
+    "id": "retro",
+    "nom": "Rétro",
+    "desc": "Le KDE d'antan : reflets Oxygen, bleu acier et fenêtres en gelée.",
+    "modes": [
+      "clair"
+    ],
+    "style": "Oxygen",
+    "deco": "oxygen",
+    "icones": {
+      "clair": "oxygen"
+    },
+    "pointeur": [
+      "Oxygen_Blue",
+      24
+    ],
+    "sons": "oxygen",
+    "police": [
+      "Noto Sans",
+      10
+    ],
+    "effets": {
+      "flou": 0,
+      "transparence": false,
+      "gelee": true,
+      "animations": 1.0
+    },
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSRetroClair"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Retro",
+    "accent": {
+      "clair": "#3C79B6"
+    }
+  },
+  {
+    "id": "papier",
+    "nom": "Papier",
+    "desc": "Calme et lisible : papier crème, encre et peu d'effets.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "clair": "Papirus-Light",
+      "sombre": "Papirus-Dark"
+    },
+    "pointeur": [
+      "NounoursOS",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 0,
+      "transparence": false,
+      "gelee": false,
+      "animations": 0.7
+    },
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSPapierClair",
+      "sombre": "NounoursOSPapierSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Papier",
+    "accent": {
+      "clair": "#3C6E71",
+      "sombre": "#7FB3B6"
+    }
+  },
+  {
+    "id": "foret",
+    "nom": "Forêt",
+    "desc": "Mousse, sapins et brume du matin, pour travailler au calme.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "clair": "breeze",
+      "sombre": "breeze-dark"
+    },
+    "pointeur": [
+      "NounoursOS",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 6,
+      "transparence": false,
+      "gelee": false,
+      "animations": 1.0
+    },
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSForetClair",
+      "sombre": "NounoursOSForetSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Foret",
+    "accent": {
+      "clair": "#3F8E3C",
+      "sombre": "#6CC06A"
+    }
+  },
+  {
+    "id": "contraste",
+    "nom": "Contraste élevé",
+    "desc": "Noir et blanc francs, gros pointeur, police très lisible, sans transparence ni animation.",
+    "modes": [
+      "sombre",
+      "clair"
+    ],
+    "style": "Breeze",
+    "deco": "breeze",
+    "icones": {
+      "clair": "breeze",
+      "sombre": "breeze-dark"
+    },
+    "pointeur": [
+      "NounoursOS",
+      48
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Atkinson Hyperlegible",
+      12
+    ],
+    "effets": {
+      "flou": 0,
+      "transparence": false,
+      "gelee": false,
+      "animations": 0.0
+    },
+    "teintes": false,
+    "couleurs": {
+      "sombre": "NounoursOSContrasteSombre",
+      "clair": "NounoursOSContrasteClair"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Contraste",
+    "accent": {
+      "sombre": "#FFD400",
+      "clair": "#0040A8"
+    }
+  }
+]

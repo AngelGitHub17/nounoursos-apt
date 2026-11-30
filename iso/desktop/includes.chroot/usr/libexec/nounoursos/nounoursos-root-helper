@@ -73,6 +73,16 @@ CONF
     run_maj "$1" 2>&1 | tee -a "$LOG"
     exit "${PIPESTATUS[0]:-0}"
     ;;
+  themes-paquets)
+    # Pack de thèmes : seulement les paquets connus (icônes, styles, pointeurs, polices)
+    shift
+    for p in "$@"; do
+      case "$p" in kde-style-oxygen-qt6|oxygen-icon-theme|papirus-icon-theme|oxygencursors|oxygen-sounds|fonts-atkinson-hyperlegible) ;;
+        *) echo "Paquet refusé : $p" >&2; exit 2 ;; esac
+    done
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get install -y "$@"
+    ;;
   streamer-obs)
     # Kit streamer : OBS Studio depuis Debian
     export DEBIAN_FRONTEND=noninteractive

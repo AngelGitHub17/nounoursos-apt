@@ -87,3 +87,11 @@ python3-pyqt6.qtmultimedia
 poppler-utils
 snapper
 btrfs-progs
+
+# Pack de thèmes (Rétro, Néon, Papier, Contraste élevé)
+kde-style-oxygen-qt6
+oxygen-icon-theme
+papirus-icon-theme
+oxygencursors
+oxygen-sounds
+fonts-atkinson-hyperlegible

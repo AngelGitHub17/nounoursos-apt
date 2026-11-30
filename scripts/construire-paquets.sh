@@ -199,6 +199,7 @@ take "$P" "$D" "etc/xdg/krunnerrc"
 take "$P" "$D" "usr/share/kio/servicemenus/nounoursos-*"
 take "$P" "$D" "usr/share/icons/NounoursOS"
 take "$P" "$D" "usr/share/nounoursos/streamer"
+take "$P" "$D" "usr/share/nounoursos/themes"
 take "$P" "$D" "etc/xdg/kcminputrc"
 take "$P" "$C" "usr/share/icons/hicolor/*/apps/nounoursos.*"
 take "$P" "$C" "usr/share/nounoursos/logo*"
@@ -227,7 +228,9 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  winboat, docker.io, docker-compose, freerdp3-x11, nounours-launcher, nounours-browser,
  flatpak, plasma-discover-backend-flatpak, swayidle, fprintd, libpam-fprintd, fonts-inter,
  ksystemstats, qml6-module-org-kde-ksysguard, snapper, btrfs-progs,
- python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend
+ python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
+ kde-style-oxygen-qt6, oxygen-icon-theme, papirus-icon-theme, oxygencursors, oxygen-sounds,
+ fonts-atkinson-hyperlegible
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,

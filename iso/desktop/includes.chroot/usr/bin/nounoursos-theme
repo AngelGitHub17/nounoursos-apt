@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""NounoursOS — pack de thèmes en ligne de commande.
+
+  nounoursos-theme liste
+  nounoursos-theme actuel
+  nounoursos-theme appliquer <thème> [clair|sombre]
+  nounoursos-theme mode clair|sombre
+"""
+import sys
+
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui import themes as TH  # noqa: E402
+
+a = sys.argv[1:]
+if not a or a[0] in ("-h", "--help", "aide"):
+    print(__doc__.strip())
+elif a[0] == "liste":
+    p, m = TH.actuel()
+    for t in TH.liste():
+        print(f"{'*' if t['id'] == p else ' '} {t['id']:10} {t['nom']:16} {'/'.join(t['modes']):13} {t['desc']}")
+elif a[0] == "actuel":
+    print(" ".join(TH.actuel()))
+elif a[0] == "appliquer" and len(a) > 1:
+    if not TH.theme(a[1]):
+        sys.exit(f"Thème inconnu : {a[1]} (voir « nounoursos-theme liste »)")
+    manque = TH.manquants(a[1])
+    if manque:
+        sys.exit("Il manque : " + " ".join(manque) + "\nInstallez-les avec : sudo apt install " + " ".join(manque))
+    print("Thème appliqué :", a[1], TH.appliquer(a[1], a[2] if len(a) > 2 else TH.actuel()[1]))
+elif a[0] == "mode" and len(a) > 1 and a[1] in ("clair", "sombre"):
+    if not TH.changer_mode(a[1]):
+        sys.exit("Ce thème n'existe pas dans ce mode.")
+else:
+    sys.exit(__doc__.strip())

@@ -513,7 +513,12 @@ def teinte_de(accent):
 
 
 def apply_color_scheme(dark, accent=None):
-    """Applique le schéma NounoursOS de la teinte (clair ou sombre)."""
+    """Applique le schéma clair ou sombre du thème choisi (teinte comprise pour Origami)."""
+    pack = read_conf("apparence.conf", {"pack": "origami"}).get("pack", "origami")
+    if pack != "origami":
+        from . import themes
+        if themes.changer_mode("sombre" if dark else "clair"):
+            return
     nom = teinte_de(accent or read_conf("apparence.conf", {"accent": HONEY}).get("accent"))
     spawn(["plasma-apply-colorscheme", f"NounoursOS{nom}{'Sombre' if dark else 'Clair'}"])
 

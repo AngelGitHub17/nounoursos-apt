@@ -708,23 +708,54 @@ class Settings(QMainWindow):
 
     # Apparence ------------------------------------------------------------------
     def page_apparence(self):
-        pg = page("Apparence")
-        pg.body.addWidget(label("THÈME", "section"))
-        card = Card(margins=(16, 16, 16, 12))
-        row = QHBoxLayout()
-        grp = QButtonGroup(self)
-        dark = is_dark()
-        for title, d in (("Clair", False), ("Sombre", True)):
-            c = ChoiceCard(title, window_preview(d), w=200, h=124)
-            c.setChecked(d == dark)
-            c.clicked.connect(lambda _=False, d=d: self._set_theme(d))
-            grp.addButton(c)
-            row.addWidget(c)
-        row.addStretch()
-        w = QWidget()
-        w.setLayout(row)
-        card.add(w)
-        pg.body.addWidget(card)
+        from . import themes as TH
+        pg = page("Apparence", "Un thème change tout d'un coup : couleurs, fenêtres, icônes, pointeur, sons, "
+                               "police, effets et fond d'écran.")
+        pack, mode = TH.actuel()
+        t_actuel = TH.theme(pack) or {"modes": ["clair", "sombre"], "teintes": True}
+        pg.body.addWidget(label("THÈMES", "section"))
+        grille_w = QWidget()
+        grille = QGridLayout(grille_w)
+        grille.setContentsMargins(0, 0, 0, 0)
+        grille.setSpacing(14)
+        grp_t = QButtonGroup(self)
+        for i, t in enumerate(TH.liste()):
+            ap = TH.apercu(t["id"])
+            c = ChoiceCard(t["nom"], QPixmap(ap) if ap else window_preview(False), w=196, h=122)
+            c.setToolTip(t["desc"])
+            c.setChecked(t["id"] == pack)
+            c.clicked.connect(lambda _=False, t=t: self._set_pack(t["id"]))
+            grp_t.addButton(c)
+            grille.addWidget(c, i // 3, i % 3)
+        pg.body.addWidget(grille_w)
+        self.th_msg = label((TH.theme(pack) or {}).get("desc", ""), "sub", wrap=True)
+        pg.body.addWidget(self.th_msg)
+
+        if len(t_actuel["modes"]) > 1:
+            pg.body.addWidget(label("MODE", "section"))
+            card = Card(margins=(16, 16, 16, 12))
+            row = QHBoxLayout()
+            grp = QButtonGroup(self)
+            for title, d in (("Clair", False), ("Sombre", True)):
+                c = ChoiceCard(title, window_preview(d), w=200, h=124)
+                c.setChecked(d == (mode == "sombre"))
+                c.clicked.connect(lambda _=False, d=d: self._set_theme(d))
+                grp.addButton(c)
+                row.addWidget(c)
+            row.addStretch()
+            w = QWidget()
+            w.setLayout(row)
+            card.add(w)
+            auto = read_conf("apparence.conf", {"auto": "false"}).get("auto") == "true"
+            ta = Toggle(auto)
+            ta.toggled.connect(self._set_auto_theme)
+            card.add(SettingRow("Automatique", "Clair le jour, sombre le soir (au coucher et au lever du soleil).",
+                                ta))
+            pg.body.addWidget(card)
+
+        if not t_actuel.get("teintes"):
+            self._apparence_fin(pg)
+            return finish(pg)
 
         pg.body.addWidget(label("TEINTE", "section"))
         acc = Card(margins=(16, 12, 16, 12))
@@ -743,14 +774,48 @@ class Settings(QMainWindow):
         assortir.toggled.connect(lambda on: write_conf("apparence.conf", {"assortir": str(on).lower()}))
         acc.add(SettingRow("Assortir le fond d'écran", "Change aussi le fond selon la teinte choisie.", assortir))
         pg.body.addWidget(acc)
+        self._apparence_fin(pg)
+        return finish(pg)
 
+    def _apparence_fin(self, pg):
+        pg.body.addWidget(label("DÉTAILS", "section"))
         more = Card()
         for t, k in (("Polices", "kcm_fonts"), ("Icônes", "kcm_icons"), ("Pointeur de la souris", "kcm_cursortheme")):
             r = SettingRow(t, None, chevron=True)
             r.clicked.connect(lambda k=k, t=t: self.open_inline(k, t))
             more.add(r)
         pg.body.addWidget(more)
-        return finish(pg)
+
+    def _set_pack(self, ident):
+        from . import themes as TH
+        manque = TH.manquants(ident) if not DEMO else []
+        if manque:
+            self.th_msg.setText("Installation de ce qu'il faut pour ce thème…")
+            QApplication.processEvents()
+            if not root_helper("themes-paquets", *manque):
+                self.th_msg.setText("Ce thème a besoin de paquets qui n'ont pas pu être installés "
+                                    "(connexion à Internet ?).")
+                return
+        _p, mode = TH.actuel()
+        self.th_msg.setText("Application du thème…")
+        QApplication.processEvents()
+
+        class Fil(QThread):
+            fini = pyqtSignal()
+
+            def run(self):
+                TH.appliquer(ident, mode)
+                self.fini.emit()
+        self._th_fil = Fil()
+        self._th_fil.fini.connect(lambda: (self.open_page("apparence"), self.th_msg.setText(
+            (TH.theme(ident) or {}).get("desc", "") + " Les applis déjà ouvertes changent de style à leur "
+            "prochain lancement.")))
+        self._th_fil.start()
+
+    def _set_auto_theme(self, on):
+        write_conf("apparence.conf", {"auto": str(on).lower()})
+        if on and not DEMO:
+            spawn(["nounoursos-automatisations", "--une-fois"])
 
     def _set_theme(self, dark):
         accent = read_conf("apparence.conf", {"accent": HONEY}).get("accent")
