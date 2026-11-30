@@ -1,0 +1,12 @@
+[Unit]
+Description=NounoursOS : contrôle parental (temps d'écran, horaires, applis, filtrage)
+ConditionPathExists=/etc/nounoursos/parental.json
+After=systemd-logind.service NetworkManager.service
+
+[Service]
+ExecStart=/usr/libexec/nounoursos/nounoursos-parental
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -110,6 +110,8 @@ SECTIONS = [
       "economiseur screensaver horloge inactivite"),
      ("verrouillage", "Écran de verrouillage", "system-lock-screen", GREY, "V", "kcm_screenlocker", "",
       "mot de passe veille"),
+     ("parental", "Contrôle parental", "preferences-system-parental-controls|user-identity", "#2E8B57", "P", None, "",
+      "controle parental enfant enfants temps d ecran horaires limite applis bloquees filtrage sites famille"),
      ("coffre", "Coffre-fort", "folder-locked|security-high", "#6B4E9B", "C", None, "",
       "coffre fort chiffre chiffrement secret prive dossier mot de passe vault"),
      ("empreinte", "Empreinte et visage", "preferences-desktop-user-password", PINK, "E", None, "",
@@ -2259,6 +2261,120 @@ class Settings(QMainWindow):
             return
         if BD.prendre_la_main(self.bd_adr.text()):
             self.bd_msg.setText("Connexion… entrez le code à 6 chiffres quand KRDC le demande.")
+
+    # Contrôle parental -------------------------------------------------------------------
+    def _pa_comptes(self):
+        import grp
+        import pwd as _pwd
+        if DEMO:
+            return [("leo", "Léo"), ("ines", "Inès")]
+        try:
+            admins = set(grp.getgrnam("sudo").gr_mem)
+        except KeyError:
+            admins = set()
+        moi = _pwd.getpwuid(os.getuid()).pw_name
+        return [(u.pw_name, (u.pw_gecos or "").split(",")[0] or u.pw_name) for u in _pwd.getpwall()
+                if 1000 <= u.pw_uid < 60000 and u.pw_name not in admins and u.pw_name != moi
+                and not u.pw_shell.endswith(("nologin", "false"))]
+
+    def page_parental(self):
+        sys.path.insert(0, "/usr/lib/nounoursos/python")
+        import nounours_parental as PR
+        from PyQt6.QtWidgets import QSpinBox, QTimeEdit, QLineEdit
+        from PyQt6.QtCore import QTime
+        pg = page("Contrôle parental", "Pour les comptes des enfants : temps d'écran par jour, horaires, applis "
+                                       "bloquées et filtrage des sites. Seul un administrateur peut changer ces règles.")
+        self.pr_msg = label("", "sub", wrap=True)
+        comptes = self._pa_comptes()
+        regles = PR.lire_regles() if not DEMO else {"leo": {"actif": True, "semaine": 90, "weekend": 150, "debut": "08:00",
+                                                             "fin": "20:30", "applis": ["discord"], "filtre_web": True}}
+        self.pr_champs = {}
+        if not comptes:
+            c = Card()
+            r = SettingRow("Aucun compte enfant", "Créez d'abord un compte « standard » (non administrateur) pour "
+                           "votre enfant.", None, real_icon("", 26, key="parental"), chevron=True)
+            r.clicked.connect(lambda: self.select("utilisateurs"))
+            c.add(r)
+            pg.body.addWidget(c)
+            return finish(pg)
+        for nom, nom_complet in comptes:
+            r = regles.get(nom, {"actif": False, "semaine": 120, "weekend": 180, "debut": "08:00", "fin": "21:00",
+                                 "applis": [], "filtre_web": True})
+            pg.body.addWidget(label(nom_complet.upper(), "section"))
+            c = Card()
+            ch = {}
+            ch["actif"] = Toggle(r.get("actif", False))
+            c.add(SettingRow(f"Surveiller le compte de {nom_complet}", f"Identifiant : {nom}", ch["actif"],
+                             real_icon("", 26, key="parental")))
+            for cle, titre in (("semaine", "Temps par jour en semaine"), ("weekend", "Temps par jour le week-end")):
+                sp = QSpinBox()
+                sp.setRange(0, 720)
+                sp.setSingleStep(15)
+                sp.setSuffix(" min")
+                sp.setSpecialValueText("Sans limite")
+                sp.setValue(int(r.get(cle, 0)))
+                ch[cle] = sp
+                c.add(SettingRow(titre, None, sp))
+            hw = QWidget()
+            hh = QHBoxLayout(hw)
+            hh.setContentsMargins(0, 0, 0, 0)
+            for cle in ("debut", "fin"):
+                te = QTimeEdit(QTime.fromString(r.get(cle, "08:00"), "HH:mm"))
+                te.setDisplayFormat("HH:mm")
+                te.setMinimumWidth(90)
+                ch[cle] = te
+                hh.addWidget(QLabel("de" if cle == "debut" else "à"))
+                hh.addWidget(te)
+            c.add(SettingRow("Horaires autorisés", None, hw))
+            ch["applis"] = QLineEdit(", ".join(r.get("applis", [])))
+            ch["applis"].setPlaceholderText("steam, discord…")
+            ch["applis"].setFixedWidth(240)
+            c.add(SettingRow("Applis bloquées", "Noms des programmes, séparés par des virgules.", ch["applis"]))
+            ch["filtre_web"] = Toggle(r.get("filtre_web", False))
+            c.add(SettingRow("Filtrer les sites pour adultes", "Filtrage familial CleanBrowsing pour tout l'ordinateur "
+                             "tant qu'un compte surveillé l'active.", ch["filtre_web"]))
+            jours = PR.semaine(nom) if not DEMO else [(None, m) for m in (45, 80, 95, 60, 120, 150, 30)]
+            c.add(SettingRow("Ces 7 derniers jours", f"{sum(m for _d, m in jours) // 60} h {sum(m for _d, m in jours) % 60:02d} "
+                             "au total", self._pr_barres([m for _d, m in jours])))
+            pg.body.addWidget(c)
+            self.pr_champs[nom] = ch
+        pg.body.addWidget(button("Enregistrer les règles", "primary", self._pr_enregistrer), 0, Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(label("Un message prévient l'enfant 10 puis 2 minutes avant la fin ; la session se ferme "
+                                "ensuite. Le filtrage des sites passe par le DNS : un navigateur réglé sur un DNS "
+                                "chiffré personnalisé peut le contourner.", "sub", wrap=True))
+        pg.body.addWidget(self.pr_msg)
+        return finish(pg)
+
+    def _pr_barres(self, minutes):
+        from PyQt6.QtGui import QPainter, QColor
+        w, h = 180, 44
+        pix = QPixmap(w, h)
+        pix.fill(QColor(0, 0, 0, 0))
+        p = QPainter(pix)
+        m = max(minutes + [60])
+        bw = w / 7
+        for i, v in enumerate(minutes):
+            bh = max(2, int((h - 4) * v / m))
+            p.fillRect(int(i * bw + 4), h - bh, int(bw - 8), bh, QColor("#2E8B57" if i == 6 else "#9BC8AE"))
+        p.end()
+        l = QLabel()
+        l.setPixmap(pix)
+        return l
+
+    def _pr_enregistrer(self):
+        if DEMO:
+            self.pr_msg.setText("[démo] règles enregistrées")
+            return
+        d = {"comptes": {}}
+        for nom, ch in self.pr_champs.items():
+            d["comptes"][nom] = {"actif": ch["actif"].isChecked(), "semaine": ch["semaine"].value(),
+                                 "weekend": ch["weekend"].value(), "debut": ch["debut"].time().toString("HH:mm"),
+                                 "fin": ch["fin"].time().toString("HH:mm"), "filtre_web": ch["filtre_web"].isChecked(),
+                                 "applis": [a.strip() for a in ch["applis"].text().split(",") if a.strip()]}
+        r = subprocess.run(["pkexec", HELPER, "parental-ecrire"], input=json.dumps(d), capture_output=True, text=True,
+                           timeout=120)
+        self.pr_msg.setText("Règles enregistrées et appliquées." if r.returncode == 0 else
+                            "Annulé." if r.returncode in (126, 127) else "Échec : règles refusées.")
 
     # Coffre-fort (dossier chiffré) ----------------------------------------------------------
     def page_coffre(self):

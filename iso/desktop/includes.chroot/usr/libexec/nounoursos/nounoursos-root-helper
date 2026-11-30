@@ -100,6 +100,30 @@ CONF
         printf '[main]\nactive = %s\n' "$etat" > /etc/nounoursos/veille.conf ;;
     esac
     ;;
+  parental-ecrire)
+    # Règles du contrôle parental, reçues en JSON sur l'entrée standard (vérifiées avant d'être écrites)
+    python3 - <<'PY' || exit 3
+import json, pwd, sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+import nounours_parental as P
+d = P.valider(json.load(sys.stdin))
+for nom in d["comptes"]:
+    u = pwd.getpwnam(nom)                      # le compte doit exister
+    if u.pw_uid < 1000:
+        raise SystemExit("compte système refusé")
+import os
+os.makedirs("/etc/nounoursos", exist_ok=True)
+with open(P.REGLES + ".tmp", "w", encoding="utf-8") as f:
+    json.dump(d, f, indent=2, ensure_ascii=False)
+os.chmod(P.REGLES + ".tmp", 0o644)
+os.replace(P.REGLES + ".tmp", P.REGLES)
+PY
+    if python3 -c 'import json,sys; sys.exit(0 if any(r["actif"] for r in json.load(open("/etc/nounoursos/parental.json"))["comptes"].values()) else 1)'; then
+      systemctl enable nounoursos-parental.service >/dev/null 2>&1; systemctl restart nounoursos-parental.service
+    else
+      systemctl disable --now nounoursos-parental.service >/dev/null 2>&1 || true
+      rm -f /etc/NetworkManager/conf.d/90-nounoursos-famille.conf; nmcli general reload 2>/dev/null || true
+    fi ;;
   jeux-lutris)
     export DEBIAN_FRONTEND=noninteractive
     apt-get install -y lutris ;;

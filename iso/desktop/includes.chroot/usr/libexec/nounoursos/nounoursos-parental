@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Service du contrôle parental NounoursOS (root, systemd). Toutes les 30 s :
+compte le temps des sessions actives des comptes surveillés, prévient avant la fin,
+ferme la session une fois le temps écoulé ou hors des horaires, ferme les applis bloquées,
+et applique le filtrage familial des sites (DNS) tant qu'un compte le demande."""
+import datetime
+import os
+import pwd
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+import nounours_parental as P  # noqa: E402
+
+PAS = 30
+DNS_CONF = "/etc/NetworkManager/conf.d/90-nounoursos-famille.conf"
+DNS = "185.228.168.168,185.228.169.168"      # CleanBrowsing Family (adultes, proxys, recherche sûre)
+
+
+def sh(*cmd, **kw):
+    return subprocess.run(list(cmd), capture_output=True, text=True, timeout=20, **kw)
+
+
+def sessions():
+    """{compte: [id de session graphique active]}"""
+    out = {}
+    for l in sh("loginctl", "list-sessions", "--no-legend").stdout.splitlines():
+        p = l.split()
+        if len(p) < 3:
+            continue
+        sid, compte = p[0], p[2]
+        info = dict(x.split("=", 1) for x in sh("loginctl", "show-session", sid, "-p", "State", "-p", "Type",
+                                                "-p", "Class").stdout.splitlines() if "=" in x)
+        if info.get("Class") == "user" and info.get("Type") in ("wayland", "x11") and info.get("State") == "active":
+            out.setdefault(compte, []).append(sid)
+    return out
+
+
+def notifier(compte, titre, texte):
+    try:
+        uid = pwd.getpwnam(compte).pw_uid
+    except KeyError:
+        return
+    sh("runuser", "-u", compte, "--", "env", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus",
+       "notify-send", "-u", "critical", "-a", "Contrôle parental", "-i", "nounoursos", titre, texte)
+
+
+def filtre_dns(actif):
+    present = os.path.exists(DNS_CONF)
+    if actif and not present:
+        with open(DNS_CONF, "w") as f:
+            f.write("# NounoursOS : filtrage familial des sites (Paramètres › Contrôle parental)\n"
+                    f"[global-dns-domain-*]\nservers={DNS}\n")
+        sh("nmcli", "general", "reload")
+    elif not actif and present:
+        os.unlink(DNS_CONF)
+        sh("nmcli", "general", "reload")
+
+
+def main():
+    deja_averti = {}
+    while True:
+        regles = P.lire_regles()
+        filtre_dns(any(r.get("actif", True) and r.get("filtre_web") for r in regles.values()))
+        actives = sessions() if regles else {}
+        maintenant = datetime.datetime.now()
+        for compte, r in regles.items():
+            if compte not in actives or not r.get("actif", True):
+                continue
+            utilise = P.ajouter_usage(compte, PAS)
+            for appli in r.get("applis", []):
+                if sh("pkill", "-u", compte, "-i", "-x", appli).returncode == 0 or \
+                        sh("pkill", "-u", compte, "-i", "-f", f"/{appli}( |$)").returncode == 0:
+                    notifier(compte, "Appli bloquée", f"« {appli} » n'est pas autorisée sur ce compte.")
+            etat, val = P.decision(r, utilise, maintenant)
+            cle = (compte, maintenant.date())
+            if etat == "avertir":
+                palier = next((a for a in P.AVERTIR if val <= a), None)
+                if palier and palier not in deja_averti.get(cle, set()):
+                    deja_averti.setdefault(cle, set()).add(palier)
+                    notifier(compte, "Bientôt l'heure d'arrêter",
+                             f"Il reste {val} minute{'s' if val > 1 else ''}. Pense à enregistrer ton travail.")
+            elif etat == "fin":
+                notifier(compte, "C'est fini pour aujourd'hui", val)
+                time.sleep(15)
+                for sid in actives[compte]:
+                    sh("loginctl", "terminate-session", sid)
+        time.sleep(PAS)
+
+
+if __name__ == "__main__":
+    main()
