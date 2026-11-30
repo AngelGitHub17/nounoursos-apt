@@ -73,6 +73,33 @@ CONF
     run_maj "$1" 2>&1 | tee -a "$LOG"
     exit "${PIPESTATUS[0]:-0}"
     ;;
+  fonction-installer|fonction-retirer|fonction-regler)
+    # Paramètres › Fonctions : clés et paquets lus dans /usr/share/nounoursos/fonctions.json uniquement
+    cle="${2:-}"
+    case "$cle" in ''|*[!a-z_]*) echo "Clé invalide" >&2; exit 2 ;; esac
+    paquets=$(python3 -c 'import json,sys; f=[x for x in json.load(open("/usr/share/nounoursos/fonctions.json")) if x["cle"]==sys.argv[1]]; sys.exit(3) if not f else print(" ".join(f[0].get("paquets", [])))' "$cle") || { echo "Fonction inconnue" >&2; exit 2; }
+    etat=true
+    [ "$1" = fonction-retirer ] && etat=false
+    [ "$1" = fonction-regler ] && { [ "${3:-}" = on ] || etat=false; }
+    export DEBIAN_FRONTEND=noninteractive
+    if [ -n "$paquets" ]; then
+      if [ "$etat" = true ]; then apt-get install -y $paquets; else apt-get purge -y $paquets; fi
+    fi
+    install -d /etc/nounoursos
+    f=/etc/nounoursos/fonctions.conf
+    [ -f "$f" ] || printf '[fonctions]\n' > "$f"
+    if grep -q "^$cle *=" "$f"; then sed -i "s/^$cle *=.*/$cle = $etat/" "$f"; else echo "$cle = $etat" >> "$f"; fi
+    case "$cle" in
+      instantanes)
+        if [ "$etat" = true ]; then systemctl enable nounoursos-instantanes.service; /usr/libexec/nounoursos/nounoursos-instantanes || true
+        else systemctl disable nounoursos-instantanes.service || true; fi ;;
+      maj_auto)
+        v=0; [ "$etat" = true ] && v=1
+        printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "%s";\n' "$v" > /etc/apt/apt.conf.d/20auto-upgrades ;;
+      veille)
+        printf '[main]\nactive = %s\n' "$etat" > /etc/nounoursos/veille.conf ;;
+    esac
+    ;;
   themes-paquets)
     # Pack de thèmes : seulement les paquets connus (icônes, styles, pointeurs, polices)
     shift

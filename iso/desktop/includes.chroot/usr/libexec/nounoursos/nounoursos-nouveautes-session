@@ -67,7 +67,17 @@ def curseur():
     return True
 
 
-ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur)]
+def widgets_choisis():
+    """Widgets du bureau décochés à l'installation : on les retire du bureau des nouveaux comptes."""
+    if subprocess.run(["nounoursos-fonction", "actif", "widgets"]).returncode == 0:
+        return True
+    return plasma("""desktops().forEach(function (d) { d.widgets().forEach(function (w) {
+        if (["org.nounoursos.horloge", "org.nounoursos.moniteur", "org.nounoursos.meteo", "org.nounoursos.agenda"]
+            .indexOf(w.type) >= 0) w.remove(); }); });""")
+
+
+ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
+          ("1.5-widgets-choisis", widgets_choisis)]
 
 
 def main():

@@ -1,0 +1,13 @@
+#!/bin/sh
+# NounoursOS — fonctions activées ou non (choisies à l'installation, puis dans Paramètres › Fonctions).
+#   nounoursos-fonction actif <clé>    code 0 si la fonction est active (par défaut : oui)
+#   nounoursos-fonction liste
+CONF=/etc/nounoursos/fonctions.conf
+case "$1" in
+  actif)
+    v=$(sed -n "s/^$2 *= *//p" "$CONF" 2>/dev/null | tail -1)
+    [ "${v:-true}" = "true" ] ;;
+  liste)
+    cat "$CONF" 2>/dev/null | grep '=' || echo "(toutes actives)" ;;
+  *) echo "usage: nounoursos-fonction actif <clé> | liste" >&2; exit 2 ;;
+esac

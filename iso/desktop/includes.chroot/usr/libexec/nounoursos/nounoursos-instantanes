@@ -3,6 +3,7 @@
 # Seulement si / est en Btrfs ; sans effet sinon. Lancé au démarrage, une fois.
 set -e
 [ "$(findmnt -no FSTYPE /)" = "btrfs" ] || exit 0
+nounoursos-fonction actif instantanes || exit 0      # décoché à l'installation
 command -v snapper >/dev/null || exit 0
 if [ ! -f /etc/snapper/configs/root ]; then
   snapper --no-dbus -c root create-config /

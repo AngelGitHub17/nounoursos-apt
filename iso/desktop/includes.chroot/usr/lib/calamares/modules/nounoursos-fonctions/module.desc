@@ -1,0 +1,6 @@
+# NounoursOS : applique les fonctions cochées dans l'étape « Fonctions » (module netinstall)
+---
+type:       "job"
+name:       "nounoursos-fonctions"
+interface:  "python"
+script:     "main.py"

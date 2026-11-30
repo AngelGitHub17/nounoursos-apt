@@ -54,6 +54,9 @@ SECTIONS = [
       "instantane instantanes snapshot snapper restaurer restauration point btrfs annuler mise a jour"),
      ("capsule", "Capsule temporelle", "backup|document-save", TEAL, "C", None, "",
       "sauvegarde backup time machine restaurer disque externe fichiers perdus"),
+     ("fonctions", "Fonctions", "preferences-system|configure", "#8A5A2B", "F", None, "",
+      "fonctions installer retirer activer desactiver winboat launcher browser minecraft telephone localsend "
+      "widgets veille instantanes mises a jour automatiques"),
      ("apropos", "À propos", "hwinfo|computer|help-about", GREY, "i", None, "",
       "version systeme info materiel"),
      ("windows", "Applications Windows", "winboat|computer", "#2F6FDB", "⊞", None, "",
@@ -1368,7 +1371,16 @@ class Settings(QMainWindow):
         return M
 
     def page_minecraft(self):
-        M = self._mc()
+        try:
+            M = self._mc()
+        except ImportError:
+            pg = page("Serveur Minecraft", "Cette fonction a été retirée.")
+            r = SettingRow("Réactiver le serveur Minecraft", "Dans Paramètres › Fonctions.", None, chevron=True)
+            r.clicked.connect(lambda: self.select("fonctions"))
+            c = Card()
+            c.add(r)
+            pg.body.addWidget(c)
+            return finish(pg)
         pg = page("Serveur Minecraft", "Votre propre serveur Paper pour jouer avec vos amis, en un clic. "
                                        "Il tourne sur cet ordinateur ; vos amis du même réseau le rejoignent "
                                        "avec l'adresse affichée.")
@@ -2092,6 +2104,83 @@ class Settings(QMainWindow):
             self.mig_msg.setText(txt)
         self._mig_copie.fini.connect(fin)
         self._mig_copie.start()
+
+    # Fonctions (choisies à l'installation, modifiables ici) ----------------------------------------
+    def _fonctions(self):
+        try:
+            with open(os.path.join(DATA, "fonctions.json"), encoding="utf-8") as f:
+                liste = json.load(f)
+        except (OSError, ValueError):
+            liste = []
+        conf = {}
+        try:
+            with open("/etc/nounoursos/fonctions.conf", encoding="utf-8") as f:
+                for ligne in f:
+                    if "=" in ligne and not ligne.lstrip().startswith("#"):
+                        k, v = ligne.split("=", 1)
+                        conf[k.strip()] = v.strip() == "true"
+        except OSError:
+            pass
+        for x in liste:
+            if x.get("paquets"):
+                principal = x["paquets"][0]
+                x["actif"] = DEMO or subprocess.run(
+                    ["sh", "-c", f"dpkg-query -W -f='${{Status}}' {principal} 2>/dev/null | grep -q 'ok installed'"]
+                ).returncode == 0
+            else:
+                x["actif"] = conf.get(x["cle"], True)
+        return liste
+
+    def page_fonctions(self):
+        pg = page("Fonctions", "Ce qui a été choisi à l'installation. Activez ou retirez une fonction quand vous "
+                               "voulez (une connexion à Internet est nécessaire pour réinstaller une application).")
+        self.fn_msg = label("", "sub", wrap=True)
+        liens = {"widgets": "bureau", "veille": "veille"}
+        groupe, card = None, None
+        for x in self._fonctions():
+            if x["groupe"] != groupe:
+                if card:
+                    pg.body.addWidget(card)
+                groupe = x["groupe"]
+                pg.body.addWidget(label(groupe.upper(), "section"))
+                card = Card()
+            if x.get("portee") == "utilisateur":
+                r = SettingRow(x["nom"], x["desc"] + " Réglage propre à chaque compte.", None, chevron=True)
+                r.clicked.connect(lambda k=liens.get(x["cle"], "bureau"): self.select(k))
+                card.add(r)
+                continue
+            t = Toggle(x["actif"])
+            t.toggled.connect(lambda on, x=x, t=t: self._fn_changer(x, on, t))
+            card.add(SettingRow(x["nom"], x["desc"], t))
+        if card:
+            pg.body.addWidget(card)
+        pg.body.addWidget(self.fn_msg)
+        return finish(pg)
+
+    def _fn_changer(self, x, on, toggle):
+        if DEMO:
+            self.fn_msg.setText(f"[démo] {x['cle']} → {on}")
+            return
+        if x.get("paquets"):
+            action = ["fonction-installer" if on else "fonction-retirer", x["cle"]]
+            self.fn_msg.setText(("Installation de " if on else "Retrait de ") + x["nom"] + "…")
+        else:
+            action = ["fonction-regler", x["cle"], "on" if on else "off"]
+            self.fn_msg.setText("Réglage…")
+        proc = QProcess(self)
+        self._fn_proc = proc
+
+        def fini(code, _st):
+            if code == 0:
+                self.fn_msg.setText(f"{x['nom']} : {'activé' if on else 'retiré' if x.get('paquets') else 'désactivé'}.")
+                return
+            toggle.blockSignals(True)
+            toggle.setChecked(not on)
+            toggle.blockSignals(False)
+            self.fn_msg.setText("Annulé." if code in (126, 127) else
+                                "Échec" + (" : pas de connexion à Internet ?" if on and x.get("paquets") else "."))
+        proc.finished.connect(fini)
+        proc.start("pkexec", [HELPER] + action)
 
     # Retour en arrière (instantanés Btrfs + snapper) ------------------------------------------
     def _instantanes(self):

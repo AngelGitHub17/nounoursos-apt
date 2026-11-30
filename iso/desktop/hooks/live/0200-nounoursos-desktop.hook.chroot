@@ -71,6 +71,35 @@ chmod 755 /usr/bin/nounoursos-* /usr/libexec/nounoursos/*
 systemctl enable nounoursos-maj-demarrage.service || true
 # Retour en arrière : instantanés Btrfs préparés au premier démarrage de la machine installée
 systemctl enable nounoursos-instantanes.service || true
+# Calamares : étape « Fonctions » (cases à cocher, depuis /usr/share/nounoursos/fonctions.json)
+python3 - <<'PY'
+import json
+f = json.load(open("/usr/share/nounoursos/fonctions.json", encoding="utf-8"))
+q = lambda s: '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+out = ["# NounoursOS : généré par le hook live depuis /usr/share/nounoursos/fonctions.json", "---",
+       "groupsUrl: local", "required: false", "label:", "    sidebar: \"Fonctions\"",
+       "    title: \"Choisissez les fonctions de NounoursOS (modifiable ensuite dans Paramètres › Fonctions)\"",
+       "groups:"]
+groupes = []
+for x in f:
+    if x["groupe"] not in groupes:
+        groupes.append(x["groupe"])
+for g in groupes:
+    out += [f"  - name: {q(g)}", "    description: \"\"", "    selected: true", "    expanded: true", "    subgroups:"]
+    for x in f:
+        if x["groupe"] == g:
+            out += [f"      - name: {q(x['nom'])}", f"        description: {q(x['desc'])}", "        selected: true",
+                    f"        packages: [ {q('@' + x['cle'])} ]"]
+out += ["  - name: \"NounoursOS\"", "    description: \"\"", "    hidden: true", "    selected: true",
+        "    packages: [ \"@toujours\" ]"]
+open("/etc/calamares/modules/netinstall.conf", "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+S=/etc/calamares/settings.conf
+if ! grep -q 'nounoursos-fonctions' "$S"; then
+  sed -i '0,/^  - summary$/s//  - netinstall\n  - summary/' "$S"
+  sed -i '0,/^  - packages$/s//  - nounoursos-fonctions\n  - packages/' "$S"
+fi
+
 # Calamares : sous-volumes Btrfs (journaux et cache à part, pour qu'un retour en arrière ne les touche pas)
 M=/etc/calamares/modules/mount.conf
 if [ -f "$M" ] && ! grep -q '^btrfsSubvolumes:' "$M"; then

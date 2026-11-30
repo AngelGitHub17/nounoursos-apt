@@ -200,6 +200,7 @@ take "$P" "$D" "usr/share/kio/servicemenus/nounoursos-*"
 take "$P" "$D" "usr/share/icons/NounoursOS"
 take "$P" "$D" "usr/share/nounoursos/streamer"
 take "$P" "$D" "usr/share/nounoursos/themes"
+take "$P" "$D" "usr/share/nounoursos/fonctions.json"
 take "$P" "$D" "etc/xdg/kcminputrc"
 take "$P" "$C" "usr/share/icons/hicolor/*/apps/nounoursos.*"
 take "$P" "$C" "usr/share/nounoursos/logo*"
@@ -223,14 +224,14 @@ Maintainer: ${MAINTAINER}
 Installed-Size: @SIZE@
 Section: x11
 Priority: optional
-Depends: nounoursos-release, nounoursos-minecraft, python3, python3-pyqt6, packagekit, packagekit-tools, kdialog, plasma-workspace, rsync, python3-dbus, python3-gi${DESK_DEPS_EXTRA}
+Depends: nounoursos-release, python3, python3-pyqt6, packagekit, packagekit-tools, kdialog, plasma-workspace, rsync, python3-dbus, python3-gi${DESK_DEPS_EXTRA}
 Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  winboat, docker.io, docker-compose, freerdp3-x11, nounours-launcher, nounours-browser,
  flatpak, plasma-discover-backend-flatpak, swayidle, fprintd, libpam-fprintd, fonts-inter,
  ksystemstats, qml6-module-org-kde-ksysguard, snapper, btrfs-progs,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, papirus-icon-theme, oxygencursors, oxygen-sounds,
- fonts-atkinson-hyperlegible
+ fonts-atkinson-hyperlegible, nounoursos-minecraft
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,
