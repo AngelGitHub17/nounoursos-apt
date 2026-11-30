@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+"""Applications du menu pour le menu façon Windows 7 (QML) — sans Qt, rapide.
+  nounoursos-applis-json              → {"applis": [...], "frequentes": [...]} (JSON)
+  nounoursos-applis-json lancer <id>  → lance l'appli et compte le lancement"""
+import json
+import os
+import subprocess
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.applis import applis, lire_usage, compter  # noqa: E402
+
+# Applis proposées tant que l'ordinateur n'a pas d'historique (comme le menu Démarrer d'un PC neuf)
+DEBUT = ["org.kde.dolphin.desktop", "nounours-browser.desktop", "firefox-esr.desktop", "org.kde.konsole.desktop",
+         "nounoursos-magasin.desktop", "nounoursos-parametres.desktop", "nounoursos-jeux.desktop",
+         "org.kde.kate.desktop", "nounoursos-studio.desktop", "org.kde.spectacle.desktop"]
+
+liste = applis()
+if len(sys.argv) > 2 and sys.argv[1] == "lancer":
+    a = next((x for x in liste if x["id"] == sys.argv[2]), None)
+    if not a:
+        sys.exit(1)
+    compter(a["id"])
+    subprocess.Popen(["kioclient", "exec", a["chemin"]], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sys.exit(0)
+
+usage = lire_usage()
+par_id = {a["id"]: a for a in liste}
+frequentes = sorted((i for i in usage if i in par_id), key=lambda i: -usage[i])[:10]
+for i in DEBUT:
+    if len(frequentes) >= 10:
+        break
+    if i in par_id and i not in frequentes:
+        frequentes.append(i)
+def dossier(cle, defaut):
+    try:
+        r = subprocess.run(["xdg-user-dir", cle], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        r = ""
+    return r if r and r != os.path.expanduser("~") else os.path.expanduser("~/" + defaut)
+
+
+sortie = {"dossiers": {"documents": dossier("DOCUMENTS", "Documents"), "images": dossier("PICTURES", "Images"),
+                       "musique": dossier("MUSIC", "Musique"), "telechargements": dossier("DOWNLOAD", "Téléchargements")},
+          "applis": sorted(({"id": a["id"], "nom": a["nom"], "icone": a["icone"], "mots": a["mots"]}
+                            for a in liste), key=lambda a: a["nom"].lower()),
+          "frequentes": frequentes, "maison": os.path.expanduser("~"),
+          "avatar": next((f for f in (os.path.expanduser("~/.face.icon"), os.path.expanduser("~/.face"),
+                                      f"/var/lib/AccountsService/icons/{os.environ.get('USER', '')}")
+                          if os.path.isfile(f)), "")}
+json.dump(sortie, sys.stdout, ensure_ascii=False)

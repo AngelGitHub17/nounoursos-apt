@@ -939,6 +939,27 @@ class Settings(QMainWindow):
         pg.body.addWidget(card)
         pg.body.addWidget(label("Changer de disposition réinitialise la barre et le dock.", "sub"))
 
+        pg.body.addWidget(label("MENU DÉMARRER", "section"))
+        from . import barre
+        from PyQt6.QtWidgets import QComboBox
+        menu_actuel, place_actuelle = barre.reglages()
+        mc = Card()
+        self.menu_style = QComboBox()
+        self.menu_style.addItem("Menu de l'ourson", "ourson")
+        self.menu_style.addItem("Façon Windows 7", "windows7")
+        self.menu_style.setCurrentIndex(max(0, self.menu_style.findData(menu_actuel)))
+        mc.add(SettingRow("Style", "L'ourson : une courte liste (Paramètres, Magasin, Éteindre…). Windows 7 : "
+                          "programmes les plus utilisés, recherche, dossiers et bouton Arrêter.", self.menu_style))
+        self.menu_place = QComboBox()
+        for lib, cle in (("À gauche", "gauche"), ("Au centre", "centre"), ("À droite", "droite")):
+            self.menu_place.addItem(lib, cle)
+        self.menu_place.setCurrentIndex(max(0, self.menu_place.findData(place_actuelle)))
+        mc.add(SettingRow("Emplacement", "Dans la barre des tâches (ou la barre du haut en disposition Mac). "
+                          "Au centre, les applications se regroupent avec lui.", self.menu_place))
+        self.menu_style.currentIndexChanged.connect(self._menu_changer)
+        self.menu_place.currentIndexChanged.connect(self._menu_changer)
+        pg.body.addWidget(mc)
+
         pg.body.addWidget(label("DOCK ET BARRE DES TÂCHES", "section"))
         opts = Card()
         hide = Toggle(False)
@@ -984,6 +1005,12 @@ class Settings(QMainWindow):
             wid.add(SettingRow(titre, sous, t))
         pg.body.addWidget(wid)
         return finish(pg)
+
+    def _menu_changer(self, *_):
+        from . import barre
+        if DEMO:
+            return
+        barre.reconstruire(self.menu_style.currentData(), self.menu_place.currentData())
 
     # Mise à jour ------------------------------------------------------------------
     def page_maj(self):

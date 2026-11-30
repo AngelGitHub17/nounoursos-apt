@@ -26,6 +26,12 @@ apply() {
 
   mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/nounoursos"
   echo "$1" > "${XDG_CONFIG_HOME:-$HOME/.config}/nounoursos/disposition"
+
+  # Menu Démarrer choisi dans Paramètres (style et emplacement) : on le remet après le changement
+  sleep 3
+  python3 -c 'import sys; sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui import barre
+if barre.reglages() != ("ourson", "gauche"): barre.reconstruire()' || true
 }
 
 if [ $# -ge 1 ]; then

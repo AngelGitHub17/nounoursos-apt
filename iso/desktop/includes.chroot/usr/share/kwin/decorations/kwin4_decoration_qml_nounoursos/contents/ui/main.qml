@@ -84,8 +84,19 @@ Decoration {
                 height: 22
                 MouseArea { id: zoneBoutonsD; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             }
-            Component.onCompleted: decoration.installTitleItem(titre)
         }
+    }
+
+    // Zone « barre de titre » donnée à KWin (déplacer, double-clic, menu). Aurorae ne retranche pas la
+    // marge de l'ombre (padding) : on place donc cette zone décalée d'autant, sinon KWin croit que la
+    // barre de titre est plus bas et un clic sur la vraie barre redimensionne la fenêtre au lieu de la déplacer.
+    Item {
+        id: zoneTitre
+        x: 0
+        y: 0
+        width: cadre.width
+        height: root.hauteurTitre
+        Component.onCompleted: decoration.installTitleItem(zoneTitre)
     }
 
     Component { id: closeComp; Bouton { buttonType: DecorationOptions.DecorationButtonClose } }

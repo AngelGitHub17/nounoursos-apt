@@ -63,9 +63,9 @@ PlasmoidItem {
         }
         Entree { text: "À propos de cet ordinateur"; icone: "nounoursos"; commande: "nounoursos-parametres apropos" }
         Trait {}
-        Entree { text: "Paramètres…"; icone: "nounoursos-parametres"; commande: "nounoursos-parametres" }
+        Entree { text: "Paramètres…"; icone: "preferences-system"; commande: "nounoursos-parametres" }
         Entree { text: "Magasin NounoursOS…"; icone: "nounoursos-magasin"; commande: "nounoursos-magasin" }
-        Entree { text: "Toutes les applis"; icone: "view-app-grid"; commande: "nounoursos-lanceur"; raccourci: "Meta+A" }
+        Entree { text: "Toutes les applis"; icone: "nounoursos-lanceur"; commande: "nounoursos-lanceur"; raccourci: "Meta+A" }
         Entree { text: "Centre de jeux"; icone: "applications-games"; commande: "nounoursos-jeux" }
         Trait {}
         Entree { text: "Forcer à quitter…"; icone: "process-stop"; commande: "gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.killWindow" }

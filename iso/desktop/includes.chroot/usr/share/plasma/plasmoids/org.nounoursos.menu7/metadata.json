@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Application Launchers",
+        "Description": "Menu Démarrer façon Windows 7 : programmes les plus utilisés, recherche, dossiers et arrêt.",
+        "Icon": "nounoursos",
+        "Id": "org.nounoursos.menu7",
+        "License": "GPL-2.0-or-later",
+        "Name": "Menu Démarrer (Windows 7)",
+        "Version": "2.1",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.launchermenu" ]
+}
