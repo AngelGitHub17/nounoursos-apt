@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+"""Versions précédentes d'un fichier (Capsule temporelle et instantanés du système)."""
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.versions_ui import main  # noqa: E402
+sys.exit(main())

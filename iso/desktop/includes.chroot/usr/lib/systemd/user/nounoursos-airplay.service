@@ -1,0 +1,12 @@
+[Unit]
+Description=Recopie d'écran AirPlay (iPhone, iPad, Mac) vers NounoursOS
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/nounoursos-airplay
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

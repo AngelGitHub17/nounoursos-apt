@@ -112,19 +112,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           . iso/VERSION
+          # Depuis la 3.0 : « NounoursOS 3 » pour une grande version, « NounoursOS 3.1 » pour les suivantes
+          MAJEUR="${VERSION%%.*}"
+          case "$VERSION" in *.0) NOM="NounoursOS ${MAJEUR}" ;; *) NOM="NounoursOS ${VERSION}" ;; esac
           TAG="${GITHUB_REF_NAME}"
           case "$TAG" in v*) ;; *) TAG="v${VERSION}" ;; esac
           {
-            echo "## NounoursOS ${VERSION} « ${CODENAME} »"
+            echo "## ${NOM} « ${CODENAME} »"
             echo
             [ -f "nouveautes/${VERSION}.md" ] && cat "nouveautes/${VERSION}.md" && echo
             echo "### Télécharger"
             echo
-            echo "- **NounoursOS** (bureau KDE) : \`NounoursOS-desktop-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS NT** (bureau + programmes Windows) : \`NounoursOS-nt-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS Server** : \`NounoursOS-server-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS for POS** (poste de caisse) : \`NounoursOS-pos-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS for POS Server** (serveur de magasin) : \`NounoursOS-pos-server-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS ${MAJEUR}** (bureau KDE) : \`NounoursOS-desktop-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS ${MAJEUR} NT** (bureau + programmes Windows) : \`NounoursOS-nt-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS ${MAJEUR} Server** : \`NounoursOS-server-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS ${MAJEUR} for POS** (poste de caisse) : \`NounoursOS-pos-${VERSION}-amd64.iso\`"
+            echo "- **NounoursOS ${MAJEUR} for POS Server** (serveur de magasin) : \`NounoursOS-pos-server-${VERSION}-amd64.iso\`"
             echo
             echo "Copier l'ISO sur une clé USB avec Rufus (mode DD), Balena Etcher ou \`dd\`."
             if ls sortie/*.part* >/dev/null 2>&1; then
@@ -148,5 +151,5 @@ jobs:
             gh release upload "$TAG" sortie/* --clobber
             gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" sortie/* --title "NounoursOS ${VERSION} « ${CODENAME} »" --notes-file notes.md
+            gh release create "$TAG" sortie/* --title "${NOM} « ${CODENAME} »" --notes-file notes.md
           fi

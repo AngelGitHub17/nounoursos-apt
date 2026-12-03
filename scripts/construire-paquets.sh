@@ -16,6 +16,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Numéro de build = nombre de commits : ne change que si le projet change
 RUN="$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)"
 ISO="$ROOT/iso"
+C="$ISO/common/includes.chroot"
 # shellcheck source=/dev/null
 . "$ISO/VERSION"          # VERSION, CODENAME, DEBIAN_BASE
 # shellcheck source=/dev/null
@@ -66,8 +67,10 @@ build() {  # build <pkgdir>
 log "nounoursos-release $RELEASE_VERSION"
 P="$WORK/nounoursos-release"
 mkdir -p "$P/DEBIAN" "$P/usr/share/nounoursos"
+# Menu de démarrage : nom des entrées tiré de os-release (« NounoursOS 3 »)
+take "$P" "$C" "etc/default/grub.d/50-nounoursos.cfg"
 cat > "$P/usr/share/nounoursos/os-release.in" <<EOF
-PRETTY_NAME="@PRETTY@ ${VERSION} (${CODENAME})"
+PRETTY_NAME="@PRETTY@ (${CODENAME})"
 NAME="NounoursOS"
 VERSION_ID="${VERSION}"
 VERSION="${VERSION} (${CODENAME})"
@@ -82,8 +85,8 @@ SUPPORT_URL="https://nounourscorp.fr/"
 BUG_REPORT_URL="https://nounourscorp.fr/"
 LOGO=nounoursos
 EOF
-printf '@PRETTY@ %s (%s) \\n \\l\n\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.in"
-printf '@PRETTY@ %s (%s)\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.net.in"
+printf '@PRETTY@ (version %s « %s ») \\n \\l\n\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.in"
+printf '@PRETTY@ (version %s « %s »)\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.net.in"
 cat > "$P/DEBIAN/control" <<EOF
 Package: nounoursos-release
 Version: ${RELEASE_VERSION}
@@ -104,11 +107,11 @@ if [ "$1" = "configure" ]; then
   # On garde l'édition déjà installée (desktop, server, nt…)
   ed=$(sed -n 's/^NOUNOURSOS_EDITION=//p' /usr/lib/os-release 2>/dev/null | tr -d '"' | head -1)
   case "$ed" in
-    server) pretty="NounoursOS Server" ;;
-    nt)     pretty="NounoursOS NT" ;;
-    pos)    pretty="NounoursOS for POS" ;;
-    pos-server) pretty="NounoursOS for POS Server" ;;
-    *)      ed=desktop; pretty="NounoursOS" ;;
+    server) pretty="NounoursOS @MAJEUR@ Server" ;;
+    nt)     pretty="NounoursOS @MAJEUR@ NT" ;;
+    pos)    pretty="NounoursOS @MAJEUR@ for POS" ;;
+    pos-server) pretty="NounoursOS @MAJEUR@ for POS Server" ;;
+    *)      ed=desktop; pretty="NounoursOS @MAJEUR@" ;;
   esac
   for f in /usr/lib/os-release /etc/issue /etc/issue.net; do
     if ! dpkg-divert --list "$f" | grep -q "$f.debian"; then
@@ -119,9 +122,15 @@ if [ "$1" = "configure" ]; then
   ln -sf ../usr/lib/os-release /etc/os-release
   sed -e "s/@PRETTY@/$pretty/" /usr/share/nounoursos/issue.in > /etc/issue
   sed -e "s/@PRETTY@/$pretty/" /usr/share/nounoursos/issue.net.in > /etc/issue.net
+  # Nom des entrées du menu de démarrage (hors ISO live : pas de GRUB installé dans le système live)
+  if [ -x /usr/sbin/update-grub ] && [ -d /boot/grub ] && [ ! -e /run/live/medium ]; then
+    update-grub >/dev/null 2>&1 || true
+  fi
 fi
 exit 0
 EOF
+# Nom commercial : « NounoursOS 3 », « NounoursOS 3 Server »… (numéro de grande version)
+sed -i "s/@MAJEUR@/${VERSION%%.*}/g" "$P/DEBIAN/postinst"
 build "$P"
 
 # -----------------------------------------------------------------------------
@@ -196,6 +205,7 @@ take "$P" "$D" "usr/share/nounoursos/icones"
 take "$P" "$D" "usr/share/nounoursos/symboles"
 take "$P" "$D" "usr/share/icons/hicolor/scalable/apps/nounoursos-*.svg"
 take "$P" "$D" "usr/share/nounoursos/magasin.json"
+take "$P" "$D" "usr/share/kio/servicemenus/nounoursos-*.desktop"
 take "$P" "$D" "usr/lib/systemd/system/nounoursos-*.service"
 take "$P" "$D" "usr/lib/systemd/user/nounoursos-*"
 take "$P" "$D" "usr/share/krunner/dbusplugins/nounoursos-*"
@@ -215,6 +225,7 @@ take "$P" "$D" "etc/xdg/Kvantum/kvantum.kvconfig"
 take "$P" "$D" "etc/xdg/kwinrc"
 take "$P" "$D" "etc/xdg/plasmarc"
 take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-instantane"
+take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-polices"
 take "$P" "$D" "usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane"
 take "$P" "$D" "etc/grub.d/42_nounoursos_instantanes"
 take "$P" "$D" "etc/apt/apt.conf.d/81nounoursos-instantanes"
@@ -248,7 +259,7 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard
+ ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,
@@ -270,7 +281,7 @@ if [ "$1" = "configure" ]; then
   systemctl enable nounoursos-demarrage-reussi.service >/dev/null 2>&1 || true
   # 2.2 : limite de charge de la batterie (ne fait rien tant qu'elle n'est pas réglée)
   systemctl enable nounoursos-batterie.service >/dev/null 2>&1 || true
-  S=$(cat /usr/share/initramfs-tools/hooks/nounoursos-instantane \
+  S=$(cat /usr/share/initramfs-tools/hooks/nounoursos-instantane /usr/share/initramfs-tools/hooks/nounoursos-polices \
           /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane 2>/dev/null | md5sum | cut -c1-32)
   if [ "$S" != "$(cat /var/lib/nounoursos/initramfs-instantane 2>/dev/null)" ] && command -v update-initramfs >/dev/null \
      && [ ! -e /run/nounoursos-instantane/numero ]; then

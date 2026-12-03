@@ -1,0 +1,30 @@
+#!/usr/bin/python3
+"""Index du contenu des fichiers (recherche Alt+Espace).
+  nounoursos-index            une passe (nouveaux et modifiés)
+  nounoursos-index chercher <mots>
+  nounoursos-index etat | effacer"""
+import json
+import os
+import sys
+sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui import indexfichiers as X  # noqa: E402
+
+REGLAGE = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "nounoursos",
+                       "index-fichiers.desactive")
+cmd = sys.argv[1] if len(sys.argv) > 1 else "indexer"
+if cmd == "indexer":
+    if os.path.exists(REGLAGE):
+        print("Recherche dans les fichiers désactivée (Paramètres › Recherche).")
+        sys.exit(0)
+    print(json.dumps(X.indexer(journal=lambda m: print(m, flush=True)), ensure_ascii=False))
+elif cmd == "chercher":
+    for r in X.chercher(" ".join(sys.argv[2:]), limite=20):
+        print(f"{r['chemin']}\n    {r['extrait']}")
+elif cmd == "etat":
+    print(json.dumps(X.statistiques(), ensure_ascii=False))
+elif cmd == "effacer":
+    X.effacer()
+    print("Index effacé.")
+else:
+    print(__doc__)
+    sys.exit(2)

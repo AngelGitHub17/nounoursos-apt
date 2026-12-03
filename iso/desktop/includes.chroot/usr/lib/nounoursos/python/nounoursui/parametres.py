@@ -6,6 +6,7 @@
   fenêtre (via libnounoursos-kcm.so), avec Appliquer / Rétablir / Par défaut.
 - « Tous les réglages » liste chaque module installé : rien n'oblige à sortir.
 """
+from . import nom_version
 import glob
 import json
 import os
@@ -48,6 +49,8 @@ SECTIONS = [
       "partage connexion hotspot point acces wifi modem qr"),
      ("parefeu", "Pare-feu", "security-high|firewall-config", "#B42318", "P", None, "",
       "pare-feu firewall ufw securite ports connexions entrantes bloquer public maison"),
+     ("airplay", "Recopie d'écran (AirPlay)", "video-display|preferences-desktop-display", "#2F6FDB", "A", None, "",
+      "airplay iphone ipad mac recopie ecran mirroring uxplay obs diffuser telephone apple"),
      ("distance", "Bureau à distance", "krdc|preferences-desktop-remote-desktop", "#2F6FDB", "D", None, "",
       "bureau a distance rdp prendre la main partage ecran aide depannage krdp krdc"),
      ("son", "Son", "preferences-desktop-sound", RED, "S", None, "", "volume haut-parleur micro audio")],
@@ -109,7 +112,9 @@ SECTIONS = [
       "", "espaces"),
      ("raccourcis", "Raccourcis clavier", "preferences-desktop-keyboard-shortcut", GREY, "R", "kcm_keys",
       "", "touches combinaison"),
-     ("recherche", "Recherche", "system-search", GREY, "R", "kcm_plasmasearch", "", "krunner spotlight")],
+     ("recherche", "Recherche", "system-search", GREY, "R", "kcm_plasmasearch", "", "krunner spotlight"),
+     ("recherchefichiers", "Recherche dans les fichiers", "edit-find|system-search", GREY, "F", None, "",
+      "contenu documents pdf photos scans ocr index alt espace trouver texte")],
     [("veille", "Écran de veille", "preferences-desktop-screensaver", "#5B5BD6", "V", None, "",
       "economiseur screensaver horloge inactivite"),
      ("verrouillage", "Écran de verrouillage", "system-lock-screen", GREY, "V", "kcm_screenlocker", "",
@@ -1101,7 +1106,7 @@ class Settings(QMainWindow):
             self.maj_btn.setText("Mettre à jour maintenant…")
         else:
             self.maj_title.setText("NounoursOS est à jour")
-            self.maj_sub.setText(f"NounoursOS {rel.get('VERSION_ID', '')} « {rel.get('NOUNOURSOS_CODENAME', '')} »")
+            self.maj_sub.setText(f"{nom_version(rel.get('VERSION_ID', ''))} « {rel.get('NOUNOURSOS_CODENAME', '')} »")
             self.maj_btn.setText("Rechercher des mises à jour")
 
     # Modes Concentration ----------------------------------------------------------------
@@ -3247,6 +3252,123 @@ class Settings(QMainWindow):
         self._sy_fil.fini.connect(lambda m: self.sy_ligne.sub.setText(m))
         self._sy_fil.start()
 
+    # Recopie d'écran AirPlay ------------------------------------------------------------
+    def page_airplay(self):
+        from PyQt6.QtWidgets import QLineEdit
+        pg = page("Recopie d'écran (AirPlay)", "Affichez l'écran d'un iPhone, d'un iPad ou d'un Mac sur cet ordinateur, "
+                                               "sans câble ni application à installer. Pratique pour montrer des "
+                                               "photos, ou pour mettre son téléphone dans OBS pendant un live.")
+        conf_f = os.path.join(CONFIG_DIR, "airplay.conf")
+        conf = {}
+        try:
+            with open(conf_f) as f:
+                conf = dict(l.rstrip("\n").split("=", 1) for l in f if "=" in l)
+        except OSError:
+            pass
+        installe = DEMO or shutil.which("uxplay") is not None
+        self.ap_msg = label("", "sub", wrap=True)
+        card = Card()
+        if not installe:
+            card.add(SettingRow("Récepteur AirPlay absent", "Installez-le : sudo apt install uxplay", marque_etat(None),
+                                real_icon("", 26, key="airplay")))
+            pg.body.addWidget(card)
+            return finish(pg)
+        actif = DEMO or subprocess.run(["systemctl", "--user", "is-enabled", "nounoursos-airplay.service"],
+                                       capture_output=True, text=True).stdout.strip() == "enabled"
+        nom = QLineEdit(conf.get("nom") or f"NounoursOS de {socket.gethostname()}")
+        nom.setFixedWidth(260)
+        plein = Toggle(conf.get("plein_ecran") == "true")
+        code = Toggle(conf.get("code", "true") == "true")
+
+        def enregistrer():
+            if DEMO:
+                return
+            os.makedirs(CONFIG_DIR, exist_ok=True)
+            with open(conf_f, "w") as f:
+                f.write(f"nom={nom.text().strip()}\nplein_ecran={'true' if plein.isChecked() else 'false'}\n"
+                        f"code={'true' if code.isChecked() else 'false'}\n")
+            if tog.isChecked():
+                spawn(["systemctl", "--user", "restart", "nounoursos-airplay.service"])
+
+        def basculer(oui):
+            enregistrer()
+            if DEMO:
+                return self.ap_msg.setText("Recopie d'écran " + ("activée." if oui else "désactivée."))
+            spawn(["systemctl", "--user", "enable" if oui else "disable", "--now", "nounoursos-airplay.service"])
+            # Pare-feu : ouvrir (ou refermer) les ports AirPlay au réseau local seulement
+            r = subprocess.run(["pkexec", HELPER, "parefeu", "service", "airplay", "on" if oui else "off"],
+                               capture_output=True, text=True)
+            ok = r.returncode == 0
+            self.ap_msg.setText(("Prêt : sur l'iPhone, ouvrez le Centre de contrôle › Recopie de l'écran › "
+                                 f"« {nom.text().strip()} »." if oui else "Recopie d'écran désactivée.")
+                                + ("" if ok or not oui else " (Le pare-feu n'a pas été ouvert : l'appareil "
+                                                            "risque de ne pas voir l'ordinateur.)"))
+        tog = Toggle(actif)
+        tog.toggled.connect(basculer)
+        card.add(SettingRow("Recevoir la recopie d'écran", "L'ordinateur apparaît dans « Recopie de l'écran » des "
+                            "appareils Apple du même réseau Wi-Fi.", tog, real_icon("", 26, key="airplay")))
+        card.add(SettingRow("Nom affiché sur l'iPhone", None, nom))
+        card.add(SettingRow("Code de sécurité", "La première fois, l'appareil doit saisir un code à 4 chiffres affiché "
+                            "ici (conseillé dans un lieu public).", code))
+        card.add(SettingRow("Plein écran", "Sinon, une fenêtre « UxPlay » : à choisir comme source « Capture de "
+                            "fenêtre » dans OBS.", plein))
+        nom.editingFinished.connect(enregistrer)
+        plein.toggled.connect(lambda _: enregistrer())
+        code.toggled.connect(lambda _: enregistrer())
+        pg.body.addWidget(card)
+        pg.body.addWidget(self.ap_msg)
+        return finish(pg)
+
+    # Recherche dans les fichiers -------------------------------------------------------
+    def page_recherchefichiers(self):
+        from . import indexfichiers as X
+        pg = page("Recherche dans les fichiers", "Alt+Espace trouve aussi un mot à l'intérieur de vos documents, PDF, "
+                                                 "fichiers Office et même de vos photos de documents et captures "
+                                                 "(le texte des images est lu sur l'ordinateur, sans Internet).")
+        drapeau = os.path.join(CONFIG_DIR, "index-fichiers.desactive")
+        self.rf_msg = label("", "sub", wrap=True)
+        card = Card()
+        tog = Toggle(DEMO or not os.path.exists(drapeau))
+
+        def basculer(oui):
+            if DEMO:
+                return
+            if oui:
+                try:
+                    os.remove(drapeau)
+                except OSError:
+                    pass
+                spawn(["systemctl", "--user", "enable", "--now", "nounoursos-index.timer"])
+                spawn(["systemctl", "--user", "start", "nounoursos-index.service"])
+                self.rf_msg.setText("La lecture de vos fichiers commence ; elle se fait en arrière-plan.")
+            else:
+                os.makedirs(CONFIG_DIR, exist_ok=True)
+                open(drapeau, "w").close()
+                spawn(["systemctl", "--user", "disable", "--now", "nounoursos-index.timer"])
+                X.effacer()
+                self.rf_msg.setText("Recherche dans les fichiers désactivée ; l'index a été effacé.")
+        tog.toggled.connect(basculer)
+        card.add(SettingRow("Chercher dans le contenu des fichiers", None, tog, real_icon("", 26, key="recherchefichiers")))
+        st = X.statistiques() if not DEMO else {"total": 1843, "images": 212, "taille": 18_400_000}
+        card.add(SettingRow("Fichiers lus", f"{st['total']} fichiers, dont {st['images']} images "
+                            f"· index de {st['taille'] / 1e6:.1f} Mo, rangé sur cet ordinateur", None))
+        maison = os.path.expanduser("~")
+        suivis = [d.replace(maison, "~", 1) for d in X.dossiers_suivis()] if not DEMO else \
+            ["~/Documents", "~/Bureau", "~/Téléchargements", "~/Images"]
+        card.add(SettingRow("Dossiers lus", ", ".join(suivis) or "aucun", None))
+        pg.body.addWidget(card)
+        boutons = QHBoxLayout()
+        maj = button("Mettre à jour maintenant", "primary", lambda: (
+            spawn(["systemctl", "--user", "start", "--no-block", "nounoursos-index.service"]),
+            self.rf_msg.setText("Mise à jour de l'index lancée.")))
+        boutons.addWidget(maj)
+        boutons.addWidget(button("Effacer l'index", None, lambda: (X.effacer() if not DEMO else None,
+                                                                   self.rf_msg.setText("Index effacé."))))
+        boutons.addStretch(1)
+        pg.body.addLayout(boutons)
+        pg.body.addWidget(self.rf_msg)
+        return finish(pg)
+
     # Santé de la batterie ---------------------------------------------------------------
     def page_batterie(self):
         from PyQt6.QtWidgets import QRadioButton
@@ -4038,7 +4160,7 @@ class Settings(QMainWindow):
         top.addSpacing(8)
         edition = {"nt": "NounoursOS NT", "server": "NounoursOS Server"}.get(
             rel.get("NOUNOURSOS_EDITION", ""), "NounoursOS")
-        top.addWidget(label(f"{edition} {rel.get('VERSION_ID', '')} « {rel.get('NOUNOURSOS_CODENAME', '')} »",
+        top.addWidget(label(f"{nom_version(rel.get('VERSION_ID', ''), edition)} « {rel.get('NOUNOURSOS_CODENAME', '')} »",
                             "h1", align=Qt.AlignmentFlag.AlignCenter))
         top.addWidget(label(f"Basé sur Debian {rel.get('DEBIAN_CODENAME', 'trixie').capitalize()} · "
                             f"noyau Linux {os.uname().release.split('-')[0]}",

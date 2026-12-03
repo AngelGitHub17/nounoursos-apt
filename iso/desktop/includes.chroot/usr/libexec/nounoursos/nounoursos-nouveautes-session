@@ -191,9 +191,15 @@ def barre_propre():
     return barre.reconstruire()
 
 
+def index_fichiers():
+    """3.0 : recherche dans le contenu des fichiers (minuteur de l'index)."""
+    return subprocess.run(["systemctl", "--user", "enable", "--now", "nounoursos-index.timer"],
+                          capture_output=True).returncode == 0
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers),
           ("2.1-barre", barre_propre)]
 
 

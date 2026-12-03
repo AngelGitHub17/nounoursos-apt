@@ -1,0 +1,26 @@
+#!/bin/sh
+# NounoursOS — polices de l'écran de démarrage (Plymouth) dans l'initramfs.
+# Le hook de Plymouth ne copie que la police par défaut trouvée au moment de la construction :
+# si l'initramfs est créé avant l'installation des polices, les textes s'affichent en carrés.
+# On ajoute donc toujours Inter (police NounoursOS) et une police de secours (Noto Sans ou DejaVu).
+PREREQ="plymouth"
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+
+for f in /usr/share/fonts/opentype/inter/Inter-Regular.otf /usr/share/fonts/opentype/inter/Inter-Light.otf \
+         /usr/share/fonts/opentype/inter/Inter-Medium.otf \
+         /usr/share/fonts/truetype/noto/NotoSans-Regular.ttf /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; do
+  [ -f "$f" ] && copy_file font "$f" >/dev/null 2>&1 || true
+done
+# Configuration fontconfig minimale si le hook de Plymouth ne l'a pas mise
+if [ ! -f "${DESTDIR}/etc/fonts/fonts.conf" ] && [ -f /etc/fonts/fonts.conf ]; then
+  mkdir -p "${DESTDIR}/etc/fonts/conf.d" "${DESTDIR}/var/cache/fontconfig"
+  cp -dRp /etc/fonts/fonts.conf "${DESTDIR}/etc/fonts/"
+fi
+# Police par défaut de Plymouth : Inter si présente
+if [ -f /usr/share/fonts/opentype/inter/Inter-Regular.otf ]; then
+  mkdir -p "${DESTDIR}/usr/share/fonts"
+  ln -sf /usr/share/fonts/opentype/inter/Inter-Regular.otf "${DESTDIR}/usr/share/fonts/Plymouth.ttf"
+fi
+exit 0

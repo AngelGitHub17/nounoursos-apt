@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Recherche NounoursOS (Alt+Espace) : module KRunner qui trouve les réglages de
-Paramètres et propose des actions rapides (mises à jour, sauvegarde…).
+Paramètres, propose des actions rapides (mises à jour, sauvegarde…) et, depuis la 3.0, cherche
+DANS le contenu des fichiers (documents, PDF, photos de documents : index de nounoursos-index).
 Service D-Bus fr.nounourscorp.Recherche (interface org.kde.krunner1), lancé à la demande."""
 import os
 import subprocess
@@ -15,6 +16,10 @@ from gi.repository import GLib
 sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")      # on lit seulement la liste des réglages
 from nounoursui.parametres import SECTIONS  # noqa: E402
+from nounoursui import indexfichiers  # noqa: E402
+
+ICONES_TYPE = {"pdf": "application-pdf", "image": "image-x-generic", "document": "x-office-document",
+               "texte": "text-x-generic"}
 
 IFACE = "org.kde.krunner1"
 EXACT, POSSIBLE, INFORMATIF = 100, 30, 10                 # Plasma::QueryMatch::CategoryRelevance
@@ -76,9 +81,23 @@ class Recherche(dbus.service.Object):
                 continue
             res.append((mid, titre, icone, typ, score, {"subtext": sous}))
         res.sort(key=lambda r: -r[4])
+        res = res[:8]
+        # Contenu des fichiers : à partir de 3 lettres, sous les réglages
+        if len(q) >= 3:
+            try:
+                trouves = indexfichiers.chercher(requete, limite=6)
+            except Exception:
+                trouves = []
+            for k, f in enumerate(trouves):
+                mid = "fichier:" + f["chemin"]
+                self.cmds[mid] = ["xdg-open", f["chemin"]]
+                dossier = os.path.dirname(f["chemin"]).replace(os.path.expanduser("~"), "~", 1)
+                sous = (f["extrait"][:110] + " — " if f["extrait"] else "") + dossier
+                res.append((mid, f["nom"], ICONES_TYPE.get(f["type"], "text-x-generic"), POSSIBLE,
+                            0.5 - k * 0.01, {"subtext": sous, "category": "Dans vos fichiers"}))
         return dbus.Array([dbus.Struct((m, t, i, dbus.Int32(ty), dbus.Double(sc),
                                         dbus.Dictionary(p, signature="sv")))
-                           for m, t, i, ty, sc, p in res[:8]], signature="(sssida{sv})")
+                           for m, t, i, ty, sc, p in res], signature="(sssida{sv})")
 
     @dbus.service.method(IFACE, in_signature="", out_signature="a(sss)")
     def Actions(self):

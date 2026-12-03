@@ -4,7 +4,9 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.2 « Tanière »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.0 « Myrtille »).
+Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
+(`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
 Tout est en **français** : interface, commentaires, messages de commit, notes de version.
 
@@ -166,6 +168,14 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - Style à éviter (« fait IA ») : emoji, petits titres en capitales espacées colorées, barres d'accent décoratives,
   reflets brillants ; préférer les icônes du thème, des titres simples, des formes sobres
 
+### Fait (3.0 « Myrtille » = NounoursOS 3)
+- [x] Numéro de version dans le nom (logos, os-release, GRUB_DISTRIBUTOR, ISO, Release)
+- [x] Plymouth sans carrés : polices copiées dans l'initramfs (`initramfs-tools/hooks/nounoursos-polices`)
+- [x] Recherche dans le contenu des fichiers (`indexfichiers.py`, SQLite FTS5, `nounoursos-index` + minuteur
+      utilisateur, résultats « Dans vos fichiers » dans KRunner, page Paramètres, intention de l'assistant)
+- [x] Recopie d'écran AirPlay (UxPlay, `nounoursos-airplay` + service utilisateur, service `airplay` du pare-feu)
+- [x] Versions précédentes (`versions.py` : Capsule + Snapper ; menu de service Dolphin `nounoursos-versions`)
+
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
 - [x] NounoursNT : rebaptême (textes + images), workflow de construction et de publication
@@ -190,4 +200,4 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [ ] NounoursPOS natif : quand le paquet `nounourspos` existera, l'édition POS le lance (mode « app »).
       Noms d'ISO attendus par nounourscorp.fr (dépôt dkparkofwebOVH, `www4/nounoursos/`) :
       `NounoursOS-pos-<version>-amd64.iso` / `NounoursOS-pos-server-<version>-amd64.iso` : garder ces noms dans iso.yml
-- [ ] 3.0 : Debian 14 « Forky » avec assistant de mise à niveau
+- [ ] 4.0 : Debian 14 « Forky » avec assistant de mise à niveau

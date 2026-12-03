@@ -17,6 +17,7 @@ declare -A PORTS=(
   [bureau]="3389/tcp"
   [ssh]="22/tcp"
   [partage]="139/tcp 445/tcp"
+  [airplay]="7000/tcp 7001/tcp 7100/tcp 6000/udp 6001/udp 7011/udp 5353/udp"
 )
 SERVICES_DEFAUT="kdeconnect localsend"
 

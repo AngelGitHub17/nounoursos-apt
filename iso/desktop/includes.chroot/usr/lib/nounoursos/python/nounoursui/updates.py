@@ -7,6 +7,7 @@
 - Les mises à jour du paquet `nounoursos-release` (dépôt NounoursCorp) sont
   présentées comme une nouvelle version de NounoursOS, façon macOS.
 """
+from . import nom_version
 import json
 import os
 import re
@@ -74,8 +75,8 @@ class UpdateSet:
     def headline(self):
         rel = os_release()
         if self.new_release:
-            return f"NounoursOS {self.new_release}"
-        return f"Mise à jour de NounoursOS {rel.get('VERSION_ID', '')}".strip()
+            return nom_version(self.new_release)
+        return f"Mise à jour de {nom_version(rel.get('VERSION_ID', ''))}".strip()
 
     def summary(self):
         parts = [f"{self.count} mise{'s' if self.count > 1 else ''} à jour"]

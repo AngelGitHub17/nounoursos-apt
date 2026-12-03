@@ -479,7 +479,17 @@ def os_release():
         except OSError:
             continue
     if DEMO or info.get("ID") != "nounoursos":
-        info.update(NAME="NounoursOS", VERSION_ID="1.0", NOUNOURSOS_CODENAME="Guimauve",
+        # Démo / hors NounoursOS : la version du dépôt (iso/VERSION) si on la trouve
+        demo = {"VERSION": "3.0", "CODENAME": "Myrtille"}
+        here = os.path.dirname(os.path.abspath(__file__))
+        for cand in [os.path.join(here, *[".."] * k, "VERSION") for k in range(6, 9)]:
+            try:
+                with open(cand) as f:
+                    demo.update(l.rstrip("\n").replace('"', "").split("=", 1) for l in f if "=" in l)
+                break
+            except OSError:
+                continue
+        info.update(NAME="NounoursOS", VERSION_ID=demo["VERSION"], NOUNOURSOS_CODENAME=demo["CODENAME"],
                     DEBIAN_CODENAME="trixie")
     return info
 
@@ -550,3 +560,17 @@ def plasma_script(js):
     """Exécute un script Plasma (réglage des panneaux / dock)."""
     spawn(["dbus-send", "--session", "--type=method_call", "--dest=org.kde.plasmashell",
            "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", "string:" + js])
+
+
+def nom_version(version, edition="NounoursOS"):
+    """Nom commercial depuis la 3.0 : « NounoursOS 3 » pour une grande version (3.0),
+    « NounoursOS 3.1 » pour les suivantes ; avant la 3, la version telle quelle."""
+    v = str(version or "").strip()
+    if not v:
+        return edition
+    majeure, _, mineure = v.partition(".")
+    if not majeure.isdigit() or int(majeure) < 3:
+        return f"{edition} {v}"
+    suffixe = edition[len("NounoursOS"):] if edition.startswith("NounoursOS") else ""
+    numero = majeure if mineure in ("", "0") else v
+    return f"NounoursOS {numero}{suffixe}"

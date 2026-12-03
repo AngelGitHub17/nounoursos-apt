@@ -1,0 +1,14 @@
+#!/bin/sh
+# NounoursOS — récepteur AirPlay (UxPlay) : l'écran d'un iPhone, d'un iPad ou d'un Mac s'affiche ici.
+# Lancé par le service utilisateur nounoursos-airplay.service ; réglages dans ~/.config/nounoursos/airplay.conf
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/nounoursos/airplay.conf"
+nom=$(sed -n 's/^nom=//p' "$CONF" 2>/dev/null)
+[ -n "$nom" ] || nom="NounoursOS de $(hostname)"
+plein=$(sed -n 's/^plein_ecran=//p' "$CONF" 2>/dev/null)
+code=$(sed -n 's/^code=//p' "$CONF" 2>/dev/null)
+set -- -n "$nom" -nh -p
+[ "$plein" = true ] && set -- "$@" -fs
+# Code à l'écran : l'appareil Apple doit saisir le code affiché ici la première fois
+[ "$code" = true ] && set -- "$@" -pin
+command -v uxplay >/dev/null || { echo "UxPlay n'est pas installé (sudo apt install uxplay)" >&2; exit 1; }
+exec uxplay "$@"

@@ -1,4 +1,5 @@
 """Mise à jour de NounoursOS — fenêtre façon macOS + service de notification."""
+from . import nom_version
 import json
 import os
 import re
@@ -180,7 +181,7 @@ class UpdateWindow(QWidget):
         else:
             self.title.setText("NounoursOS est à jour")
             when = time.strftime("%d/%m/%Y à %H:%M", time.localtime(s.checked_at)) if s.checked_at else "jamais"
-            self.subtitle.setText(f"NounoursOS {rel.get('VERSION_ID', '')} « {rel.get('NOUNOURSOS_CODENAME', '')} »"
+            self.subtitle.setText(f"{nom_version(rel.get('VERSION_ID', ''))} « {rel.get('NOUNOURSOS_CODENAME', '')} »"
                                   f" — dernière vérification : {when}")
             self.more.hide()
             self.details.hide()
@@ -368,7 +369,7 @@ class UpdateWindow(QWidget):
                 self.b_reboot.setText("Redémarrer maintenant")
             else:
                 new = self.state.new_release
-                self.title.setText(f"NounoursOS {new} est installé" if new else "Mise à jour terminée")
+                self.title.setText(f"{nom_version(new)} est installé" if new else "Mise à jour terminée")
                 self.state = U.UpdateSet(checked_at=time.time())
                 U.save_state(self.state)
                 if need_reboot:
@@ -466,7 +467,7 @@ class Daemon:
         if last.get("sig") == sig and time.time() - last.get("at", 0) < RENOTIFY_AFTER_H * 3600:
             return
         if s.new_release:
-            title = f"NounoursOS {s.new_release} est disponible"
+            title = f"{nom_version(s.new_release)} est disponible"
             body = "Une nouvelle version de NounoursOS est prête. Cliquez pour en savoir plus."
         else:
             title = "Mise à jour de NounoursOS disponible"

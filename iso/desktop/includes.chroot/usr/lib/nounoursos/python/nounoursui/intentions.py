@@ -280,10 +280,26 @@ def comprendre(phrase, catalogue=None):
     # Session
     if re.search(r"\b(verrouille|verrouiller|bloque l'ecran)\b", n):
         return Reponse("Écran verrouillé.", ["loginctl", "lock-session"])
+    m = re.search(r"\b(?:trouve|cherche|retrouve|ou est|ou sont)\b(?: moi)?(?: le| la| les| l'| mon| ma| mes)? (.+?)"
+                  r"(?: dans (?:mes|les) (?:fichiers|documents|dossiers))$", n) or \
+        re.search(r"\b(?:trouve|retrouve|ou est|ou sont)\b(?: moi)?(?: le| la| les| l'| mon| ma| mes)? (.+)", n)
+    if m and not re.search(r"\b(appli|application|logiciel)\b", n):
+        try:
+            from . import indexfichiers
+            trouves = indexfichiers.chercher(m.group(1), limite=3)
+        except Exception:
+            trouves = []
+        if trouves:
+            noms = ", ".join(f"« {t['nom']} »" for t in trouves)
+            return Reponse(f"J'ai trouvé {noms}. J'ouvre le premier.", ["xdg-open", trouves[0]["chemin"]])
+        return Reponse(f"Je ne trouve rien sur « {m.group(1)} » dans tes fichiers. Si tu viens de l'ajouter, "
+                       "l'index se met à jour toutes les heures (Paramètres › Recherche dans les fichiers).")
+    if re.search(r"\b(recopie|affiche|montre|projette) (l'ecran de )?(mon |l'|un )?(iphone|ipad|mac|ecran du telephone)\b|\bairplay\b", n):
+        return Reponse("J'ouvre la recopie d'écran AirPlay.", ["nounoursos-parametres", "airplay"])
     if re.search(r"\b(nouvelle note|ajoute une note|post-?it|note adhesive)\b", n):
         return Reponse("Une note est posée sur le bureau.", ["nounoursos-note"])
     if re.search(r"\b(copie|copier|lis|lire|recupere) (le )?texte (de l'ecran|d'une image|a l'ecran)|\bocr\b", n):
-        return Reponse("Entourez la zone : son texte sera copié.", ["nounoursos-texte-ecran"])
+        return Reponse("Entoure la zone : son texte sera copié.", ["nounoursos-texte-ecran"])
     if re.search(r"\b(capture d'ecran|screenshot|capture l'ecran)\b", n):
         return Reponse("Capture en cours…", ["spectacle"])
     if re.search(r"\b(mets en veille|veille|suspend)\b", n) and not re.search(r"ecran de veille", n):

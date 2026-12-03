@@ -1,0 +1,9 @@
+[Unit]
+Description=Index du contenu des fichiers (recherche NounoursOS)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-index
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=60%

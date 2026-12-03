@@ -1,0 +1,10 @@
+[Unit]
+Description=Mise à jour de l'index des fichiers toutes les heures
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -21,6 +21,8 @@ case "$EDITION" in
   pos-server) PRETTY="NounoursOS for POS Server" ;;
   *) echo "Usage : sudo $0 [desktop|server|nt|pos|pos-server]" >&2; exit 1 ;;
 esac
+# Nom commercial : le numéro de grande version suit « NounoursOS » (NounoursOS 3, NounoursOS 3 Server…)
+NOM=$(printf '%s' "$PRETTY" | sed "s/^NounoursOS/NounoursOS ${VERSION%%.*}/")
 # L'édition NT est le bureau complet + une couche par-dessus (dossier nt/)
 BASE_EDITION="$EDITION"; [ "$EDITION" = nt ] && BASE_EDITION=desktop
 # POS Server = Server + une couche magasin (dossier pos-server/) ; POS est une base à part (pas de KDE)
@@ -87,9 +89,9 @@ COMMON_OPTS=(
   --binary-images iso-hybrid
   --chroot-squashfs-compression-type xz
   --memtest none
-  --iso-application "$PRETTY"
+  --iso-application "$NOM"
   --iso-publisher   "NounoursCorp - https://nounourscorp.fr"
-  --iso-volume      "NounoursOS ${VERSION}"
+  --iso-volume      "NounoursOS ${VERSION%%.*}"
   --image-name      "NounoursOS-${EDITION}-${VERSION}"
 )
 
@@ -174,7 +176,7 @@ fi
 
 # Menu de démarrage de l'ISO aux couleurs NounoursOS (rendu par live-build)
 mkdir -p config/bootloaders
-sed "s/@VERSION_NOUNOURSOS@/${VERSION} « ${CODENAME} »/" "$ROOT/bootloaders/splash.svg" > config/bootloaders/splash.svg
+sed "s/@VERSION_NOUNOURSOS@/version ${VERSION} « ${CODENAME} »/" "$ROOT/bootloaders/splash.svg" > config/bootloaders/splash.svg
 
 # Version dans l'installateur Calamares
 B=config/includes.chroot/etc/calamares/branding/nounoursos/branding.desc
@@ -183,7 +185,7 @@ B=config/includes.chroot/etc/calamares/branding/nounoursos/branding.desc
 # Fichiers de version générés (une seule source de vérité : VERSION)
 mkdir -p config/includes.chroot/usr/share/nounoursos
 cat > config/includes.chroot/usr/share/nounoursos/os-release <<EOF
-PRETTY_NAME="${PRETTY} ${VERSION} (${CODENAME})"
+PRETTY_NAME="${NOM} (${CODENAME})"
 NAME="NounoursOS"
 VERSION_ID="${VERSION}"
 VERSION="${VERSION} (${CODENAME})"

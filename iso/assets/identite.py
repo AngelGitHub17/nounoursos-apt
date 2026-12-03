@@ -188,11 +188,26 @@ def texte(x, y, txt, taille, couleur="#FFFFFF", poids=600, ancre="middle", famil
             f'font-weight="{poids}" fill="{couleur}" text-anchor="{ancre}" {extra}>{txt}</text>')
 
 
-def marque(x, y, taille, couleur="#FFFFFF", ancre="middle"):
-    """Mot-symbole : « Nounours » + « OS » en miel."""
+def majeure():
+    """Numéro de la grande version (iso/VERSION) : depuis la 3.0, il fait partie du nom (« NounoursOS 3 »)."""
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "..", "VERSION")) as f:
+            for ligne in f:
+                if ligne.startswith("VERSION="):
+                    return ligne.split("=", 1)[1].strip().strip('"').split(".")[0]
+    except OSError:
+        pass
+    return ""
+
+
+def marque(x, y, taille, couleur="#FFFFFF", ancre="middle", numero=True):
+    """Mot-symbole : « Nounours » + « OS » en miel, puis le numéro de version (« NounoursOS 3 »)."""
+    n = majeure() if numero else ""
+    suite = (f'<tspan font-weight="300" fill="{couleur}" dx="{taille * 0.22:.1f}">{n}</tspan>' if n and int(n) >= 3
+             else "")
     return (f'<text x="{x}" y="{y}" font-family="Inter Display, Inter, sans-serif" font-size="{taille}" '
             f'font-weight="700" letter-spacing="{-taille * 0.02:.1f}" fill="{couleur}" text-anchor="{ancre}">'
-            f'Nounours<tspan fill="{MIEL_CLAIR}" font-weight="800">OS</tspan></text>')
+            f'Nounours<tspan fill="{MIEL_CLAIR}" font-weight="800">OS</tspan>{suite}</text>')
 
 
 def generer():
