@@ -1,6 +1,7 @@
 // Centre de contrôle NounoursOS : contenu du panneau (autonome, testable sans Plasma).
 import QtQuick
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import QtQuick.Controls as QQC2
 
 Item {
@@ -35,8 +36,9 @@ Item {
             Rectangle {
                 Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
                 color: t.actif ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(cc.texte.r, cc.texte.g, cc.texte.b, 0.10)
-                Text { anchors.centerIn: parent; text: t.glyphe; font.pixelSize: 17
-                       color: t.actif ? "white" : cc.texte }
+                Kirigami.Icon { anchors.centerIn: parent; width: 18; height: 18
+                                source: "file:///usr/share/nounoursos/symboles/" + t.glyphe + ".svg"
+                                isMask: true; color: t.actif ? "white" : cc.texte }
             }
             ColumnLayout {
                 spacing: 0
@@ -58,7 +60,8 @@ Item {
         property int valeur: 0
         signal change(int v)
         spacing: 10
-        Text { text: g.glyphe; font.pixelSize: 16; color: cc.texte; Layout.preferredWidth: 22 }
+        Kirigami.Icon { source: "file:///usr/share/nounoursos/symboles/" + g.glyphe + ".svg"; isMask: true
+                        color: cc.texte; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
         ColumnLayout {
             spacing: 0
             Layout.fillWidth: true
@@ -86,27 +89,27 @@ Item {
             columnSpacing: 8; rowSpacing: 8
             Layout.fillWidth: true
             Tuile {
-                titre: "Wi-Fi"; glyphe: "📶"
+                titre: "Wi-Fi"; glyphe: "wifi"
                 disponible: cc.etat.wifi !== null && cc.etat.wifi !== undefined
                 actif: !!cc.etat.wifi
                 sousTitre: cc.etat.wifi ? (cc.etat.ssid || "Non connecté") : "Désactivé"
                 onBascule: cc.commande("wifi " + (actif ? "off" : "on"))
             }
             Tuile {
-                titre: "Bluetooth"; glyphe: "ᛒ"
+                titre: "Bluetooth"; glyphe: "bluetooth"
                 disponible: cc.etat.bluetooth !== null && cc.etat.bluetooth !== undefined
                 actif: !!cc.etat.bluetooth
                 sousTitre: actif ? "Activé" : "Désactivé"
                 onBascule: cc.commande("bluetooth " + (actif ? "off" : "on"))
             }
             Tuile {
-                titre: "Ne pas déranger"; glyphe: "🌙"
+                titre: "Ne pas déranger"; glyphe: "lune"
                 actif: !!cc.etat.ndp
                 sousTitre: cc.etat.mode ? "Via le mode" : (actif ? "Notifications coupées" : "")
                 onBascule: cc.commande("ndp " + (cc.etat.ndp_seul ? "off" : "on"))
             }
             Tuile {
-                titre: "Mode sombre"; glyphe: "◐"
+                titre: "Mode sombre"; glyphe: "apparence"
                 actif: !!cc.etat.sombre
                 sousTitre: actif ? "Activé" : "Désactivé"
                 onBascule: cc.commande("sombre " + (actif ? "off" : "on"))
@@ -138,7 +141,7 @@ Item {
                             color: actif ? cc.accent : Qt.rgba(cc.texte.r, cc.texte.g, cc.texte.b, 0.08)
                             Text {
                                 anchors.centerIn: parent
-                                text: modelData[2] + " " + modelData[1]
+                                text: modelData[1]
                                 font.pixelSize: 12; font.weight: actif ? Font.DemiBold : Font.Normal
                                 color: actif ? "white" : cc.texte
                             }
@@ -165,14 +168,14 @@ Item {
                 Glissiere {
                     Layout.fillWidth: true
                     visible: cc.etat.volume !== null && cc.etat.volume !== undefined
-                    glyphe: cc.etat.muet ? "🔇" : "🔊"; titre: "Son"
+                    glyphe: cc.etat.muet ? "son-muet" : "son"; titre: "Son"
                     valeur: cc.etat.volume || 0
                     onChange: (v) => cc.commande("volume " + v)
                 }
                 Glissiere {
                     Layout.fillWidth: true
                     visible: cc.etat.luminosite !== null && cc.etat.luminosite !== undefined
-                    glyphe: "☀"; titre: "Luminosité"
+                    glyphe: "soleil"; titre: "Luminosité"
                     valeur: cc.etat.luminosite || 0
                     onChange: (v) => cc.commande("luminosite " + v)
                 }
@@ -183,11 +186,11 @@ Item {
             spacing: 8
             Layout.fillWidth: true
             Tuile {
-                titre: "Capture"; glyphe: "⌗"; Layout.preferredHeight: 46
+                titre: "Capture"; glyphe: "capture"; Layout.preferredHeight: 46
                 onBascule: cc.commande("capture")
             }
             Tuile {
-                titre: "Paramètres"; glyphe: "⚙"; Layout.preferredHeight: 46
+                titre: "Paramètres"; glyphe: "engrenage"; Layout.preferredHeight: 46
                 onBascule: cc.commande("parametres")
             }
         }

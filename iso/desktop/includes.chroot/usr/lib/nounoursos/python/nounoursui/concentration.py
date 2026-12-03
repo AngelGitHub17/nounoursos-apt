@@ -18,11 +18,11 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("
 FICHIER = os.path.join(CONFIG_DIR, "concentration.json")
 
 MODES_DEFAUT = {
-    "travail": {"nom": "Travail", "icone": "💼", "ne_pas_deranger": True, "fond": "", "applis": [],
+    "travail": {"nom": "Travail", "icone": "travail", "ne_pas_deranger": True, "fond": "", "applis": [],
                 "horaire": {"actif": False, "debut": "09:00", "fin": "17:00", "jours": [1, 2, 3, 4, 5]}},
-    "jeu": {"nom": "Jeu", "icone": "🎮", "ne_pas_deranger": True, "fond": "", "applis": [],
+    "jeu": {"nom": "Jeu", "icone": "jeu", "ne_pas_deranger": True, "fond": "", "applis": [],
             "horaire": {"actif": False, "debut": "20:00", "fin": "23:00", "jours": [1, 2, 3, 4, 5, 6, 7]}},
-    "stream": {"nom": "Stream", "icone": "🔴", "ne_pas_deranger": True, "fond": "", "applis": [],
+    "stream": {"nom": "Stream", "icone": "direct", "ne_pas_deranger": True, "fond": "", "applis": [],
                "horaire": {"actif": False, "debut": "18:30", "fin": "20:00", "jours": [1, 2, 3, 4]}},
 }
 

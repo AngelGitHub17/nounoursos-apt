@@ -181,6 +181,19 @@ class SidebarDelegate(QStyledItemDelegate):
 ICONES = DATA + "/icones"
 
 
+def marque_etat(etat):
+    """Petite icône d'état (True = bon, False = à vérifier, None = absent), sans emoji."""
+    noms = {True: ("emblem-ok-symbolic", "dialog-ok"), False: ("dialog-warning-symbolic", "dialog-warning"),
+            None: ("list-remove-symbolic", "list-remove")}[etat]
+    ic = next((QIcon.fromTheme(n) for n in noms if QIcon.hasThemeIcon(n)), QIcon())
+    m = QLabel()
+    if not ic.isNull():
+        m.setPixmap(ic.pixmap(20, 20))
+    else:
+        m.setText({True: "OK", False: "À vérifier", None: "—"}[etat])
+    return m
+
+
 def nounours_icon(key, size):
     """Icône NounoursOS dessinée pour Paramètres (usr/share/nounoursos/icones)."""
     path = os.path.join(ICONES, key + ".svg")
@@ -626,7 +639,7 @@ class Settings(QMainWindow):
             nets.add(SettingRow("Aucun réseau détecté", "Le Wi-Fi est peut-être désactivé.", None))
         for ssid, signal, secure in found[:8]:
             bars = "▂▄▆█"[: max(1, min(4, int(signal) // 25 + 1))]
-            r = SettingRow(ssid, ("🔒 Sécurisé · " if secure else "Ouvert · ") + f"signal {signal} %",
+            r = SettingRow(ssid, ("Sécurisé · " if secure else "Ouvert · ") + f"signal {signal} %",
                            label(bars, "sub"), chevron=True)
             r.clicked.connect(lambda: self.open_inline("kcm_networkmanagement", "Réseau", "preferences-system-network"))
             nets.add(r)
@@ -1100,7 +1113,7 @@ class Settings(QMainWindow):
                                    "vous faites. Aussi dans le Centre de contrôle, en haut à droite.")
         d = C.lire()
         for cle, m in d["modes"].items():
-            pg.body.addWidget(label(f"{m.get('icone', '')}  {m['nom'].upper()}", "section"))
+            pg.body.addWidget(label(m['nom'].upper(), "section"))
             card = Card()
             actif = Toggle(d["actif"] == cle)
             actif.toggled.connect(lambda on, k=cle: (C.activer(k if on else None), self.open_page("concentration")))
@@ -1181,7 +1194,7 @@ class Settings(QMainWindow):
             v.addWidget(label(f"@{user.get('username', '')}" + (" · administrateur" if user.get("admin") else ""),
                               "sub"))
             if user.get("coins") is not None:
-                v.addWidget(label(f"🪙 {user['coins']} pièces", "sub"))
+                v.addWidget(label(f"{user['coins']} pièces", "sub"))
             h.addLayout(v, 1)
             card.add(box)
             pg.body.addWidget(card)
@@ -1362,9 +1375,7 @@ class Settings(QMainWindow):
             verifs.append(("Synchronisation NT (ntsync)", True, "Proton l'utilise : jeux Windows plus fluides"))
         card = Card()
         for titre, ok, detail in verifs:
-            m = label("✅" if ok else "⚠️")
-            m.setStyleSheet("font-size: 13pt;")
-            card.add(SettingRow(titre, detail, m))
+            card.add(SettingRow(titre, detail, marque_etat(bool(ok))))
         pg.body.addWidget(card)
         manque = [t for t, ok, _ in verifs if not ok]
         row = QHBoxLayout()
@@ -1957,7 +1968,7 @@ class Settings(QMainWindow):
     def _nettoyer(self, cle, bouton):
         home = os.path.expanduser("~")
         if DEMO:
-            bouton.setText("Fait ✓")
+            bouton.setText("Fait")
             bouton.setEnabled(False)
             return
         if cle == "corbeille":
@@ -1983,9 +1994,9 @@ class Settings(QMainWindow):
                 self.net_msg.setText("Nettoyage annulé.")
                 return
             for c in ("apt", "journal"):
-                self.net_lignes[c].setText("Fait ✓")
+                self.net_lignes[c].setText("Fait")
                 self.net_lignes[c].setEnabled(False)
-        bouton.setText("Fait ✓")
+        bouton.setText("Fait")
         bouton.setEnabled(False)
 
     # Migration depuis Windows --------------------------------------------------------------
@@ -3127,7 +3138,7 @@ class Settings(QMainWindow):
                                                             412 * 2 ** 30, 1000 * 2 ** 30)]
         for nom, chemin, libre, total in disques:
             actuel = os.path.realpath(chemin) == os.path.realpath(dest) if dest else False
-            choisir = label("✓ Utilisé", "sub") if actuel else button("Utiliser", None, None)
+            choisir = label("Utilisé", "sub") if actuel else button("Utiliser", None, None)
             if not actuel:
                 choisir.clicked.connect(lambda _=False, c=chemin: self._capsule_destination(c))
             dcard.add(SettingRow(nom, f"{libre / 2 ** 30:.0f} Go libres sur {total / 2 ** 30:.0f} Go",
@@ -3146,12 +3157,12 @@ class Settings(QMainWindow):
         if dest and not DEMO and os.path.isdir(dest):
             home_dev = os.stat(os.path.expanduser("~")).st_dev
             if os.stat(dest).st_dev == home_dev:
-                pg.body.addWidget(label("⚠️ Ce dossier est sur le même disque que vos fichiers : il protège des "
+                pg.body.addWidget(label("Attention : ce dossier est sur le même disque que vos fichiers : il protège des "
                                         "erreurs, mais pas d'une panne du disque. Un disque externe est conseillé.",
                                         "sub", wrap=True))
             elif not C.liens_durs_possibles(C.dossier_capsule(dest)) if os.path.isdir(C.dossier_capsule(dest)) \
                     else False:
-                pg.body.addWidget(label("⚠️ Ce disque est formaté en FAT/exFAT : chaque sauvegarde sera "
+                pg.body.addWidget(label("Attention : ce disque est formaté en FAT/exFAT : chaque sauvegarde sera "
                                         "complète et prendra beaucoup de place. Le format ext4 est conseillé.",
                                         "sub", wrap=True))
 
@@ -3644,7 +3655,7 @@ class Settings(QMainWindow):
             "enroll-finger-not-centered": "Centrez le doigt sur le lecteur.",
             "enroll-remove-and-retry": "Levez le doigt et réessayez.",
             "enroll-duplicate": "Cette empreinte est déjà enregistrée.",
-            "enroll-completed": "Empreinte enregistrée ✓",
+            "enroll-completed": "Empreinte enregistrée.",
             "enroll-failed": "L'enregistrement a échoué. Réessayez.",
         }
 
@@ -3724,9 +3735,7 @@ class Settings(QMainWindow):
         checks = self._winboat_checks()
         card = Card()
         for title, ok, detail in checks:
-            mark = label("✅" if ok else "⚠️")
-            mark.setStyleSheet("font-size: 13pt;")
-            card.add(SettingRow(title, detail, mark))
+            card.add(SettingRow(title, detail, marque_etat(bool(ok))))
         pg.body.addWidget(card)
 
         row = QHBoxLayout()
@@ -3768,18 +3777,14 @@ class Settings(QMainWindow):
         pg.body.addWidget(label("COUCHE NT (WINE)", "section"))
         card = Card()
 
-        def marque(t):
-            m = label(t)
-            m.setStyleSheet("font-size: 13pt;")
-            return m
         card.add(SettingRow("Programmes Windows",
                             ("Les .exe et .msi s'ouvrent d'un double-clic (" + version + ")") if wine else
                             "Non installé : inclus dans l'édition NounoursOS NT.",
-                            marque("✅" if wine else "⚠️"), real_icon("", 30, key="windows")))
+                            marque_etat(bool(wine)), real_icon("", 30, key="windows")))
         card.add(SettingRow("Synchronisation NT (ntsync)",
                             ("Active : les jeux et logiciels Windows tournent plus vite (noyau %s)" % noyau)
                             if ntsync else "Indisponible avec le noyau %s (6.14 ou plus récent requis)" % noyau,
-                            marque("✅" if ntsync else "➖")))
+                            marque_etat(True if ntsync else None)))
         pg.body.addWidget(card)
         if not wine:
             return

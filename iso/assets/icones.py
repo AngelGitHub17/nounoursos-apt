@@ -92,6 +92,26 @@ APPS = {
 }
 
 
+# Symboles monochromes (Centre de contrôle…) : mêmes dessins, en noir, recolorés par Plasma (isMask)
+SYMBOLES_OUT = os.path.join(os.path.dirname(__file__), "..", "desktop", "includes.chroot", "usr", "share", "nounoursos",
+                            "symboles")
+SYMBOLES_EN_PLUS = {
+    "lune": f'<path {F} d="M15.5 3.6a8.6 8.6 0 1 0 4.9 13.6 7 7 0 0 1-4.9-13.6z"/>',
+    "soleil": f'<circle {F} cx="12" cy="12" r="4.2"/><path {S} d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/>',
+    "son-muet": f'<path {F} d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path {S} d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
+    "capture": f'<path {S} d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle {S} cx="12" cy="12" r="3"/>',
+    "engrenage": f'<circle {S} cx="12" cy="12" r="3.2"/><path {S} d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle {S} cx="12" cy="12" r="6.6"/>',
+    "travail": f'<rect {S} x="3.5" y="7.5" width="17" height="11.5" rx="2"/><path {S} d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
+    "direct": f'<circle {F} cx="12" cy="12" r="3.4"/><path {S} d="M7.2 7.2a6.8 6.8 0 0 0 0 9.6M16.8 7.2a6.8 6.8 0 0 1 0 9.6M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2"/>',
+}
+SYMBOLES = ["wifi", "bluetooth", "apparence", "son", "jeu", "notifications"]
+
+
+def svg_symbole(glyph):
+    g = glyph.replace('stroke="#fff"', 'stroke="#000"').replace('fill="#fff"', 'fill="#000"')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">{g}</svg>\n')
+
+
 def svg(color, glyph):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
@@ -116,3 +136,10 @@ if __name__ == "__main__":
         with open(os.path.join(APPS_OUT, name + ".svg"), "w") as f:
             f.write(svg(color, glyph))
     print(len(APPS), "icônes d'applications dans", os.path.normpath(APPS_OUT))
+    os.makedirs(SYMBOLES_OUT, exist_ok=True)
+    dessins = {k: GLYPHS[k][1] for k in SYMBOLES}
+    dessins.update(SYMBOLES_EN_PLUS)
+    for name, glyph in dessins.items():
+        with open(os.path.join(SYMBOLES_OUT, name + ".svg"), "w") as f:
+            f.write(svg_symbole(glyph))
+    print(len(dessins), "symboles dans", os.path.normpath(SYMBOLES_OUT))

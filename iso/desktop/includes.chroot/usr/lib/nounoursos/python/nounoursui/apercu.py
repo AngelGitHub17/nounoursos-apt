@@ -223,7 +223,7 @@ class Apercu(QWidget):
         self.media.setSource(QUrl.fromLocalFile(self.chemin))
         self.media.play()
         audio = MIMES.mimeTypeForFile(self.chemin).name().startswith("audio/")
-        self.media_info.setText("♪ Lecture…  (Espace pour fermer)" if audio else "")
+        self.media_info.setText("Lecture…  (Espace pour fermer)" if audio else "")
         self.pile.setCurrentWidget(self.vue_media)
 
     def montrer_autre(self):

@@ -192,7 +192,7 @@ def comprendre(phrase, catalogue=None):
     if re.fullmatch(r"(salut|bonjour|bonsoir|coucou|hello|hey)( nounours)?", n):
         return Reponse("Bonjour ! Que puis-je faire pour toi ?")
     if re.fullmatch(r"(merci|merci beaucoup|super|genial|top)( nounours)?", n):
-        return Reponse("Avec plaisir 🧸")
+        return Reponse("Avec plaisir.")
     if re.search(r"\b(que sais-tu faire|tu sais faire quoi|aide|aide-moi|help)\b", n):
         return Reponse("Je peux régler le son, la luminosité, le Wi-Fi, le Bluetooth et le thème, ouvrir ou "
                        "installer des applis, lancer un minuteur, faire des calculs, dire l'heure, l'état de la "

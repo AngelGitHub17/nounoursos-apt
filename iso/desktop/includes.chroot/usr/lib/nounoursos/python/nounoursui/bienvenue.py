@@ -426,7 +426,7 @@ class Assistant(Shell):
             self._na_t.stop()
             self.na_code.hide()
             self.na_go.hide()
-            self.na_info.setText(f"Connecté en tant que {user.get('name') or user.get('username')} ✓")
+            self.na_info.setText(f"Connecté en tant que {user.get('name') or user.get('username')}.")
         elif self._na_n <= 0:
             self._na_t.stop()
             self.na_go.setEnabled(True)

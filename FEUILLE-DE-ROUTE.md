@@ -57,7 +57,12 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Préférences synchronisées avec NounoursAccount
 - Éditions NounoursOS for POS et NounoursOS for POS Server
 
-## 2.1 🔜
+## 2.1 ✅
+
+- Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
+- Thème Verre façon Liquid Glass, interface sans emoji
+
+## 2.2 🔜
 
 | Fonction | Détail |
 |---|---|

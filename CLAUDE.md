@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.0 « Tanière »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.1 « Tanière »).
 
 Tout est en **français** : interface, commentaires, messages de commit, notes de version.
 
@@ -145,6 +145,14 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       (overlay), `instantane-garder` dans le helper root, menu visible après une mise à jour
 - [x] Préférences synchronisées (`synchro.py`, API `launcher/api.php?r=prefs/get|put`, PR dkparkofwebOVH n° 2)
 - [x] Éditions `pos` (cage + Chromium/NounoursPOS, `nounours_caisse.py` : pont ESC/POS 127.0.0.1:8765) et `pos-server`
+
+### Fait (2.1)
+- [x] Décoration : zone de barre de titre alignée (déplacer ≠ redimensionner), vérifié sous kwin_x11 avec xdotool
+- [x] Barre recréée dans l'ordre (`barre.py`, migration « 2.1-barre »), menu Démarrer Windows 7 (`org.nounoursos.menu7`)
+      au choix, emplacement gauche/centre/droite
+- [x] Thème Plasma `nounoursos-verre` (Liquid Glass) pour le thème Verre
+- [x] Plus d'emoji dans l'interface : symboles `usr/share/nounoursos/symboles` (générés par `icones.py`),
+      icônes météo du thème, `marque_etat()` dans Paramètres
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
