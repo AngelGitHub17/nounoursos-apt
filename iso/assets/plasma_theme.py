@@ -54,7 +54,7 @@ def reflets(r, L, place, T):
     return e, ext
 
 
-def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, haut_ombre=None, verre=False):
+def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.22, haut_ombre=None, verre=False):
     """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r. verre=True : reflets façon Liquid Glass."""
     e = []
     T = 64          # espacement entre les morceaux dans le document
@@ -109,66 +109,66 @@ def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.32, ha
                       "right": (marges[1], L)}.items():
         e.append(f'<rect id="hint-{k}-margin" x="{x0 + 7 * T}" y="{y0 + list("tblr").index(k[0]) * T}" '
                  f'width="{w}" height="{h}" fill="none"/>')
-    # ombre douce (dégradés), décalée vers le bas
+    # Ombre douce, comme le style Breeze : les morceaux d'ombre chevauchent le cadre de « r » pixels
+    # (shadow-hint-*-inset) et le dégradé démarre pile sur le bord arrondi. Sous le cadre, l'ombre est
+    # transparente (sinon elle se verrait à travers le verre) ; hors du cadre elle s'efface sur « ombre » pixels.
+    # Avant la 2.2, des morceaux carrés collés à un coin arrondi laissaient une encoche claire et des
+    # rectangles gris autour des bulles.
     if ombre:
-        s = ombre
-        ht = haut_ombre if haut_ombre is not None else max(4, s - decal)
-        bas = s + decal
-        d = [f'<radialGradient id="oc" cx="1" cy="1" r="1"><stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
-             f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
-             '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>']
-        for nom, (vx, vy) in {"t": (0, 1), "b": (0, 0), "l": (1, 0), "r": (0, 0)}.items():
-            pass
-        d.append(f'<linearGradient id="ov" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
-                 f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
-                 '<stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>')
-        e.insert(0, "<defs>" + "".join(d) + "</defs>")
+        ext, ins = ombre, r
+        C = ext + ins
+        f = ombre_force
+        debut = ins / C
+
+        def arrets():
+            return (f'<stop offset="0" stop-color="#000" stop-opacity="0"/>'
+                    f'<stop offset="{debut:.4f}" stop-color="#000" stop-opacity="0"/>'
+                    f'<stop offset="{debut:.4f}" stop-color="#000" stop-opacity="{f:.3f}"/>'
+                    f'<stop offset="{debut + (1 - debut) * 0.3:.4f}" stop-color="#000" stop-opacity="{f * 0.45:.3f}"/>'
+                    f'<stop offset="{debut + (1 - debut) * 0.65:.4f}" stop-color="#000" stop-opacity="{f * 0.12:.3f}"/>'
+                    '<stop offset="1" stop-color="#000" stop-opacity="0"/>')
         sx0, sy0 = x0 + 9 * T, y0
-        tailles = {"topleft": (s, ht), "topright": (s, ht), "bottomleft": (s, bas), "bottomright": (s, bas)}
-        rot = {"topleft": 0, "topright": 90, "bottomright": 180, "bottomleft": 270}
-        for n, (w, h) in tailles.items():
-            i = list(tailles).index(n)
-            cx, cy = sx0 + (i % 2) * 2 * T, sy0 + (i // 2) * 2 * T
-            # coin : quart de dégradé radial orienté vers l'extérieur
-            fx = {"topleft": (1, 1), "topright": (0, 1), "bottomleft": (1, 0), "bottomright": (0, 0)}[n]
-            e.append(f'<radialGradient id="g{n}" cx="{fx[0]}" cy="{fx[1]}" r="1">'
-                     f'<stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
-                     f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
-                     '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>')
-            e.append(f'<rect id="shadow-{n}" x="{cx}" y="{cy}" width="{w}" height="{h}" fill="url(#g{n})"/>')
-        for n, (w, h, x1, y1, x2, y2) in {"top": (L, ht, 0, 1, 0, 0), "bottom": (L, bas, 0, 0, 0, 1),
-                                          "left": (s, L, 1, 0, 0, 0), "right": (s, L, 0, 0, 1, 0)}.items():
-            i = list(("top", "bottom", "left", "right")).index(n)
-            e.append(f'<linearGradient id="l{n}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">'
-                     f'<stop offset="0" stop-color="#000" stop-opacity="{ombre_force}"/>'
-                     f'<stop offset="0.45" stop-color="#000" stop-opacity="{ombre_force * 0.35:.3f}"/>'
-                     '<stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>')
-            e.append(f'<rect id="shadow-{n}" x="{sx0 + i * T}" y="{sy0 + 5 * T}" width="{w}" height="{h}" fill="url(#l{n})"/>')
-        e.append(f'<rect id="shadow-center" x="{sx0}" y="{sy0 + 7 * T}" width="{L}" height="{L}" fill="none"/>')
-        for k, v in {"top": ht, "bottom": bas, "left": s, "right": s}.items():
-            w, h = (L, v) if k in ("top", "bottom") else (v, L)
-            e.append(f'<rect id="shadow-hint-{k}-margin" x="{sx0 + 5 * T}" y="{sy0 + list(("top", "bottom", "left", "right")).index(k) * T}" '
-                     f'width="{w}" height="{h}" fill="none"/>')
+        # coins : le centre du dégradé est le centre de l'arrondi, c'est-à-dire le coin intérieur du morceau
+        interieur = {"topleft": (1, 1), "topright": (0, 1), "bottomleft": (1, 0), "bottomright": (0, 0)}
+        for k, (n, (ix, iy)) in enumerate(interieur.items()):
+            px, py = sx0 + (k % 2) * T, sy0 + (k // 2) * T
+            cx, cy = px + ix * C, py + iy * C
+            e.append(f'<radialGradient id="g{n}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" r="{C}">'
+                     f'{arrets()}</radialGradient>')
+            e.append(f'<rect id="shadow-{n}" x="{px}" y="{py}" width="{C}" height="{C}" fill="url(#g{n})"/>')
+        # bords : dégradé de l'intérieur (côté cadre) vers l'extérieur
+        cotes = {"top": (L, C, 0, 1, 0, 0), "bottom": (L, C, 0, 0, 0, 1),
+                 "left": (C, L, 1, 0, 0, 0), "right": (C, L, 0, 0, 1, 0)}
+        for k, (n, (w, h, x1, y1, x2, y2)) in enumerate(cotes.items()):
+            px, py = sx0 + k * T, sy0 + 2 * T
+            e.append(f'<linearGradient id="l{n}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{arrets()}</linearGradient>')
+            e.append(f'<rect id="shadow-{n}" x="{px}" y="{py}" width="{w}" height="{h}" fill="url(#l{n})"/>')
+        e.append(f'<rect id="shadow-center" x="{sx0}" y="{sy0 + 3 * T}" width="{L}" height="{L}" fill="none"/>')
+        for k, n in enumerate(("top", "bottom", "left", "right")):
+            for j, (quoi, v) in enumerate((("margin", ext), ("inset", ins))):
+                w, h = (2, v) if n in ("top", "bottom") else (v, 2)
+                e.append(f'<rect id="shadow-hint-{n}-{quoi}" x="{sx0 + 4 * T + j * 20 + k * 4}" '
+                         f'y="{sy0 + 3 * T}" width="{w}" height="{h}" fill="none"/>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{x0 + 16 * T}" height="{y0 + 9 * T}">'
             f'{STYLE}{"".join(e)}</svg>\n')
 
 
 ELEMENTS = {
     # chemin : (rayon, marges haut/droite/bas/gauche, opacité translucide, ombre)
-    "dialogs/background.svg": (14, (10, 10, 10, 10), 0.86, 22),
-    "widgets/panel-background.svg": (16, (5, 8, 5, 8), 0.78, 16),
-    "widgets/tooltip.svg": (10, (8, 10, 8, 10), 0.90, 14),
-    "widgets/background.svg": (18, (14, 14, 14, 14), 0.80, 18),
+    "dialogs/background.svg": (14, (10, 10, 10, 10), 0.86, 18),
+    "widgets/panel-background.svg": (16, (5, 8, 5, 8), 0.78, 10),
+    "widgets/tooltip.svg": (10, (8, 10, 8, 10), 0.90, 10),
+    "widgets/background.svg": (18, (14, 14, 14, 14), 0.80, 14),
 }
 
 
 # Verre façon Liquid Glass : bien plus clair (le flou et la saturation de KWin font le reste),
 # coins plus ronds, reflets ; utilisé par le thème « Verre »
 ELEMENTS_VERRE = {
-    "dialogs/background.svg": (20, (12, 12, 12, 12), 0.42, 26),
-    "widgets/panel-background.svg": (22, (6, 10, 6, 10), 0.30, 18),
-    "widgets/tooltip.svg": (14, (8, 12, 8, 12), 0.55, 14),
-    "widgets/background.svg": (24, (16, 16, 16, 16), 0.36, 20),
+    "dialogs/background.svg": (20, (12, 12, 12, 12), 0.42, 20),
+    "widgets/panel-background.svg": (22, (6, 10, 6, 10), 0.30, 12),
+    "widgets/tooltip.svg": (14, (8, 12, 8, 12), 0.55, 10),
+    "widgets/background.svg": (24, (16, 16, 16, 16), 0.36, 16),
 }
 
 
@@ -181,7 +181,7 @@ def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc):
                 f.write(cadre(r, marges, op, ombre=0 if sous == "opaque/" else ombre,
                               verre=verre and sous != "opaque/"))
     meta = {"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": ident, "Name": nom, "Description": desc,
-                        "License": "CC-BY-SA-4.0", "Version": "2.1", "Website": "https://nounourscorp.fr/"},
+                        "License": "CC-BY-SA-4.0", "Version": "2.2", "Website": "https://nounourscorp.fr/"},
             "X-Plasma-API-Minimum-Version": "6.0"}
     with open(os.path.join(sortie, "metadata.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=4, ensure_ascii=False)

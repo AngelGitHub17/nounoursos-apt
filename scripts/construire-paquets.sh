@@ -248,7 +248,7 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg
+ ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,
@@ -268,6 +268,8 @@ if [ "$1" = "configure" ]; then
   if [ -d /run/systemd/system ]; then systemctl start --no-block nounoursos-instantanes.service >/dev/null 2>&1 || true; fi
   # 2.0 : démarrer sur un état précédent (initramfs avec overlay, entrées du menu de démarrage)
   systemctl enable nounoursos-demarrage-reussi.service >/dev/null 2>&1 || true
+  # 2.2 : limite de charge de la batterie (ne fait rien tant qu'elle n'est pas réglée)
+  systemctl enable nounoursos-batterie.service >/dev/null 2>&1 || true
   S=$(cat /usr/share/initramfs-tools/hooks/nounoursos-instantane \
           /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane 2>/dev/null | md5sum | cut -c1-32)
   if [ "$S" != "$(cat /var/lib/nounoursos/initramfs-instantane 2>/dev/null)" ] && command -v update-initramfs >/dev/null \

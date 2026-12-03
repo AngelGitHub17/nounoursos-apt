@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Texte de l'écran
+GenericName=Reconnaissance de texte
+Comment=Entourer une zone de l'écran pour copier son texte (hors ligne)
+Exec=nounoursos-texte-ecran
+Icon=edit-copy
+Categories=Utility;
+Keywords=ocr;texte;copier;capture;image;reconnaissance;scanner;
+X-KDE-Shortcuts=Meta+Shift+T
+StartupNotify=false

@@ -1,0 +1,40 @@
+#!/bin/sh
+# NounoursOS — « Texte de l'écran » (Meta+Maj+T) : on entoure une zone, son texte part dans le
+# presse-papiers. Reconnaissance hors ligne (Tesseract, français + anglais), rien n'est envoyé.
+#   nounoursos-texte-ecran [image]   sans image : capture d'une zone avec Spectacle
+set -u
+LANGUES=fra+eng
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+notifier() { notify-send -a "Texte de l'écran" -i edit-copy "$@" 2>/dev/null || true; }
+
+if ! command -v tesseract >/dev/null; then
+  notifier "Reconnaissance de texte absente" "Installez-la : sudo apt install tesseract-ocr tesseract-ocr-fra"
+  exit 1
+fi
+if [ $# -ge 1 ]; then
+  image=$1
+else
+  image="$tmp/zone.png"
+  spectacle --background --region --nonotify --output "$image" >/dev/null 2>&1 || true
+  [ -s "$image" ] || exit 0          # capture annulée
+fi
+# Les captures d'écran sont souvent petites : on agrandit pour mieux reconnaître
+if command -v ffmpeg >/dev/null; then
+  ffmpeg -v error -y -i "$image" -vf "scale=iw*2:ih*2:flags=lanczos,format=gray" "$tmp/net.png" && image="$tmp/net.png"
+fi
+texte=$(tesseract "$image" - -l "$LANGUES" --psm 6 2>/dev/null | sed -e 's/[[:space:]]*$//' | sed -e '/./,$!d' | tr -d '\f')
+if [ -z "$(printf '%s' "$texte" | tr -d '[:space:]')" ]; then
+  notifier "Aucun texte trouvé" "Essayez une zone plus grande ou plus nette."
+  exit 0
+fi
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null; then
+  printf '%s' "$texte" | wl-copy
+elif command -v xclip >/dev/null; then
+  printf '%s' "$texte" | xclip -selection clipboard
+else
+  qdbus6 org.kde.klipper /klipper setClipboardContents "$texte" >/dev/null 2>&1 || true
+fi
+apercu=$(printf '%s' "$texte" | head -c 160 | tr '\n' ' ')
+notifier "Texte copié" "$apercu"
+[ "${NOUNOURSOS_TEXTE_SORTIE:-}" = 1 ] && printf '%s\n' "$texte"
+exit 0

@@ -68,27 +68,20 @@ PlasmoidItem {
         Layout.preferredWidth: Layout.minimumWidth
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
+        // Bouton rond, sobre : couleur d'accent unie, léger dégradé, liseré clair (pas d'ombre ni de reflet)
         Rectangle {
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height) * 0.92; height: width; radius: width / 2
+            width: Math.round(Math.min(parent.width, parent.height) * 0.78); height: width; radius: width / 2
+            color: Kirigami.Theme.highlightColor
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.lighter(Kirigami.Theme.highlightColor, orbe.containsMouse || root.expanded ? 1.55 : 1.35) }
-                GradientStop { position: 0.55; color: Kirigami.Theme.highlightColor }
-                GradientStop { position: 1.0; color: Qt.darker(Kirigami.Theme.highlightColor, 1.45) }
+                GradientStop { position: 0.0; color: Qt.lighter(Kirigami.Theme.highlightColor, orbe.containsMouse || root.expanded ? 1.22 : 1.1) }
+                GradientStop { position: 1.0; color: Kirigami.Theme.highlightColor }
             }
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.35)
-            Rectangle {   // reflet
-                x: parent.width * 0.16; y: parent.height * 0.06
-                width: parent.width * 0.68; height: parent.height * 0.42; radius: height / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.05) }
-                }
-            }
+            border.color: Qt.rgba(1, 1, 1, 0.28)
             Kirigami.Icon {
                 anchors.centerIn: parent
-                width: parent.width * 0.62; height: width
+                width: Math.round(parent.width * 0.66); height: width
                 source: "nounoursos"
             }
         }

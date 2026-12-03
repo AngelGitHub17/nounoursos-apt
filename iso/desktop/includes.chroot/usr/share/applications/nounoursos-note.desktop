@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Note adhésive
+GenericName=Post-it
+Comment=Poser une note sur le bureau
+Exec=nounoursos-note
+Icon=knotes
+Categories=Utility;
+Keywords=note;post-it;postit;mémo;rappel;liste;
+StartupNotify=false

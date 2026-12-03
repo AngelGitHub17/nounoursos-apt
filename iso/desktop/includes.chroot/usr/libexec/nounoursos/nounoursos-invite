@@ -1,0 +1,74 @@
+#!/bin/sh
+# NounoursOS — session invité : un compte « Invité » sans mot de passe, sans droits d'administration,
+# dont le dossier est en mémoire et remis à neuf à chaque déconnexion.
+#   nounoursos-invite activer | desactiver | etat
+#   nounoursos-invite nettoyer <uid>   (appelé par user@.service à la fin de la dernière session)
+set -e
+NOM=invite
+MAISON=/home/invite
+UNITE=home-invite.mount
+DROPIN=/etc/systemd/system/user@.service.d/nounoursos-invite.conf
+
+existe() { id "$NOM" >/dev/null 2>&1; }
+
+reinitialiser() {
+  # Dossier vide en mémoire, puis le contenu de /etc/skel (réglages NounoursOS par défaut)
+  find "$MAISON" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+  cp -a /etc/skel/. "$MAISON"/ 2>/dev/null || true
+  chown -R "$NOM:$NOM" "$MAISON"; chmod 700 "$MAISON"
+}
+
+case "${1:-etat}" in
+  activer)
+    if ! existe; then
+      useradd -m -d "$MAISON" -s /bin/bash -c "Invité" -U "$NOM"
+    fi
+    usermod -c "Invité" -s /bin/bash "$NOM" >/dev/null 2>&1 || true
+    # Sans mot de passe (accepté en local grâce à « nullok » ; SSH refuse les mots de passe vides)
+    passwd -d "$NOM" >/dev/null
+    # Jamais administrateur
+    for g in sudo adm lpadmin; do gpasswd -d "$NOM" "$g" >/dev/null 2>&1 || true; done
+    uid=$(id -u "$NOM"); gid=$(id -g "$NOM")
+    cat > /etc/systemd/system/$UNITE <<UNIT
+[Unit]
+Description=Dossier de la session invité (en mémoire)
+
+[Mount]
+What=tmpfs
+Where=$MAISON
+Type=tmpfs
+Options=mode=0700,uid=$uid,gid=$gid,size=25%,nosuid,nodev
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    mkdir -p "$(dirname "$DROPIN")"
+    cat > "$DROPIN" <<UNIT
+# NounoursOS : remet à neuf le dossier de l'invité quand sa dernière session se ferme
+[Service]
+ExecStopPost=-/usr/libexec/nounoursos/nounoursos-invite nettoyer %i
+UNIT
+    systemctl daemon-reload
+    systemctl enable --now "$UNITE" >/dev/null 2>&1 || mount "$MAISON" || true
+    reinitialiser
+    mkdir -p /etc/nounoursos; touch /etc/nounoursos/invite
+    echo "Session invité activée." ;;
+  desactiver)
+    if existe; then
+      loginctl terminate-user "$NOM" >/dev/null 2>&1 || true
+      sleep 1
+      systemctl disable --now "$UNITE" >/dev/null 2>&1 || umount "$MAISON" 2>/dev/null || true
+      userdel -r "$NOM" >/dev/null 2>&1 || userdel "$NOM" || true
+    fi
+    rm -f /etc/systemd/system/$UNITE "$DROPIN" /etc/nounoursos/invite
+    rm -rf "$MAISON"
+    systemctl daemon-reload 2>/dev/null || true
+    echo "Session invité désactivée." ;;
+  nettoyer)
+    existe || exit 0
+    [ "${2:-}" = "$(id -u "$NOM")" ] || exit 0
+    reinitialiser ;;
+  etat)
+    if existe && [ -f /etc/nounoursos/invite ]; then echo actif; else echo inactif; fi ;;
+  *) echo "usage : nounoursos-invite activer|desactiver|etat" >&2; exit 2 ;;
+esac

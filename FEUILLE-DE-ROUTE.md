@@ -62,7 +62,12 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
 - Thème Verre façon Liquid Glass, interface sans emoji
 
-## 2.2 🔜
+## 2.2 ✅
+
+- Texte de l'écran (OCR hors ligne), session invité, santé de la batterie, notes adhésives
+- Widgets Horloge et Ressources redessinés, ombres corrigées
+
+## 2.3 🔜
 
 | Fonction | Détail |
 |---|---|

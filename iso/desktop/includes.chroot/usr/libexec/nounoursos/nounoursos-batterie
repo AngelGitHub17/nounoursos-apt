@@ -1,0 +1,45 @@
+#!/bin/sh
+# NounoursOS — santé de la batterie : arrêter la charge à un seuil (80 % par défaut) quand le
+# portable le permet (charge_control_end_threshold). Réglage dans /etc/nounoursos/batterie.conf.
+#   nounoursos-batterie appliquer       (au démarrage : nounoursos-batterie.service)
+#   nounoursos-batterie regler <seuil>  60 à 100 ; 100 = charge complète
+#   nounoursos-batterie etat            JSON : {"possible":…, "seuil":…, "batteries":[…]}
+set -e
+CONF=/etc/nounoursos/batterie.conf
+SYS=${NOUNOURSOS_SYS_BATTERIES:-/sys/class/power_supply}
+batteries() { for b in "$SYS"/BAT* "$SYS"/CMB* ; do [ -w "$b/charge_control_end_threshold" ] || [ -e "$b/charge_control_end_threshold" ] && echo "$b"; done 2>/dev/null; }
+seuil_conf() { s=$(sed -n 's/^SEUIL=//p' "$CONF" 2>/dev/null || true); echo "${s:-100}"; }
+
+ecrire() {
+  s=$1
+  for b in $(batteries); do
+    # Certains modèles exigent début < fin : on règle le début 5 points plus bas quand il existe
+    if [ -e "$b/charge_control_start_threshold" ]; then
+      if [ "$s" -ge 100 ]; then debut=95; else debut=$((s - 5)); fi
+      # ordre d'écriture : d'abord celui qui ne casse pas la contrainte début < fin
+      if [ "$debut" -lt "$(cat "$b/charge_control_end_threshold")" ]; then
+        echo "$debut" > "$b/charge_control_start_threshold" || true; echo "$s" > "$b/charge_control_end_threshold"
+      else
+        echo "$s" > "$b/charge_control_end_threshold"; echo "$debut" > "$b/charge_control_start_threshold" || true
+      fi
+    else
+      echo "$s" > "$b/charge_control_end_threshold"
+    fi
+  done
+}
+
+case "${1:-etat}" in
+  appliquer) [ -n "$(batteries)" ] && ecrire "$(seuil_conf)" || true ;;
+  regler)
+    s=${2:-}
+    case "$s" in ''|*[!0-9]*) echo "Seuil invalide" >&2; exit 2 ;; esac
+    [ "$s" -ge 60 ] && [ "$s" -le 100 ] || { echo "Seuil entre 60 et 100" >&2; exit 2; }
+    [ -n "$(batteries)" ] || { echo "Cet ordinateur ne permet pas de limiter la charge." >&2; exit 3; }
+    mkdir -p "$(dirname "$CONF")"; printf 'SEUIL=%s\n' "$s" > "$CONF"
+    ecrire "$s" ;;
+  etat)
+    l=""; for b in $(batteries); do l="$l${l:+,}\"$(basename "$b")\""; done
+    p=false; [ -n "$l" ] && p=true
+    printf '{"possible": %s, "seuil": %s, "batteries": [%s]}\n' "$p" "$(seuil_conf)" "$l" ;;
+  *) echo "usage : nounoursos-batterie appliquer|regler <seuil>|etat" >&2; exit 2 ;;
+esac

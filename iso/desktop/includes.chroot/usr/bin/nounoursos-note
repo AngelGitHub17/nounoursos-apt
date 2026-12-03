@@ -1,0 +1,9 @@
+#!/bin/sh
+# NounoursOS — pose une nouvelle note adhésive sur le bureau (widget org.nounoursos.notes).
+# Le script Plasma passe par gdbus : ne pas y mettre de « \n » (gdbus les interpréterait).
+script='var d = desktops()[0]; var g = screenGeometry(d.screen);
+var x = Math.round(g.width / 2 - 140 + (Math.random() * 80 - 40)), y = Math.round(g.height / 3 + (Math.random() * 60 - 30));
+d.addWidget("org.nounoursos.notes", x, y, 280, 240);'
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+  --method org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1 \
+  || notify-send -a "Note adhésive" "Impossible d'ajouter la note" "Clic droit sur le bureau › Ajouter des widgets › Note adhésive."

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "NounoursCorp" }],
+        "Category": "Utilities",
+        "Description": "Un post-it sur le bureau : listes, rappels, numéros à garder sous les yeux",
+        "Icon": "knotes",
+        "Id": "org.nounoursos.notes",
+        "License": "GPL-3.0-or-later",
+        "Name": "Note adhésive",
+        "Version": "2.2",
+        "Website": "https://nounourscorp.fr/"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

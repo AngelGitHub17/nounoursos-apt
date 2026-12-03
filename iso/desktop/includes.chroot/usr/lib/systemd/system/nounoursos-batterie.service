@@ -1,0 +1,11 @@
+[Unit]
+Description=NounoursOS : limite de charge de la batterie (santé de la batterie)
+After=systemd-udev-settle.service
+ConditionPathExists=/etc/nounoursos/batterie.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/nounoursos/nounoursos-batterie appliquer
+
+[Install]
+WantedBy=multi-user.target

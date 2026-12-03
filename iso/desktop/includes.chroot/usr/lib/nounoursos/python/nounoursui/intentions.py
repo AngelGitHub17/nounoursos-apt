@@ -280,6 +280,10 @@ def comprendre(phrase, catalogue=None):
     # Session
     if re.search(r"\b(verrouille|verrouiller|bloque l'ecran)\b", n):
         return Reponse("Écran verrouillé.", ["loginctl", "lock-session"])
+    if re.search(r"\b(nouvelle note|ajoute une note|post-?it|note adhesive)\b", n):
+        return Reponse("Une note est posée sur le bureau.", ["nounoursos-note"])
+    if re.search(r"\b(copie|copier|lis|lire|recupere) (le )?texte (de l'ecran|d'une image|a l'ecran)|\bocr\b", n):
+        return Reponse("Entourez la zone : son texte sera copié.", ["nounoursos-texte-ecran"])
     if re.search(r"\b(capture d'ecran|screenshot|capture l'ecran)\b", n):
         return Reponse("Capture en cours…", ["spectacle"])
     if re.search(r"\b(mets en veille|veille|suspend)\b", n) and not re.search(r"ecran de veille", n):

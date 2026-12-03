@@ -97,6 +97,9 @@ restic
 brightnessctl
 zstd
 ffmpeg
+tesseract-ocr
+tesseract-ocr-fra
+wl-clipboard
 oxygencursors
 oxygen-sounds
 fonts-atkinson-hyperlegible

@@ -22,8 +22,8 @@ PlasmoidItem {
 
     fullRepresentation: Moniteur {
         accent: Kirigami.Theme.highlightColor
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 18
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 11
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 20
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 10
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         Layout.minimumHeight: Kirigami.Units.gridUnit * 9
         cpu: cpu.value || 0

@@ -124,6 +124,15 @@ PY
       systemctl disable --now nounoursos-parental.service >/dev/null 2>&1 || true
       rm -f /etc/NetworkManager/conf.d/90-nounoursos-famille.conf; nmcli general reload 2>/dev/null || true
     fi ;;
+  batterie)
+    # Santé de la batterie : seuil de charge (60 à 100)
+    exec /usr/libexec/nounoursos/nounoursos-batterie regler "${2:-}"
+    ;;
+  invite)
+    # Session invité : activer ou désactiver le compte « Invité »
+    case "${2:-}" in activer|desactiver) exec /usr/libexec/nounoursos/nounoursos-invite "$2" ;;
+      *) echo "usage : invite activer|desactiver" >&2; exit 2 ;; esac
+    ;;
   magasin)
     # Magasin NounoursOS : installer ou supprimer UN paquet Debian, sans jamais toucher au système NounoursOS
     a="$2"; p="$3"

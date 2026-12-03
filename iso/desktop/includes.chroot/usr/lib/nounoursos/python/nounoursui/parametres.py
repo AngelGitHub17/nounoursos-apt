@@ -122,10 +122,14 @@ SECTIONS = [
       "empreinte digitale doigt touch id visage howdy deverrouillage"),
      ("utilisateurs", "Utilisateurs", "preferences-system-users|system-users", GREY, "U", "kcm_users", "",
       "compte mot de passe photo"),
+     ("invite", "Session invité", "system-users|user-identity", GREY, "I", None, "",
+      "invite visiteur session invité compte temporaire prêter ordinateur"),
      ("connexion", "Écran de connexion", "preferences-system-login", GREY, "C", "kcm_sddm", "",
       "sddm ouverture session"),
      ("energie", "Énergie", "preferences-system-power-management", GREEN, "É",
       "kcm_powerdevilprofilesconfig", "", "batterie veille"),
+     ("batterie", "Santé de la batterie", "battery-good|battery", GREEN, "B", None, "",
+      "batterie charge 80 limite santé usure portable"),
      ("accessibilite", "Accessibilité", "preferences-desktop-accessibility", BLUE, "A", "kcm_access", "",
       "malvoyant loupe")],
     [("langue", "Langue et région", "preferences-desktop-locale", BLUE, "L", "kcm_regionandlang", "",
@@ -3242,6 +3246,88 @@ class Settings(QMainWindow):
         self._sy_fil = Fil()
         self._sy_fil.fini.connect(lambda m: self.sy_ligne.sub.setText(m))
         self._sy_fil.start()
+
+    # Santé de la batterie ---------------------------------------------------------------
+    def page_batterie(self):
+        from PyQt6.QtWidgets import QRadioButton
+        pg = page("Santé de la batterie", "Une batterie gardée entre 20 et 80 % s'use beaucoup moins vite. Si "
+                                          "l'ordinateur reste souvent branché, limitez la charge.")
+        try:
+            etat = json.loads(subprocess.run(["/usr/libexec/nounoursos/nounoursos-batterie", "etat"],
+                                             capture_output=True, text=True, timeout=5).stdout or "{}")
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            etat = {}
+        if DEMO:
+            etat = {"possible": True, "seuil": 80, "batteries": ["BAT0"]}
+        card = Card()
+        if not etat.get("possible"):
+            card.add(SettingRow("Limite de charge indisponible", "Cet ordinateur (ou son micrologiciel) ne permet pas "
+                                "de régler la charge depuis le système.", marque_etat(None),
+                                real_icon("", 26, key="batterie")))
+            pg.body.addWidget(card)
+            return finish(pg)
+        seuil = int(etat.get("seuil") or 100)
+        self.bat_msg = label("", "sub", wrap=True)
+        self.bat_choix = {}
+        for valeur, titre, detail in ((80, "Protéger la batterie", "Charge jusqu'à 80 %. Idéal si l'ordinateur reste "
+                                       "branché la plupart du temps."),
+                                      (90, "Équilibré", "Charge jusqu'à 90 %."),
+                                      (100, "Charge complète", "Jusqu'à 100 %, pour une journée loin d'une prise.")):
+            b = QRadioButton()
+            b.setChecked(seuil == valeur or (valeur == 100 and seuil not in (80, 90)))
+            b.toggled.connect(lambda oui, v=valeur: oui and self._bat_regler(v))
+            self.bat_choix[valeur] = b
+            card.add(SettingRow(titre, detail, b))
+        pg.body.addWidget(card)
+        pg.body.addWidget(self.bat_msg)
+        return finish(pg)
+
+    def _bat_regler(self, v):
+        if DEMO:
+            return self.bat_msg.setText(f"Charge limitée à {v} %.")
+        r = subprocess.run(["pkexec", HELPER, "batterie", str(v)], capture_output=True, text=True)
+        if r.returncode == 0:
+            self.bat_msg.setText(f"Charge limitée à {v} %." if v < 100 else "Charge complète rétablie.")
+        elif r.returncode in (126, 127):
+            self.bat_msg.setText("Modification annulée.")
+        else:
+            self.bat_msg.setText((r.stderr.strip().splitlines() or ["Échec"])[-1])
+
+    # Session invité ---------------------------------------------------------------------
+    def page_invite(self):
+        pg = page("Session invité", "Prêtez l'ordinateur sans partager vos fichiers : l'invité se connecte sans mot de "
+                                    "passe, n'a pas les droits d'administration, et tout ce qu'il a fait est effacé "
+                                    "quand il se déconnecte.")
+        actif = DEMO or os.path.exists("/etc/nounoursos/invite")
+        self.inv_msg = label("", "sub", wrap=True)
+        card = Card()
+        tog = Toggle(actif)
+        tog.toggled.connect(self._inv_basculer)
+        self.inv_tog = tog
+        card.add(SettingRow("Proposer une session invité", "Un compte « Invité » apparaît sur l'écran de connexion.",
+                            tog, real_icon("", 26, key="invite")))
+        pg.body.addWidget(card)
+        pg.body.addWidget(label("L'invité peut naviguer sur Internet, utiliser les applications et brancher une clé "
+                                "USB. Ses téléchargements disparaissent à la déconnexion : pensez à les copier sur "
+                                "une clé avant.", "sub", wrap=True))
+        pg.body.addWidget(self.inv_msg)
+        return finish(pg)
+
+    def _inv_basculer(self, oui):
+        if DEMO:
+            return self.inv_msg.setText("Session invité " + ("activée." if oui else "désactivée."))
+        self.inv_msg.setText("Préparation…" if oui else "Suppression du compte invité…")
+        r = subprocess.run(["pkexec", HELPER, "invite", "activer" if oui else "desactiver"], capture_output=True,
+                           text=True)
+        if r.returncode == 0:
+            self.inv_msg.setText("Session invité " + ("activée : déconnectez-vous pour la voir." if oui
+                                                       else "désactivée."))
+        else:
+            self.inv_tog.blockSignals(True)
+            self.inv_tog.setChecked(not oui)
+            self.inv_tog.blockSignals(False)
+            self.inv_msg.setText("Modification annulée." if r.returncode in (126, 127)
+                                 else (r.stderr.strip().splitlines() or ["Échec"])[-1])
 
     # Assistant Nounours ------------------------------------------------------------------
     def page_assistant(self):

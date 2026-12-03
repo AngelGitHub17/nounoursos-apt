@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.1 « Tanière »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (2.2 « Tanière »).
 
 Tout est en **français** : interface, commentaires, messages de commit, notes de version.
 
@@ -102,6 +102,8 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - Installateur : `calamares -d -c <dossier>` (settings.conf réduit à netinstall + nounoursos-fonctions,
   lien `qml` vers /usr/share/calamares/qml) sous Xvfb ; le module Python se teste avec un faux `libcalamares`.
 - Minecraft : `NOUNOURSOS_MINECRAFT=<dossier> nounoursos-minecraft installer 1.21.11 --accepter-cluf`.
+- Notes adhésives : ne jamais mettre de « \\n » dans un script envoyé par `gdbus … evaluateScript` (gdbus les
+  transforme en vrais retours à la ligne) : utiliser `String.fromCharCode(10)`.
 - Caisse (POS) : pont d'impression avec `NOUNOURSOS_CAISSE_CONF=<fichier>` + fausse imprimante réseau (socket) ;
   kiosque : `WLR_BACKENDS=headless WLR_RENDERER=pixman cage -- nounoursos-caisse-session` en utilisateur caisse,
   captures avec `grim`. Dans un conteneur, Chromium ne peut pas créer ses processus de rendu (page blanche) :
@@ -153,6 +155,16 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Thème Plasma `nounoursos-verre` (Liquid Glass) pour le thème Verre
 - [x] Plus d'emoji dans l'interface : symboles `usr/share/nounoursos/symboles` (générés par `icones.py`),
       icônes météo du thème, `marque_etat()` dans Paramètres
+
+### Fait (2.2)
+- [x] Ombres du style Plasma refaites (`plasma_theme.py`) : morceaux qui chevauchent le cadre
+      (`shadow-hint-*-inset` = rayon), dégradé qui part du bord arrondi, transparent sous le cadre
+- [x] Widgets Horloge (date + heure, Inter à chiffres fixes) et Ressources (jauges en anneau) redessinés ; orbe sobre
+- [x] Texte de l'écran (`nounoursos-texte-ecran`, Tesseract fra+eng, Meta+Maj+T), notes adhésives
+      (`org.nounoursos.notes`, `nounoursos-note`), session invité (`nounoursos-invite` : tmpfs + nettoyage par
+      `user@.service`), santé de la batterie (`nounoursos-batterie`, charge_control_end_threshold)
+- Style à éviter (« fait IA ») : emoji, petits titres en capitales espacées colorées, barres d'accent décoratives,
+  reflets brillants ; préférer les icônes du thème, des titres simples, des formes sobres
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
