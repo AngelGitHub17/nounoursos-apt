@@ -19,7 +19,7 @@ import sys
 
 from PyQt6.QtCore import Qt, QSize, QRectF, QTimer, QFileSystemWatcher, QThread, pyqtSignal, QProcess
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QFont
-from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
+from PyQt6.QtWidgets import (QPushButton, QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
                              QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QLabel,
                              QScrollArea, QSlider, QGridLayout, QButtonGroup, QFrame,
                              QStyledItemDelegate, QStyle, QMessageBox)
@@ -161,6 +161,74 @@ SECTIONS = [
       "avance avances kde configuration")],
 ]
 ITEMS = {s[0]: s for group in SECTIONS for s in group}
+
+# Barre latérale : quelques catégories au lieu de 65 entrées. Une catégorie d'une seule section
+# ouvre directement sa page ; les autres affichent la liste de leurs réglages.
+# (clé, libellé, icône = celle d'une section, sous-titre, sections)
+BARRE = [
+    [("wifi", "Wi-Fi", "wifi", "", ["wifi"]),
+     ("bluetooth", "Bluetooth", "bluetooth", "", ["bluetooth"]),
+     ("cat-reseau", "Réseau et Internet", "reseau", "Connexions, partage et protection",
+      ["reseau", "pointacces", "partage", "distance", "parefeu"]),
+     ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
+      ["telephone", "airplay", "imprimantes", "clavier", "souris", "pave", "disques"]),
+     ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume et écran de veille",
+      ["ecrans", "son", "veille"]),
+     ("cat-notifications", "Notifications", "notifications", "Alertes et moments de concentration",
+      ["notifications", "concentration"])],
+    [("cat-perso", "Personnalisation", "apparence", "Thème, fond d'écran, barre et icônes",
+      ["apparence", "fond", "bureau", "couleurs", "icones", "polices", "pointeur", "effets", "splash",
+       "connexion"]),
+     ("cat-productivite", "Recherche et productivité", "recherche", "Recherche, assistant, fenêtres et raccourcis",
+      ["recherche", "recherchefichiers", "assistant", "automatisations", "fenetres", "bureaux", "raccourcis"])],
+    [("cat-comptes", "Comptes et sécurité", "compte", "NounoursAccount, utilisateurs, verrouillage",
+      ["compte", "utilisateurs", "invite", "empreinte", "verrouillage", "parental", "coffre"]),
+     ("cat-sauvegarde", "Sauvegarde et restauration", "capsule", "Capsule temporelle, sauvegarde, retour en arrière",
+      ["capsule", "sauvegarde", "retour"]),
+     ("cat-applis", "Applications", "applis", "Par défaut, au démarrage, Windows, fonctions",
+      ["applis", "fichiers", "demarrage", "windows", "migration", "fonctions"]),
+     ("cat-jeux", "Jeux et création", "jeu", "Mode jeu, Minecraft, streaming",
+      ["jeu", "minecraft", "streamer"])],
+    [("maj", "Mise à jour", "maj", "", ["maj"]),
+     ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
+      ["energie", "batterie", "nettoyage", "langue", "date", "accessibilite", "session", "apropos", "tous"])],
+]
+CATS = {c[0]: c for groupe in BARRE for c in groupe}
+CATEGORIE_DE = {k: c[0] for c in CATS.values() for k in c[4]}
+
+# Phrase courte affichée sous chaque réglage dans la liste d'une catégorie
+RESUMES = {
+    "reseau": "Câble, VPN et proxy", "pointacces": "Partager la connexion de l'ordinateur",
+    "partage": "Envoyer des fichiers aux appareils proches", "distance": "Prendre la main ou se faire aider",
+    "parefeu": "Bloquer les connexions indésirables", "telephone": "Notifications, SMS et fichiers du téléphone",
+    "airplay": "Afficher l'écran d'un iPhone, d'un iPad ou d'un Mac", "imprimantes": "Imprimantes et scanners",
+    "clavier": "Disposition et répétition des touches", "souris": "Vitesse et boutons",
+    "pave": "Gestes et défilement", "disques": "Clés USB et disques externes",
+    "ecrans": "Résolution, taille du texte, lumière nocturne", "son": "Haut-parleurs, casque et micro",
+    "veille": "Animation quand l'ordinateur ne sert pas", "notifications": "Ce qui s'affiche et comment",
+    "concentration": "Mettre les notifications en pause", "apparence": "Clair, sombre, thème et couleur d'accent",
+    "fond": "Image ou fond animé", "bureau": "Barre, dock et menu Démarrer", "couleurs": "Schéma de couleurs",
+    "icones": "Thème d'icônes", "polices": "Police et taille du texte", "pointeur": "Thème et taille du curseur",
+    "effets": "Animations, transparence et flou", "splash": "Animation à l'ouverture de session",
+    "connexion": "Écran où l'on choisit son compte", "recherche": "Alt+Espace : ce qui est cherché",
+    "recherchefichiers": "Trouver un document par son contenu", "assistant": "Demander en français (Meta+N)",
+    "automatisations": "Quand… alors… : des règles automatiques", "fenetres": "Comportement des fenêtres",
+    "bureaux": "Plusieurs bureaux", "raccourcis": "Combinaisons de touches",
+    "compte": "Le compte NounoursCorp de cet ordinateur", "utilisateurs": "Comptes, mots de passe et photos",
+    "invite": "Prêter l'ordinateur sans rien partager", "empreinte": "Déverrouiller avec le doigt",
+    "verrouillage": "Mot de passe et délai de verrouillage", "parental": "Temps d'écran et applications des enfants",
+    "coffre": "Un dossier chiffré pour vos secrets", "capsule": "Copies régulières de vos fichiers",
+    "sauvegarde": "Copie chiffrée sur un serveur ou un disque", "retour": "Revenir à un état précédent du système",
+    "applis": "Navigateur, courriel, lecteur…", "fichiers": "Quelle application ouvre quel fichier",
+    "demarrage": "Applications lancées à la connexion", "windows": "Lancer des logiciels Windows",
+    "migration": "Récupérer les fichiers d'un PC Windows", "fonctions": "Ajouter ou retirer des fonctions",
+    "jeu": "Performances et manettes", "minecraft": "Un serveur pour jouer entre amis",
+    "streamer": "OBS prêt pour Twitch, YouTube et Kick", "energie": "Veille et économie d'énergie",
+    "batterie": "Limiter la charge pour qu'elle dure", "nettoyage": "Libérer de l'espace disque",
+    "langue": "Langue et formats", "date": "Fuseau horaire et horloge", "accessibilite": "Loupe, contraste, aides",
+    "session": "Ouverture et fermeture de session", "apropos": "Version et matériel",
+    "tous": "Chaque réglage du système, en liste",
+}
 
 
 # --------------------------------------------------------------------------
@@ -399,8 +467,22 @@ class Settings(QMainWindow):
 
         h.addWidget(side)
 
+        droite = QWidget()
+        dv = QVBoxLayout(droite)
+        dv.setContentsMargins(0, 0, 0, 0)
+        dv.setSpacing(0)
+        self.ariane = QPushButton()
+        self.ariane.setObjectName("Ariane")
+        self.ariane.setFlat(True)
+        self.ariane.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.ariane.setStyleSheet("QPushButton#Ariane { text-align: left; padding: 12px 28px 0 26px; border: none;"
+                                  f" background: transparent; color: {HONEY}; font-size: 10pt; }}")
+        self.ariane.clicked.connect(lambda: self.select(self.ariane.property("cat")))
+        self.ariane.hide()
+        dv.addWidget(self.ariane)
         self.stack = QStackedWidget()
-        h.addWidget(self.stack, 1)
+        dv.addWidget(self.stack, 1)
+        h.addWidget(droite, 1)
         self.setCentralWidget(central)
 
         self.inline = None          # page de module ouverte depuis une autre page
@@ -448,14 +530,23 @@ class Settings(QMainWindow):
         w.mouseReleaseEvent = lambda e: self.select("compte")
         return w
 
+    @staticmethod
+    def section_dispo(key):
+        """Section affichable : page NounoursOS, ou module KDE réellement installé."""
+        e = ITEMS.get(key)
+        return e is not None and (not e[5] or K.existe(e[5]))
+
+    def sections_de(self, cat):
+        return [k for k in CATS[cat][4] if self.section_dispo(k)]
+
     def fill_list(self):
+        """Catégories (affichage normal) + toutes les sections (cachées, montrées par la recherche)."""
         self.list.clear()
         count = U.load_state().count
         first = True
-        for group in SECTIONS:
-            # module KDE non installé : pas d'entrée morte (ni de séparateur vide)
-            group = [e for e in group if not e[5] or K.existe(e[5])]
-            if not group:
+        for groupe in BARRE:
+            groupe = [c for c in groupe if self.sections_de(c[0])]
+            if not groupe:
                 continue
             if not first:
                 sep = QListWidgetItem()
@@ -464,13 +555,26 @@ class Settings(QMainWindow):
                 sep.setData(Qt.ItemDataRole.UserRole, None)
                 self.list.addItem(sep)
             first = False
-            for key, title, icon, color, glyph, kcm, desc, kw in group:
-                it = QListWidgetItem(QIcon(real_icon(icon, 24, color, glyph, key)), title)
-                it.setData(Qt.ItemDataRole.UserRole, key)
-                it.setSizeHint(QSize(200, 34))
-                if key == "maj" and count:
+            for ckey, titre, icone, _sous, _secs in groupe:
+                _, _, icon, color, glyph, *_ = ITEMS[icone]
+                it = QListWidgetItem(QIcon(real_icon(icon, 24, color, glyph, icone)), titre)
+                it.setData(Qt.ItemDataRole.UserRole, ckey)
+                it.setData(Qt.ItemDataRole.UserRole + 2, "cat")
+                it.setSizeHint(QSize(200, 36))
+                if ckey == "maj" and count:
                     it.setData(Qt.ItemDataRole.UserRole + 1, count)
                 self.list.addItem(it)
+        # Sections une par une, pour les résultats de recherche
+        for group in SECTIONS:
+            for key, title, icon, color, glyph, kcm, desc, kw in group:
+                if key in CATS or not self.section_dispo(key):
+                    continue
+                it = QListWidgetItem(QIcon(real_icon(icon, 24, color, glyph, key)), title)
+                it.setData(Qt.ItemDataRole.UserRole, key)
+                it.setData(Qt.ItemDataRole.UserRole + 2, "section")
+                it.setSizeHint(QSize(200, 34))
+                self.list.addItem(it)
+                it.setHidden(True)        # (sans effet avant addItem)
 
     def on_state_changed(self, *_):
         if os.path.exists(U.STATE_FILE) and U.STATE_FILE not in self.watch.files():
@@ -487,17 +591,25 @@ class Settings(QMainWindow):
                 it.setData(Qt.ItemDataRole.UserRole + 1, count or None)
 
     def filter(self, text):
-        t = text.strip().lower()
-        t_norm = _strip_accents(t)
+        """Sans recherche : les catégories. Avec : les réglages qui correspondent, à plat."""
+        t_norm = _strip_accents(text.strip().lower())
         for i in range(self.list.count()):
             it = self.list.item(i)
             key = it.data(Qt.ItemDataRole.UserRole)
-            if key is None:
-                it.setHidden(bool(t))
+            genre = it.data(Qt.ItemDataRole.UserRole + 2)
+            if not t_norm:
+                it.setHidden(genre == "section")
+                continue
+            if key is None or (genre == "cat" and key.startswith("cat-")):
+                it.setHidden(True)
                 continue
             entry = ITEMS[key]
-            hay = _strip_accents((entry[1] + " " + entry[7] + " " + entry[6]).lower())
-            it.setHidden(bool(t) and t_norm not in hay and key != "tous")
+            hay = _strip_accents((entry[1] + " " + entry[7] + " " + entry[6] + " " + RESUMES.get(key, "")).lower())
+            it.setHidden(t_norm not in hay)
+        if not t_norm:
+            # Revenir à la catégorie de la page affichée
+            cle = getattr(self, "cle_affichee", None)
+            self._surligner(CATEGORIE_DE.get(cle, cle))
         if hasattr(self, "tous_filtre"):
             self.tous_filtre.setText(text)
 
@@ -511,11 +623,24 @@ class Settings(QMainWindow):
         self.stack.addWidget(self.pages[key])
         self.stack.setCurrentWidget(self.pages[key])
 
-    def select(self, key):
+    def _surligner(self, key):
+        """Met en évidence une entrée visible de la barre, sans ouvrir de page."""
         for i in range(self.list.count()):
-            if self.list.item(i).data(Qt.ItemDataRole.UserRole) == key:
+            it = self.list.item(i)
+            if it.data(Qt.ItemDataRole.UserRole) == key and not it.isHidden():
+                self.list.blockSignals(True)
                 self.list.setCurrentRow(i)
-                return
+                self.list.blockSignals(False)
+                return True
+        return False
+
+    def select(self, key):
+        """Ouvre une catégorie ou un réglage (depuis le code, la ligne de commande ou un lien)."""
+        if not key:
+            return
+        if key in CATS or not self._surligner(key):
+            self._surligner(key if key in CATS else CATEGORIE_DE.get(key))
+        self.afficher(key)
 
     def confirm_leave(self):
         """True si on peut quitter la page actuelle (changements appliqués ou abandonnés)."""
@@ -539,16 +664,46 @@ class Settings(QMainWindow):
         key = cur.data(Qt.ItemDataRole.UserRole)
         if key is None:
             return
-        if not self.confirm_leave():
+        if not self.afficher(key):
             self.list.blockSignals(True)
             self.list.setCurrentItem(_prev)
             self.list.blockSignals(False)
-            return
+
+    def afficher(self, key):
+        """Affiche la page d'une catégorie ou d'un réglage. False si l'utilisateur annule."""
+        if key in CATS and key not in ITEMS:
+            secs = self.sections_de(key)
+            if len(secs) == 1:
+                key = secs[0]
+        if not self.confirm_leave():
+            return False
         self.close_inline()
         if key not in self.pages:
-            self.pages[key] = self.build(key)
+            self.pages[key] = self.page_categorie(key) if key in CATS and key not in ITEMS else self.build(key)
             self.stack.addWidget(self.pages[key])
         self.stack.setCurrentWidget(self.pages[key])
+        self.cle_affichee = key
+        cat = CATEGORIE_DE.get(key)
+        if key in ITEMS and cat and cat.startswith("cat-") and len(self.sections_de(cat)) > 1:
+            self.ariane.setText("‹  " + CATS[cat][1])
+            self.ariane.setProperty("cat", cat)
+            self.ariane.show()
+        else:
+            self.ariane.hide()
+        return True
+
+    def page_categorie(self, cat):
+        """Liste des réglages d'une catégorie."""
+        _ck, titre, _ic, sous, _secs = CATS[cat]
+        pg = page(titre, sous or None)
+        card = Card()
+        for key in self.sections_de(cat):
+            _, title, icon, color, glyph, *_ = ITEMS[key]
+            r = SettingRow(title, RESUMES.get(key), None, real_icon(icon, 28, color, glyph, key), chevron=True)
+            r.clicked.connect(lambda k=key: self.afficher(k))
+            card.add(r)
+        pg.body.addWidget(card)
+        return finish(pg)
 
     # --- Pages ------------------------------------------------------------------
     def build(self, key):
@@ -4248,7 +4403,7 @@ def main(argv=None):
     app.setApplicationDisplayName("Paramètres")
     app.setDesktopFileName("nounoursos-parametres")
     app.setStyleSheet(stylesheet(scoped=True))
-    start = argv[0] if argv and argv[0] in ITEMS else None
+    start = argv[0] if argv and (argv[0] in ITEMS or argv[0] in CATS) else None
     w = Settings(start)
     w.show()
     return app.exec()

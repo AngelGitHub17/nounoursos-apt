@@ -309,6 +309,16 @@ if [ "$1" = "configure" ]; then
     cp /usr/share/nounoursos/plymouth/nounoursos.plymouth "$P/nounoursos.plymouth"
     if command -v update-initramfs >/dev/null && [ -d /boot ]; then update-initramfs -u >/dev/null 2>&1 || true; fi
   fi
+  # Polices de l'écran de démarrage : si une image de démarrage n'a pas Inter, Plymouth affiche
+  # ses messages en carrés. On reconstruit chaque image qui ne l'a pas (hook nounoursos-polices).
+  if command -v lsinitramfs >/dev/null && command -v update-initramfs >/dev/null && [ ! -e /run/live ]; then
+    for img in /boot/initrd.img-*; do
+      [ -f "$img" ] || continue
+      if ! lsinitramfs "$img" 2>/dev/null | grep -q "fonts/opentype/inter/Inter-Regular"; then
+        update-initramfs -u -k "${img#/boot/initrd.img-}" >/dev/null 2>&1 || true
+      fi
+    done
+  fi
 fi
 exit 0
 EOF

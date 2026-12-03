@@ -170,7 +170,12 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 
 ### Fait (3.0 « Myrtille » = NounoursOS 3)
 - [x] Numéro de version dans le nom (logos, os-release, GRUB_DISTRIBUTOR, ISO, Release)
-- [x] Plymouth sans carrés : polices copiées dans l'initramfs (`initramfs-tools/hooks/nounoursos-polices`)
+- [x] Plymouth sans carrés : polices copiées dans l'initramfs (`initramfs-tools/hooks/nounoursos-polices`) ;
+      le postinst reconstruit toute image sans Inter (`lsinitramfs`), le hook ISO échoue si elles manquent.
+      Les carrés = label-pango sans aucune police ; test : plymouthd dans un chroot de l'initramfs extraite
+      (renderer x11 copié), `--kernel-command-line="… plymouth.ignore-serial-consoles"` dans un conteneur
+- [x] Paramètres : barre latérale en 14 entrées (`BARRE` = catégories → sections, `RESUMES`, fil d'Ariane
+      « ‹ Catégorie ») ; la recherche affiche les réglages à plat ; `nounoursos-parametres <section|cat-…>`
 - [x] Recherche dans le contenu des fichiers (`indexfichiers.py`, SQLite FTS5, `nounoursos-index` + minuteur
       utilisateur, résultats « Dans vos fichiers » dans KRunner, page Paramètres, intention de l'assistant)
 - [x] Recopie d'écran AirPlay (UxPlay, `nounoursos-airplay` + service utilisateur, service `airplay` du pare-feu)

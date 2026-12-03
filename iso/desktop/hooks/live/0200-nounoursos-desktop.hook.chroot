@@ -128,5 +128,13 @@ python3 -m compileall -q /usr/lib/nounoursos/python || true
 
 echo "[NounoursOS] Initramfs (pour prendre en compte Plymouth)"
 update-initramfs -u -k all
+# Vérification : sans Inter dans l'image de démarrage, Plymouth affiche des carrés
+for img in /boot/initrd.img-*; do
+  if lsinitramfs "$img" | grep -q "fonts/opentype/inter/Inter-Regular"; then
+    echo "[NounoursOS] Polices de démarrage présentes dans $img"
+  else
+    echo "[NounoursOS] ERREUR : polices absentes de $img" >&2; exit 1
+  fi
+done
 
 echo "[NounoursOS] Bureau OK"
