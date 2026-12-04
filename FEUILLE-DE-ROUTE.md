@@ -62,6 +62,9 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
 - Thème Verre façon Liquid Glass, interface sans emoji
 
+## 3.2 ✅
+- Nouvel écran de veille (photos, horloge, noir), rappels, lire un QR code, partager le Wi-Fi, rangement des téléchargements
+
 ## 3.1 ✅
 - Récupérer une installation (Windows ou Linux : fichiers, applications, réglages)
 - Convertir depuis le clic droit, Santé du système

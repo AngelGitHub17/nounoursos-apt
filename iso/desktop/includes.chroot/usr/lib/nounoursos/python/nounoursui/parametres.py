@@ -51,6 +51,10 @@ SECTIONS = [
       "pare-feu firewall ufw securite ports connexions entrantes bloquer public maison"),
      ("airplay", "Recopie d'écran (AirPlay)", "video-display|preferences-desktop-display", "#2F6FDB", "A", None, "",
       "airplay iphone ipad mac recopie ecran mirroring uxplay obs diffuser telephone apple"),
+     ("rappels", "Rappels", "appointment-soon|alarm-symbolic", "#E5484D", "R", None, "",
+      "rappels rappel rappelle-moi date heure agenda penser oublier alarme notification"),
+     ("rangement", "Rangement des téléchargements", "folder-download|folder", "#2E9E6B", "T", None, "",
+      "rangement telechargements downloads corbeille trier ranger nettoyer anciens fichiers automatique"),
      ("sante", "Santé du système", "utilities-system-monitor|dialog-information", "#2E9E6B", "S", None, "",
       "sante diagnostic disque smart temperature memoire services lent demarrage probleme panne verifier ordinateur"),
      ("distance", "Bureau à distance", "krdc|preferences-desktop-remote-desktop", "#2F6FDB", "D", None, "",
@@ -177,8 +181,8 @@ BARRE = [
       ["telephone", "airplay", "imprimantes", "clavier", "souris", "pave", "disques"]),
      ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume et écran de veille",
       ["ecrans", "son", "veille"]),
-     ("cat-notifications", "Notifications", "notifications", "Alertes et moments de concentration",
-      ["notifications", "concentration"])],
+     ("cat-notifications", "Notifications", "notifications", "Alertes, concentration et rappels",
+      ["notifications", "concentration", "rappels"])],
     [("cat-perso", "Personnalisation", "apparence", "Thème, fond d'écran, barre et icônes",
       ["apparence", "fond", "bureau", "couleurs", "icones", "polices", "pointeur", "effets", "splash",
        "connexion"]),
@@ -194,7 +198,7 @@ BARRE = [
       ["jeu", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
      ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
-      ["sante", "energie", "batterie", "nettoyage", "langue", "date", "accessibilite", "session", "apropos",
+      ["sante", "energie", "batterie", "nettoyage", "rangement", "langue", "date", "accessibilite", "session", "apropos",
        "tous"])],
 ]
 CATS = {c[0]: c for groupe in BARRE for c in groupe}
@@ -233,6 +237,8 @@ RESUMES = {
     "session": "Ouverture et fermeture de session", "apropos": "Version et matériel",
     "tous": "Chaque réglage du système, en liste",
     "sante": "Disques, température, mémoire, démarrage : tout va bien ?",
+    "rappels": "« Rappelle-moi demain à 9 h d'appeler Paul »",
+    "rangement": "Les vieux téléchargements partent à la Corbeille",
 }
 
 
@@ -800,6 +806,26 @@ class Settings(QMainWindow):
         card.add(SettingRow(cur or "Non connecté", "Réseau actuel" if cur else
                             "Choisissez un réseau ci-dessous", None))
         pg.body.addWidget(card)
+        if cur or DEMO:
+            # Partager le réseau : un code QR à scanner avec l'appareil photo d'un téléphone
+            partage = Card()
+            self.wifi_qr = QLabel()
+            self.wifi_qr.hide()
+            self.wifi_mdp = label("", "sub")
+            self.wifi_mdp.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self.wifi_mdp.hide()
+            b = button("Afficher le code", None, self._wifi_partager)
+            partage.add(SettingRow("Partager ce réseau", "Un code QR à scanner avec l'appareil photo d'un iPhone "
+                                   "ou d'un téléphone Android : il se connecte sans taper le mot de passe.", b,
+                                   tile_icon("view-barcode-qr", BLUE, 30, "Q")))
+            boite = QWidget()
+            bl = QVBoxLayout(boite)
+            bl.setContentsMargins(16, 4, 16, 12)
+            bl.addWidget(self.wifi_qr, 0, Qt.AlignmentFlag.AlignHCenter)
+            bl.addWidget(self.wifi_mdp, 0, Qt.AlignmentFlag.AlignHCenter)
+            partage.add(boite)
+            self.wifi_partage_bouton = b
+            pg.body.addWidget(partage)
 
         pg.body.addWidget(label("RÉSEAUX DISPONIBLES", "section"))
         nets = Card()
@@ -2588,6 +2614,46 @@ class Settings(QMainWindow):
         pg.body.addWidget(self.pa_msg)
         return finish(pg)
 
+    @staticmethod
+    def wifi_actuel_secret():
+        """(nom, sécurité, mot de passe) du réseau Wi-Fi actuel, lus par NetworkManager."""
+        if DEMO:
+            return "Box de Didi", "WPA", "miel-et-myrtilles"
+        try:
+            out = subprocess.run(["nmcli", "device", "wifi", "show-password"], capture_output=True, text=True,
+                                 timeout=10, env={**os.environ, "LC_ALL": "C"}).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        d = {}
+        for l in out.splitlines():
+            if ":" in l and l.split(":", 1)[0].strip() in ("SSID", "Security", "Password"):
+                d[l.split(":", 1)[0].strip()] = l.split(":", 1)[1].strip()
+        return (d["SSID"], d.get("Security", ""), d.get("Password", "")) if d.get("SSID") else None
+
+    def _wifi_partager(self):
+        if self.wifi_qr.isVisible():
+            self.wifi_qr.hide()
+            self.wifi_mdp.hide()
+            self.wifi_partage_bouton.setText("Afficher le code")
+            return
+        info = self.wifi_actuel_secret()
+        if not info:
+            self.wifi_mdp.setText("Mot de passe illisible : ouvrez les réglages réseau avancés.")
+            self.wifi_mdp.show()
+            return
+        nom, securite, mdp = info
+
+        def esc(t):
+            return "".join("\\" + ch if ch in '\\;,:"' else ch for ch in t)
+        genre = "nopass" if not mdp else ("WEP" if securite.upper() == "WEP" else "WPA")
+        qr = self._pa_qr(f"WIFI:T:{genre};S:{esc(nom)};" + (f"P:{esc(mdp)};" if mdp else "") + ";", 190)
+        if qr:
+            self.wifi_qr.setPixmap(qr)
+            self.wifi_qr.show()
+        self.wifi_mdp.setText(f"{nom} · mot de passe : {mdp}" if mdp else f"{nom} · réseau ouvert")
+        self.wifi_mdp.show()
+        self.wifi_partage_bouton.setText("Masquer")
+
     def _pa_qr(self, texte, taille=150):
         try:
             import qrcode
@@ -3265,6 +3331,118 @@ class Settings(QMainWindow):
         self._sy_fil = Fil()
         self._sy_fil.fini.connect(lambda m: self.sy_ligne.sub.setText(m))
         self._sy_fil.start()
+
+    # Rappels -------------------------------------------------------------------------------
+    def page_rappels(self):
+        from . import rappels as Rp
+        from PyQt6.QtWidgets import QLineEdit
+        pg = page("Rappels", "Écrivez comme vous parlez : « demain à 9 h appeler Paul », « vendredi à 14 h 30 "
+                             "réunion », « dans 20 minutes sortir le gâteau ». L'assistant (Meta+N) comprend aussi "
+                             "« rappelle-moi… ».")
+        ajout = Card()
+        champ = QLineEdit()
+        champ.setPlaceholderText("Demain à 9 h appeler Paul")
+        champ.setMinimumWidth(320)
+        self.rap_msg = label("", "sub", wrap=True)
+        ajout.add(SettingRow("Nouveau rappel", None, champ, tile_icon("appointment-soon", "#E5484D", 30, "R")))
+        pg.body.addWidget(ajout)
+        pg.body.addWidget(self.rap_msg)
+        pg.body.addWidget(label("À venir", "section"))
+        self.rap_liste = QVBoxLayout()
+        pg.body.addLayout(self.rap_liste)
+
+        def valider():
+            res = Rp.comprendre(champ.text())
+            if not champ.text().strip():
+                return
+            if not res:
+                self.rap_msg.setText("Je n'ai pas compris quand. Ajoutez un jour ou une heure : "
+                                     "« demain », « vendredi à 14 h », « le 12 décembre », « dans 1 heure ».")
+                return
+            r = Rp.ajouter(res[0], res[1].timestamp())
+            self.rap_msg.setText(f"Noté : « {r['texte']} », {Rp.libelle(r['quand'])}.")
+            champ.clear()
+            self._rappels_afficher()
+        champ.returnPressed.connect(valider)
+        self._rappels_afficher()
+        return finish(pg)
+
+    def _rappels_afficher(self):
+        from . import rappels as Rp
+        while self.rap_liste.count():
+            w = self.rap_liste.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        liste = Rp.a_venir()
+        card = Card()
+        if not liste:
+            card.add(SettingRow("Aucun rappel", "Ils apparaîtront ici, avec une notification le moment venu.", None))
+        for r in liste:
+            b = button("Supprimer", None, lambda _=False, i=r["id"]: (Rp.supprimer(i), self._rappels_afficher()))
+            card.add(SettingRow(r["texte"], Rp.libelle(r["quand"]), b))
+        self.rap_liste.addWidget(card)
+
+    # Rangement des téléchargements ---------------------------------------------------------
+    def page_rangement(self):
+        from . import rangement as Rg
+        pg = page("Rangement des téléchargements",
+                  "Chaque jour, les fichiers du dossier Téléchargements qui n'ont pas servi depuis un moment "
+                  "partent à la Corbeille, où vous pouvez encore les récupérer. Les téléchargements en cours "
+                  "ne sont jamais touchés.")
+        conf = Rg.lire_conf()
+        card = Card()
+        actif = Toggle(conf.get("active") == "true")
+        card.add(SettingRow("Ranger automatiquement", None, actif, real_icon("", 30, key="rangement")))
+        jours = QSlider(Qt.Orientation.Horizontal)
+        jours.setRange(7, 120)
+        jours.setSingleStep(7)
+        jours.setValue(int(conf.get("jours", "30") or 30))
+        jours.setFixedWidth(220)
+        val = label(f"{jours.value()} jours", "sub")
+        box = QWidget()
+        bl = QHBoxLayout(box)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(jours)
+        bl.addWidget(val)
+        card.add(SettingRow("Après", "Sans avoir été ouvert ni modifié", box))
+        trier = Toggle(conf.get("trier") == "true")
+        card.add(SettingRow("Trier par type", "Images, Documents, Vidéos, Musique, Archives, Programmes : "
+                            "dans des sous-dossiers des Téléchargements.", trier))
+        pg.body.addWidget(card)
+        self.rg_etat = label("", "sub", wrap=True)
+        pg.body.addWidget(self.rg_etat)
+
+        def apercu():
+            if DEMO:
+                n, t = 14, 2.3 * 1024 ** 3
+            else:
+                a = Rg.anciens(jours.value())
+                n, t = len(a), sum(x[1] for x in a)
+            taille = f"{t / 1024 ** 3:.1f} Go" if t >= 1024 ** 3 else f"{t / 1024 ** 2:.0f} Mo"
+            self.rg_etat.setText(f"Aujourd'hui : {n} élément{'s' if n > 1 else ''} de plus de {jours.value()} jours "
+                                 f"({taille.replace('.', ',')})." if n else
+                                 f"Rien de plus de {jours.value()} jours pour le moment.")
+
+        def enregistrer():
+            Rg.ecrire_conf({"active": "true" if actif.isChecked() else "false", "jours": jours.value(),
+                            "trier": "true" if trier.isChecked() else "false"})
+            apercu()
+        actif.toggled.connect(lambda _: enregistrer())
+        trier.toggled.connect(lambda _: enregistrer())
+        jours.valueChanged.connect(lambda v: val.setText(f"{v} jours"))
+        jours.sliderReleased.connect(enregistrer)
+        row = QHBoxLayout()
+        row.addWidget(button("Ranger maintenant", "primary",
+                             lambda: (enregistrer(), spawn(["nounoursos-rangement", "--maintenant"]),
+                                      self.rg_etat.setText("Rangement lancé : une notification indiquera le "
+                                                           "résultat."))))
+        row.addWidget(button("Ouvrir la Corbeille", None, lambda: spawn(["dolphin", "trash:/"])))
+        row.addStretch()
+        rw = QWidget()
+        rw.setLayout(row)
+        pg.body.addWidget(rw)
+        apercu()
+        return finish(pg)
 
     # Santé du système --------------------------------------------------------------------
     def page_sante(self):
@@ -3951,10 +4129,12 @@ class Settings(QMainWindow):
 
     # Écran de veille --------------------------------------------------------------
     def page_veille(self):
+        from PyQt6.QtWidgets import QFileDialog, QComboBox
         pg = page("Écran de veille",
-                  "Après quelques minutes sans activité : horloge, ourson et état de l'ordinateur. "
-                  "Il ne se lance pas pendant une vidéo ou un jeu.")
-        conf = read_conf("veille.conf", {"active": "true", "delai": "5"})
+                  "Après quelques minutes sans activité : vos photos ou les fonds NounoursOS en fondu lent, "
+                  "ou simplement l'heure. Il ne se lance pas pendant une vidéo ou un jeu.")
+        conf = read_conf("veille.conf", {"active": "true", "delai": "5", "style": "photos", "source": "fonds",
+                                         "dossier": "", "heure": "true"})
         card = Card()
         actif = Toggle(conf.get("active") == "true")
         card.add(SettingRow("Activer l'écran de veille", None, actif, real_icon("", 30, key="veille")))
@@ -3971,15 +4151,71 @@ class Settings(QMainWindow):
         card.add(SettingRow("Démarrer après", None, box))
         pg.body.addWidget(card)
 
+        apparence = Card()
+        styles = [("photos", "Photos"), ("horloge", "Horloge"), ("noir", "Écran noir")]
+        style = QComboBox()
+        for cle, nom in styles:
+            style.addItem(nom, cle)
+        style.setCurrentIndex(max(0, [c for c, _ in styles].index(conf.get("style"))
+                                  if conf.get("style") in [c for c, _ in styles] else 0))
+        style.setFixedWidth(220)
+        apparence.add(SettingRow("Style", "Photos : fondu lent avec un léger zoom. Horloge : l'heure en grand, "
+                                          "qui se déplace doucement pour ne pas marquer l'écran.", style))
+        sources = [("fonds", "Fonds d'écran NounoursOS"), ("images", "Mes photos (dossier Images)"),
+                   ("dossier", "Un autre dossier…")]
+        source = QComboBox()
+        for cle, nom in sources:
+            source.addItem(nom, cle)
+        source.setCurrentIndex([c for c, _ in sources].index(conf.get("source"))
+                               if conf.get("source") in [c for c, _ in sources] else 0)
+        source.setFixedWidth(220)
+        self.veille_dossier = conf.get("dossier", "")
+        ligne_source = SettingRow("Images", " ", source)
+        apparence.add(ligne_source)
+        heure = Toggle(conf.get("heure", "true") == "true")
+        ligne_heure = SettingRow("Afficher l'heure", None, heure)
+        apparence.add(ligne_heure)
+        pg.body.addWidget(apparence)
+
+        def maj_visibilite():
+            photos = style.currentData() == "photos"
+            ligne_source.setVisible(photos)
+            ligne_heure.setVisible(photos)
+            d = self.veille_dossier
+            ligne_source.sub.setText(d if source.currentData() == "dossier" and d else
+                                     "Vos photos ne s'affichent que si vous le choisissez."
+                                     if source.currentData() == "fonds" else "")
+            ligne_source.sub.setVisible(bool(ligne_source.sub.text()))
+
         def enregistrer():
             write_conf("veille.conf", {"active": "true" if actif.isChecked() else "false",
-                                       "delai": delai.value()})
+                                       "delai": delai.value(), "style": style.currentData(),
+                                       "source": source.currentData(), "dossier": self.veille_dossier,
+                                       "heure": "true" if heure.isChecked() else "false"})
+            maj_visibilite()
+
+        def relancer():
+            enregistrer()
             # Relance du service d'inactivité avec les nouveaux réglages
             spawn(["sh", "-c", "pkill -u \"$(id -u)\" -f 'swayidle -w timeout [0-9]+ nounoursos-veille'; "
                                "nounoursos-veille-service"])
-        actif.toggled.connect(lambda _: enregistrer())
+
+        def choisir_source(_i):
+            if source.currentData() == "dossier":
+                d = QFileDialog.getExistingDirectory(self, "Dossier de photos",
+                                                     self.veille_dossier or os.path.expanduser("~"))
+                if d:
+                    self.veille_dossier = d
+                elif not self.veille_dossier:
+                    source.setCurrentIndex(0)
+            enregistrer()
+        actif.toggled.connect(lambda _: relancer())
         delai.valueChanged.connect(lambda v: val.setText(f"{v} min"))
-        delai.sliderReleased.connect(enregistrer)
+        delai.sliderReleased.connect(relancer)
+        style.currentIndexChanged.connect(lambda _: enregistrer())
+        source.currentIndexChanged.connect(choisir_source)
+        heure.toggled.connect(lambda _: enregistrer())
+        maj_visibilite()
 
         row = QHBoxLayout()
         row.addWidget(button("Aperçu", "primary", lambda: spawn(["nounoursos-veille"])))

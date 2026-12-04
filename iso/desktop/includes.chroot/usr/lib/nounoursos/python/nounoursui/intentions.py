@@ -209,6 +209,24 @@ def comprendre(phrase, catalogue=None):
         t = time.localtime()
         return Reponse(f"Nous sommes le {jours[t.tm_wday]} {t.tm_mday} {mois[t.tm_mon - 1]} {t.tm_year}.")
 
+    # Rappel daté : « rappelle-moi demain à 9h d'appeler Paul » (sans texte : c'est un minuteur)
+    if re.search(r"\b(rappelle|rappeler|rappel|previens|fais-moi penser)\b", n):
+        from . import rappels as R
+        res = R.comprendre(phrase)
+        if res and res[0] != "Rappel":
+            r = R.ajouter(res[0], res[1].timestamp())
+            return Reponse(f"C'est noté : « {r['texte']} », {R.libelle(r['quand'])}.")
+        if re.search(r"\b(mes rappels|liste des rappels|quels rappels)\b", n):
+            return Reponse("J'ouvre tes rappels.", ["nounoursos-parametres", "rappels"])
+    if re.search(r"\b(mes rappels|liste des rappels|quels rappels)\b", n):
+        return Reponse("J'ouvre tes rappels.", ["nounoursos-parametres", "rappels"])
+    if re.search(r"\b(lis|lire|scanne|scanner|decode)\b.*\bqr\b|\bqr ?code\b.*\b(ecran|lire|lis)\b", n):
+        return Reponse("Entoure le QR code à l'écran.", ["nounoursos-qr-ecran"])
+    if re.search(r"\b(partage|partager|donne|donner)\b.*\b(wi-?fi|mot de passe (du )?wi-?fi)\b|\bcode (du )?wi-?fi\b", n):
+        return Reponse("J'ouvre le partage du Wi-Fi : clique sur « Afficher le code ».", ["nounoursos-parametres", "wifi"])
+    if re.search(r"\b(range|ranger|nettoie|nettoyer|trie|trier)\b.*\btelechargements?\b", n):
+        return Reponse("J'ouvre le rangement des téléchargements.", ["nounoursos-parametres", "rangement"])
+
     # Minuteur : « minuteur de 5 minutes », « rappelle-moi dans 1 h 30 »
     m = re.search(r"\b(minuteur|chrono|compte a rebours|rappelle-moi dans|previens-moi dans)\b(.*)", n)
     if m and re.search(r"\d+\s*(h|heure|min|minute|s|seconde)", m.group(2)):

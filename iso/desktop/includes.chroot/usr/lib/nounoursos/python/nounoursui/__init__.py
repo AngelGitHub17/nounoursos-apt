@@ -107,8 +107,8 @@ def _stylesheet(c):
     QLabel[role="h1"]       {{ font-size: 17pt; font-weight: 700; }}
     QLabel[role="h2"]       {{ font-size: 11pt; font-weight: 700; }}
     QLabel[role="sub"]      {{ color: {c['sub']}; font-size: 10pt; }}
-    QLabel[role="section"]  {{ color: {c['sub']}; font-size: 9pt; font-weight: 600;
-                               padding: 10px 6px 2px 6px; }}
+    QLabel[role="section"]  {{ color: {c['text']}; font-size: 11pt; font-weight: 600;
+                               padding: 12px 4px 2px 4px; }}
     #Card {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: 14px; }}
     #Sidebar {{ background: {c['side']}; border-right: 1px solid {c['border']}; }}
     QLineEdit {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: 9px;
@@ -142,7 +142,23 @@ def _stylesheet(c):
     """
 
 
+# Mots à garder tels quels quand un titre de section passe en minuscules
+_MOTS = {"nt": "NT", "wine": "Wine", "libernt": "LiberNT", "winboat": "WinBoat", "windows": "Windows",
+         "ia": "IA", "wi-fi": "Wi-Fi", "nounoursos": "NounoursOS", "obs": "OBS", "kde": "KDE"}
+
+
+def titre_section(texte):
+    """« DOCK ET BARRE DES TÂCHES » → « Dock et barre des tâches » (les capitales espacées font « fait IA »)."""
+    if not texte or texte != texte.upper() or not any(ch.isalpha() for ch in texte):
+        return texte
+    import re
+    t = re.sub(r"[\w-]+", lambda m: _MOTS.get(m.group(0), m.group(0)), texte.lower())
+    return t[0].upper() + t[1:]
+
+
 def label(text, role=None, wrap=False, align=None):
+    if role == "section":
+        text = titre_section(text)
     lbl = QLabel(text)
     if role:
         lbl.setProperty("role", role)

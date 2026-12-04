@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+"""Rappels NounoursOS.
+
+  nounoursos-rappels ajouter "demain à 9h appeler Paul"
+  nounoursos-rappels liste
+  nounoursos-rappels verifier          (minuteur nounoursos-rappels.timer, chaque minute)
+  nounoursos-rappels notifier <id>     (interne : notification avec boutons)
+"""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import rappels as R  # noqa: E402
+
+
+def main(argv):
+    if not argv:
+        print(__doc__.strip())
+        return 2
+    cmd = argv[0]
+    if cmd == "verifier":
+        R.verifier()
+    elif cmd == "notifier" and len(argv) > 1:
+        R.notifier(argv[1])
+    elif cmd == "ajouter" and len(argv) > 1:
+        res = R.comprendre(" ".join(argv[1:]))
+        if not res:
+            print("Je n'ai pas compris quand. Exemple : « demain à 9h appeler Paul ».", file=sys.stderr)
+            return 1
+        r = R.ajouter(*[res[0], res[1].timestamp()])
+        print(f"{r['texte']} : {R.libelle(r['quand'])}")
+    elif cmd == "liste":
+        for r in R.a_venir():
+            print(f"{R.libelle(r['quand'])} : {r['texte']}")
+    elif cmd == "supprimer" and len(argv) > 1:
+        R.supprimer(argv[1])
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))

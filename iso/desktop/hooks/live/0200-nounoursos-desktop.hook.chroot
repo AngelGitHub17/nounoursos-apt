@@ -57,6 +57,7 @@ systemctl --global enable nounoursos-capsule.timer || true
 systemctl --global enable nounoursos-sauvegarde.timer || true
 systemctl --global enable nounoursos-synchro.timer || true
 systemctl --global enable nounoursos-index.timer || true
+systemctl --global enable nounoursos-rappels.timer nounoursos-rangement.timer || true
 
 echo "[NounoursOS] Empreinte digitale : acceptée pour sudo, polkit et la connexion"
 pam-auth-update --package --enable fprintd || true

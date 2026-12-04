@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.1 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.2 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -87,7 +87,8 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 ## Tester
 
 - Paramètres hors machine : `QT_QPA_PLATFORM=offscreen NOUNOURSOS_DEMO=1 NOUNOURSOS_ROOT=<racine copiée>`.
-- Écran de veille : `NOUNOURSOS_VEILLE_DEMO=1|erreur|chaud nounoursos-veille --fenetre`.
+- Écran de veille : `QT_QUICK_BACKEND=software nounoursos-veille --fenetre --style photos|horloge|noir`
+  sous Xvfb (`NOUNOURSOS_ROOT=<racine copiée>` pour trouver les fonds) ; arrêter par son PID, pas `pkill -f`.
 - Plasmoïdes : `plasmoidviewer -a org.nounoursos.horloge` (conteneur debian:trixie + plasma-sdk + Xvfb).
 - Fond animé : charger `contents/ui/Fond.qml` dans un QQuickView (il n'a pas besoin de Plasma).
 - Paquets : `SANS_MIROIRS=1 bash scripts/construire-paquets.sh` puis `dpkg-deb -c dist/…`.
@@ -193,6 +194,15 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       soffice, pdfunite ; jamais d'écrasement)
 - [x] Santé du système (`sante.py` : statvfs, `udisksctl dump` SMART Ata/NVMe en kelvins, hwmon, meminfo,
       systemctl --failed, systemd-analyze, batterie ; page « sante » dans Système)
+
+### Fait (3.2)
+- [x] Écran de veille refait en Qt Quick (`veille.py` + `veille.qml`) : styles photos (fondu + zoom lent, heure en bas à
+      gauche), horloge (dérive chaque minute), noir ; `veille.conf` : style, source (fonds|images|dossier), heure
+- [x] Rappels (`rappels.py` : dates en français, `nounoursos-rappels`, minuteur utilisateur chaque minute,
+      notification « C'est fait / Dans 10 minutes », page Paramètres, intention de l'assistant avant le minuteur)
+- [x] Lire un QR code à l'écran (`nounoursos-qr-ecran`, zbarimg, Meta+Maj+Q), partager le Wi-Fi (QR dans page_wifi)
+- [x] Rangement des téléchargements (`rangement.py`, minuteur quotidien, corbeille via gio, tri par type)
+- [x] Titres de section en minuscules (`titre_section()` dans `label(…, "section")`)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

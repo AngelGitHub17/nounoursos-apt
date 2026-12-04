@@ -1,0 +1,7 @@
+[Unit]
+Description=Rappels NounoursOS : afficher ceux qui sont dus
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-rappels verifier

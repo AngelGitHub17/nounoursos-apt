@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Lire un QR code
+GenericName=Lecteur de QR code
+Comment=Entourer un QR code affiché à l'écran : ouvrir le lien, rejoindre le Wi-Fi, copier le texte
+Exec=nounoursos-qr-ecran
+Icon=view-barcode-qr
+Categories=Utility;
+Keywords=qr;code;barre;scanner;lien;wifi;capture;lire;
+X-KDE-Shortcuts=Meta+Shift+Q
+StartupNotify=false

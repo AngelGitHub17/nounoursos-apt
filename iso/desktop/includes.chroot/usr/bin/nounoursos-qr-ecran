@@ -1,0 +1,60 @@
+#!/bin/sh
+# NounoursOS — « Lire un QR code » (Meta+Maj+Q) : on entoure un QR code affiché à l'écran
+# (site, réseau Wi-Fi, code de double authentification…). Lecture hors ligne avec zbar.
+#   nounoursos-qr-ecran [image]   sans image : capture d'une zone avec Spectacle
+set -u
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+notifier() { notify-send -a "Lire un QR code" -i view-barcode-qr "$@" 2>/dev/null || true; }
+copier() {
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null; then printf '%s' "$1" | wl-copy
+  elif command -v xclip >/dev/null; then printf '%s' "$1" | xclip -selection clipboard
+  else qdbus6 org.kde.klipper /klipper setClipboardContents "$1" >/dev/null 2>&1 || true; fi
+}
+if ! command -v zbarimg >/dev/null; then
+  notifier "Lecteur de QR code absent" "Installez-le : sudo apt install zbar-tools"
+  exit 1
+fi
+if [ $# -ge 1 ]; then
+  image=$1
+else
+  image="$tmp/zone.png"
+  spectacle --background --region --nonotify --output "$image" >/dev/null 2>&1 || true
+  [ -s "$image" ] || exit 0          # capture annulée
+fi
+code=$(zbarimg --raw -q "$image" 2>/dev/null | head -n 1)
+if [ -z "$code" ] && command -v ffmpeg >/dev/null; then
+  # Petit code à l'écran : on agrandit et on réessaie
+  ffmpeg -v error -y -i "$image" -vf "scale=iw*3:ih*3:flags=neighbor,format=gray" "$tmp/grand.png" &&
+    code=$(zbarimg --raw -q "$tmp/grand.png" 2>/dev/null | head -n 1)
+fi
+if [ -z "$code" ]; then
+  notifier "Aucun QR code trouvé" "Entourez le code en entier, avec un peu de marge."
+  exit 0
+fi
+[ "${NOUNOURSOS_QR_SORTIE:-}" = 1 ] && printf '%s\n' "$code"
+case "$code" in
+  WIFI:*|wifi:*)
+    # WIFI:T:WPA;S:<nom>;P:<mot de passe>;;
+    ssid=$(printf '%s' "$code" | sed -n 's/.*[:;]S:\(\([^;\\]\|\\.\)*\);.*/\1/p' | sed 's/\\\(.\)/\1/g')
+    mdp=$(printf '%s' "$code" | sed -n 's/.*[:;]P:\(\([^;\\]\|\\.\)*\);.*/\1/p' | sed 's/\\\(.\)/\1/g')
+    [ "${NOUNOURSOS_QR_SORTIE:-}" = 1 ] && { printf 'ssid=%s\nmdp=%s\n' "$ssid" "$mdp"; exit 0; }
+    if [ -n "$ssid" ] && command -v nmcli >/dev/null; then
+      if [ -n "$mdp" ]; then r=$(nmcli device wifi connect "$ssid" password "$mdp" 2>&1)
+      else r=$(nmcli device wifi connect "$ssid" 2>&1); fi
+      case "$r" in
+        *successfully*|*succès*|*activée*) notifier "Connecté à « $ssid »" "Le réseau est enregistré." ;;
+        *) notifier "Connexion impossible à « $ssid »" "Le réseau n'est peut-être pas à portée." ;;
+      esac
+    fi ;;
+  http://*|https://*)
+    copier "$code"
+    xdg-open "$code" >/dev/null 2>&1 &
+    notifier "Lien ouvert" "$code" ;;
+  otpauth://*)
+    copier "$code"
+    notifier "Code de double authentification copié" "Collez-le dans votre application d'authentification." ;;
+  *)
+    copier "$code"
+    notifier "Contenu du QR code copié" "$(printf '%s' "$code" | head -c 160)" ;;
+esac
+exit 0

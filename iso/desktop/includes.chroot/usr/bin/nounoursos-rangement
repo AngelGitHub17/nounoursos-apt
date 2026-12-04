@@ -1,0 +1,26 @@
+#!/usr/bin/python3
+"""Rangement du dossier Téléchargements (lancé chaque jour par nounoursos-rangement.timer).
+
+  nounoursos-rangement            applique les réglages s'il est activé
+  nounoursos-rangement --maintenant   range tout de suite, même désactivé
+"""
+import os
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import rangement as R  # noqa: E402
+
+conf = R.lire_conf()
+if conf.get("active") != "true" and "--maintenant" not in sys.argv:
+    sys.exit(0)
+partis, octets, tries = R.ranger(conf)
+if partis or tries:
+    morceaux = []
+    if partis:
+        morceaux.append(f"{partis} ancien{'s' if partis > 1 else ''} fichier{'s' if partis > 1 else ''} "
+                        f"à la Corbeille ({octets / 1024 ** 2:.0f} Mo)".replace(".", ","))
+    if tries:
+        morceaux.append(f"{tries} rangé{'s' if tries > 1 else ''} par type")
+    subprocess.run(["notify-send", "-a", "Rangement", "-i", "folder-download", "Téléchargements rangés",
+                    " · ".join(morceaux)], capture_output=True)
+print(partis, octets, tries)

@@ -1,0 +1,8 @@
+[Unit]
+Description=Rangement du dossier Téléchargements
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/bin/nounoursos-rangement

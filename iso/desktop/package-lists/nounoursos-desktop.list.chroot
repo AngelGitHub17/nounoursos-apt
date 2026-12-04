@@ -120,3 +120,6 @@ krdc
 python3-vdf
 gamemode
 python3-hivex
+zbar-tools
+python3-pyqt6.qtquick
+qml6-module-qtquick
