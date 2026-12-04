@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Service
+Name=Convertir
+MimeType=image/jpeg;image/png;image/webp;image/bmp;image/tiff;image/gif;image/heic;image/heif;image/avif;
+Actions=jpeg;png;webp;reduire
+X-KDE-Submenu=Convertir
+X-KDE-Priority=TopLevel
+Icon=document-export
+
+[Desktop Action jpeg]
+Name=En JPEG
+Icon=image-jpeg
+Exec=nounoursos-convertir jpeg %F
+
+[Desktop Action png]
+Name=En PNG
+Icon=image-png
+Exec=nounoursos-convertir png %F
+
+[Desktop Action webp]
+Name=En WebP (plus léger)
+Icon=image-x-generic
+Exec=nounoursos-convertir webp %F
+
+[Desktop Action reduire]
+Name=Réduire pour l'envoyer
+Icon=transform-scale
+Exec=nounoursos-convertir reduire-image %F

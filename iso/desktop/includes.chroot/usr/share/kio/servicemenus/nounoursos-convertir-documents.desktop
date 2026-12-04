@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+Name=Convertir
+MimeType=application/vnd.oasis.opendocument.text;application/vnd.oasis.opendocument.spreadsheet;application/vnd.oasis.opendocument.presentation;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/msword;application/vnd.ms-excel;application/vnd.ms-powerpoint;application/rtf;text/plain;
+Actions=pdf
+X-KDE-Submenu=Convertir
+X-KDE-Priority=TopLevel
+Icon=document-export
+
+[Desktop Action pdf]
+Name=En PDF
+Icon=application-pdf
+Exec=nounoursos-convertir pdf %F

@@ -204,8 +204,8 @@ class Assistant(Shell):
         nav.addWidget(self.next_b)
         self.body.addLayout(nav)
 
-        for build in (self.p_hello, self.p_look, self.p_layout, self.p_apps, self.p_compte, self.p_updates,
-                      self.p_done):
+        for build in (self.p_hello, self.p_recuperer, self.p_look, self.p_layout, self.p_apps, self.p_compte,
+                      self.p_updates, self.p_done):
             self.stack.addWidget(build())
         self.go(0)
 
@@ -336,6 +336,36 @@ class Assistant(Shell):
             row.addSpacing(18)
         row.addStretch()
         lay.addLayout(row)
+        lay.addStretch()
+        return w
+
+    def p_recuperer(self):
+        w, lay = self._page("Vous aviez un autre système ?",
+                            "Reprenez vos fichiers, vos applications et leurs réglages depuis Windows ou une autre "
+                            "distribution Linux, en quelques clics. L'ancien système n'est pas modifié.")
+        try:
+            from . import recuperation as Rc
+            trouves = [] if DEMO else [t for t in Rc.partitions() if t["type"] in ("windows", "linux", "chiffre")]
+        except Exception:
+            trouves = []
+        card = Card()
+        if trouves:
+            noms = sorted({ {"windows": "Windows", "linux": "Linux", "chiffre": "un disque chiffré"}[t["type"]]
+                           for t in trouves})
+            detail = "Trouvé sur cet ordinateur : " + ", ".join(noms) + "."
+        else:
+            detail = "Ancien disque branché en USB, sauvegarde ou dossier copié : tout fonctionne."
+        r = SettingRow("Récupérer mes affaires", detail, None, tile_icon("transform-move", "#2F6FDB", 32, "W"),
+                       chevron=True)
+        r.clicked.connect(lambda: subprocess.Popen(["nounoursos-recuperer"], start_new_session=True)
+                          if not DEMO else None)
+        card.add(r)
+        lay.addWidget(card)
+        lay.addWidget(label("Fichiers : documents, photos, musique, bureau. Applications : Discord, Spotify, Steam, "
+                            "OBS… installées ici, ou un équivalent (Photoshop → GIMP, Office → LibreOffice). "
+                            "Réglages : Firefox, scènes OBS, mondes Minecraft, jeux Steam.", "sub", wrap=True))
+        lay.addWidget(label("Vous pourrez aussi le faire plus tard : Paramètres › Applications › "
+                            "Récupérer une installation.", "sub", wrap=True))
         lay.addStretch()
         return w
 

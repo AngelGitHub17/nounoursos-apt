@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Service
+Name=Convertir
+MimeType=application/pdf;
+Actions=fusionner
+X-KDE-Submenu=Convertir
+X-KDE-Priority=TopLevel
+X-KDE-MinNumberOfUrls=2
+Icon=document-export
+
+[Desktop Action fusionner]
+Name=Fusionner en un seul PDF
+Icon=application-pdf
+Exec=nounoursos-convertir fusionner-pdf %F

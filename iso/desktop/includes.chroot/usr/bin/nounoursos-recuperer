@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Récupérer une installation : fichiers, applications et réglages d'un autre système (Windows ou Linux)."""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui.recuperer_ui import main  # noqa: E402
+sys.exit(main())

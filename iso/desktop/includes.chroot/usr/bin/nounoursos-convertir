@@ -1,0 +1,126 @@
+#!/usr/bin/python3
+"""Convertir des fichiers depuis le clic droit de Dolphin (menu « Convertir »).
+
+  nounoursos-convertir <format> <fichier>...
+  formats : jpeg png webp reduire-image | mp4 reduire-video mp3 | mp3-son ogg | pdf | fusionner-pdf
+
+Le résultat est écrit à côté de l'original, sans jamais l'écraser. Hors ligne : ffmpeg,
+LibreOffice (documents → PDF) et pdfunite (fusion de PDF).
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+IMAGE = {"jpeg": (".jpg", ["-q:v", "2"]), "png": (".png", []), "webp": (".webp", ["-quality", "88"]),
+         "reduire-image": (".jpg", ["-vf", "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease",
+                                    "-q:v", "4"])}
+VIDEO = {"mp4": (".mp4", ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-c:a", "aac", "-b:a", "160k",
+                          "-movflags", "+faststart", "-pix_fmt", "yuv420p"]),
+         "reduire-video": (".mp4", ["-vf", "scale=-2:'min(720,ih)'", "-c:v", "libx264", "-preset", "veryfast",
+                                    "-crf", "28", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+                                    "-pix_fmt", "yuv420p"]),
+         "mp3": (".mp3", ["-vn", "-c:a", "libmp3lame", "-q:a", "2"]),
+         "mp3-son": (".mp3", ["-vn", "-c:a", "libmp3lame", "-q:a", "2"]),
+         "ogg": (".ogg", ["-vn", "-c:a", "libvorbis", "-q:a", "6"])}
+NOMS = {"jpeg": "en JPEG", "png": "en PNG", "webp": "en WebP", "reduire-image": "réduites",
+        "mp4": "en MP4", "reduire-video": "réduites", "mp3": "en MP3", "mp3-son": "en MP3", "ogg": "en OGG",
+        "pdf": "en PDF", "fusionner-pdf": "fusionnés"}
+
+
+def libre(chemin):
+    """Nom libre à côté de l'original : « photo.jpg », sinon « photo (2).jpg »…"""
+    if not os.path.exists(chemin):
+        return chemin
+    base, ext = os.path.splitext(chemin)
+    i = 2
+    while os.path.exists(f"{base} ({i}){ext}"):
+        i += 1
+    return f"{base} ({i}){ext}"
+
+
+def sortie(fichier, ext, suffixe=""):
+    base = os.path.splitext(fichier)[0]
+    cible = base + suffixe + ext
+    if os.path.abspath(cible) == os.path.abspath(fichier):
+        cible = base + " (converti)" + ext
+    return libre(cible)
+
+
+def ffmpeg(fichier, cible, options):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", fichier, *options, cible],
+                       capture_output=True, text=True)
+    if r.returncode != 0 and os.path.exists(cible):
+        os.unlink(cible)
+    return r.returncode == 0
+
+
+def notifier(titre, texte, dossier=None):
+    if shutil.which("notify-send"):
+        cmd = ["notify-send", "-a", "Convertir", "-i", "document-export", titre, texte]
+        subprocess.run(cmd, capture_output=True)
+    else:
+        print(titre, ":", texte)
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__.strip())
+        return 2
+    fmt, fichiers = argv[0], [f for f in argv[1:] if os.path.isfile(f)]
+    reussis, rates, crees = 0, [], []
+    if fmt == "fusionner-pdf":
+        pdfs = sorted(fichiers, key=lambda f: os.path.basename(f).lower())
+        if len(pdfs) < 2:
+            notifier("Fusion impossible", "Sélectionnez au moins deux PDF.")
+            return 1
+        cible = libre(os.path.join(os.path.dirname(pdfs[0]), "PDF fusionnés.pdf"))
+        ok = subprocess.run(["pdfunite", *pdfs, cible], capture_output=True).returncode == 0
+        notifier("PDF fusionnés" if ok else "Fusion impossible",
+                 os.path.basename(cible) if ok else "Un des fichiers est peut-être protégé ou abîmé.")
+        return 0 if ok else 1
+    for f in fichiers:
+        if fmt in IMAGE:
+            ext, opts = IMAGE[fmt]
+            cible = sortie(f, ext, " (réduite)" if fmt == "reduire-image" else "")
+            ok = ffmpeg(f, cible, ["-frames:v", "1", "-update", "1", *opts])
+        elif fmt in VIDEO:
+            ext, opts = VIDEO[fmt]
+            cible = sortie(f, ext, " (réduite)" if fmt == "reduire-video" else "")
+            ok = ffmpeg(f, cible, opts)
+        elif fmt == "pdf":
+            soffice = shutil.which("soffice") or shutil.which("libreoffice")
+            if not soffice:
+                notifier("LibreOffice manquant", "Installez LibreOffice pour convertir des documents en PDF.")
+                return 1
+            dossier = os.path.dirname(os.path.abspath(f))
+            cible = sortie(f, ".pdf")
+            tmp = os.path.join(dossier, ".nounoursos-pdf-%d" % os.getpid())
+            os.makedirs(tmp, exist_ok=True)
+            r = subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", tmp, f],
+                               capture_output=True, timeout=300)
+            produit = os.path.join(tmp, os.path.splitext(os.path.basename(f))[0] + ".pdf")
+            ok = r.returncode == 0 and os.path.exists(produit)
+            if ok:
+                shutil.move(produit, cible)
+            shutil.rmtree(tmp, ignore_errors=True)
+        else:
+            print("Format inconnu :", fmt, file=sys.stderr)
+            return 2
+        if ok:
+            reussis += 1
+            crees.append(cible)
+        else:
+            rates.append(os.path.basename(f))
+    if reussis == 1 and not rates:
+        notifier("Converti " + NOMS.get(fmt, ""), os.path.basename(crees[0]))
+    elif reussis:
+        notifier(f"{reussis} fichiers convertis " + NOMS.get(fmt, ""),
+                 ("Pas réussi : " + ", ".join(rates)) if rates else "À côté des originaux.")
+    else:
+        notifier("Conversion impossible", ", ".join(rates) or "Aucun fichier.")
+    return 0 if not rates else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

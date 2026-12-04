@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Service
+Name=Convertir
+MimeType=audio/flac;audio/x-wav;audio/wav;audio/ogg;audio/x-vorbis+ogg;audio/mp4;audio/aac;audio/x-m4a;audio/x-ms-wma;audio/opus;audio/mpeg;
+Actions=mp3;ogg
+X-KDE-Submenu=Convertir
+X-KDE-Priority=TopLevel
+Icon=document-export
+
+[Desktop Action mp3]
+Name=En MP3
+Icon=audio-mp3
+Exec=nounoursos-convertir mp3-son %F
+
+[Desktop Action ogg]
+Name=En OGG
+Icon=audio-x-generic
+Exec=nounoursos-convertir ogg %F

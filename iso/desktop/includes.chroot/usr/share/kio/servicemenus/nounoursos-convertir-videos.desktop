@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Service
+Name=Convertir
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/x-flv;video/mpeg;video/3gpp;video/x-ms-wmv;
+Actions=mp4;reduire;mp3
+X-KDE-Submenu=Convertir
+X-KDE-Priority=TopLevel
+Icon=document-export
+
+[Desktop Action mp4]
+Name=En MP4 (lisible partout)
+Icon=video-mp4
+Exec=nounoursos-convertir mp4 %F
+
+[Desktop Action reduire]
+Name=Réduire pour l'envoyer (720p)
+Icon=transform-scale
+Exec=nounoursos-convertir reduire-video %F
+
+[Desktop Action mp3]
+Name=Extraire le son (MP3)
+Icon=audio-mp3
+Exec=nounoursos-convertir mp3 %F

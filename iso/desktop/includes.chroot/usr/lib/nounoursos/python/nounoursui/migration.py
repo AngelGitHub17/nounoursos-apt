@@ -173,8 +173,9 @@ def _firefox(places, navigateur="Firefox"):
     return [(navigateur, dossier or "", titre or url, url) for titre, url, dossier in lignes]
 
 
-def favoris(racine, compte):
-    base = os.path.join(racine, "Users", compte, "AppData")
+def favoris(racine, compte, profil=None):
+    """Favoris des navigateurs d'un compte (`profil` : dossier du compte, s'il n'est pas dans Users)."""
+    base = os.path.join(profil or os.path.join(racine, "Users", compte), "AppData")
     trouves = []
     for nom, rel in (("Edge", "Local/Microsoft/Edge/User Data"), ("Chrome", "Local/Google/Chrome/User Data"),
                      ("Brave", "Local/BraveSoftware/Brave-Browser/User Data"), ("Opera", "Roaming/Opera Software")):

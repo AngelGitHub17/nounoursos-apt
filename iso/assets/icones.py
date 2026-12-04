@@ -56,6 +56,7 @@ GLYPHS = {
     "veille": (INDIGO, f'<path {F} d="M15.5 3.5a8.5 8.5 0 1 0 5 13.3 7 7 0 0 1-5-13.3z"/><path {F} d="M8 5l.6 1.6 1.6.6-1.6.6L8 9.4l-.6-1.6L5.8 7.2l1.6-.6z"/>'),
     "empreinte": (PINK, f'<path {S} d="M5.5 9.5a7 7 0 0 1 13 0"/><path {S} d="M8.2 18.5c1-1.8 1.3-3.7 1.3-6.5a2.5 2.5 0 0 1 5 0c0 3-.4 5.4-1.6 7.8"/><path {S} d="M12 12c0 3.2-.6 6-2.2 8.3"/><path {S} d="M17.5 13.5c-.2 2.2-.7 4-1.5 5.6"/><path {S} d="M5.2 14c.6-1.1.9-2.3.9-3.6"/>'),
     "sauvegarde": (BLUE, f'<path {S} d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.6 6 6 0 0 0-11.5 1.4A3.6 3.6 0 0 0 7 18.5z"/><path {S} d="M12 16v-5.5M9.6 12.8L12 10.4l2.4 2.4"/>'),
+    "sante": (GREEN, f'<path {S} d="M3 12h4l2.5-5 4 10 2.5-5H21"/>'),
     "airplay": (BLUE, f'<rect {S} x="3.5" y="4.5" width="17" height="11" rx="2"/><path {F} d="M12 14.5l4.2 5h-8.4z"/>'),
     "recherchefichiers": (GREY, f'<path {S} d="M6.5 3.5h7l4 4v4"/><path {S} d="M6.5 3.5v17h5"/><circle {S} cx="16" cy="16" r="3.2"/><path {S} d="M18.4 18.4l2.6 2.6"/>'),
     "batterie": (GREEN, f'<rect {S} x="3.5" y="7.5" width="15" height="9" rx="2"/><path {S} d="M20.5 10.5v3"/><rect {F} x="5.5" y="9.5" width="8.5" height="5" rx="1"/>'),

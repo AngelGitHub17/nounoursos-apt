@@ -123,11 +123,11 @@ jobs:
             [ -f "nouveautes/${VERSION}.md" ] && cat "nouveautes/${VERSION}.md" && echo
             echo "### Télécharger"
             echo
-            echo "- **NounoursOS ${MAJEUR}** (bureau KDE) : \`NounoursOS-desktop-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS ${MAJEUR} NT** (bureau + programmes Windows) : \`NounoursOS-nt-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS ${MAJEUR} Server** : \`NounoursOS-server-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS ${MAJEUR} for POS** (poste de caisse) : \`NounoursOS-pos-${VERSION}-amd64.iso\`"
-            echo "- **NounoursOS ${MAJEUR} for POS Server** (serveur de magasin) : \`NounoursOS-pos-server-${VERSION}-amd64.iso\`"
+            echo "- **${NOM}** (bureau KDE) : \`NounoursOS-desktop-${VERSION}-amd64.iso\`"
+            echo "- **${NOM} NT** (bureau + programmes Windows) : \`NounoursOS-nt-${VERSION}-amd64.iso\`"
+            echo "- **${NOM} Server** : \`NounoursOS-server-${VERSION}-amd64.iso\`"
+            echo "- **${NOM} for POS** (poste de caisse) : \`NounoursOS-pos-${VERSION}-amd64.iso\`"
+            echo "- **${NOM} for POS Server** (serveur de magasin) : \`NounoursOS-pos-server-${VERSION}-amd64.iso\`"
             echo
             echo "Copier l'ISO sur une clé USB avec Rufus (mode DD), Balena Etcher ou \`dd\`."
             if ls sortie/*.part* >/dev/null 2>&1; then

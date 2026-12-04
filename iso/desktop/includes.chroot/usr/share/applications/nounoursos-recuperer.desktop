@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Récupérer une installation
+GenericName=Transfert depuis Windows ou Linux
+Comment=Reprendre ses fichiers, ses applications et leurs réglages depuis un autre système
+Exec=nounoursos-recuperer %f
+Icon=transform-move
+Categories=System;
+Keywords=migration;windows;linux;ubuntu;transfert;recuperer;ancien;ordinateur;importer;fichiers;applications;
+StartupNotify=true

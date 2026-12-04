@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.0 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.1 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -180,6 +180,19 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       utilisateur, résultats « Dans vos fichiers » dans KRunner, page Paramètres, intention de l'assistant)
 - [x] Recopie d'écran AirPlay (UxPlay, `nounoursos-airplay` + service utilisateur, service `airplay` du pare-feu)
 - [x] Versions précédentes (`versions.py` : Capsule + Snapper ; menu de service Dolphin `nounoursos-versions`)
+
+### Fait (3.1)
+- [x] Récupérer une installation (`recuperation.py` sans Qt + `recuperer_ui.py`, `nounoursos-recuperer`) :
+      partitions Windows/Linux (Btrfs `@`/`@home`, `root`/`home`) ou dossier, montage lecture seule (udisksctl),
+      fichiers XDG, applis (menu Démarrer + registre via python3-hivex ; dpkg manuels + .desktop, Snap, Flatpak ;
+      table `WINDOWS`/`SNAPS` → `C` = apt ou Flathub ; AppStream pour les autres distributions), réglages
+      `REGLAGES` (profils Mozilla ajoutés à côté, Default=1 ; Steam : common + manifestes). Helper root
+      `magasin installer-plusieurs`. Étape dans Bienvenue, page Paramètres « migration », intention de l'assistant.
+      Test : `/tmp/faux.sh` (faux Windows + faux Ubuntu Btrfs) puis analyser/fichiers/reglages/applications/copier
+- [x] Convertir (clic droit Dolphin : `nounoursos-convertir`, menus `nounoursos-convertir-*.desktop`, ffmpeg,
+      soffice, pdfunite ; jamais d'écrasement)
+- [x] Santé du système (`sante.py` : statvfs, `udisksctl dump` SMART Ata/NVMe en kelvins, hwmon, meminfo,
+      systemctl --failed, systemd-analyze, batterie ; page « sante » dans Système)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

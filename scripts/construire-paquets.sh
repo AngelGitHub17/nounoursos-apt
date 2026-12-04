@@ -129,8 +129,9 @@ if [ "$1" = "configure" ]; then
 fi
 exit 0
 EOF
-# Nom commercial : « NounoursOS 3 », « NounoursOS 3 Server »… (numéro de grande version)
-sed -i "s/@MAJEUR@/${VERSION%%.*}/g" "$P/DEBIAN/postinst"
+# Nom affiché : « NounoursOS 3 » pour une version X.0, « NounoursOS 3.1 » sinon
+case "$VERSION" in *.0) NOMVER="${VERSION%%.*}" ;; *) NOMVER="$VERSION" ;; esac
+sed -i "s/@MAJEUR@/${NOMVER}/g" "$P/DEBIAN/postinst"
 build "$P"
 
 # -----------------------------------------------------------------------------
@@ -259,7 +260,7 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon
+ ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon, python3-hivex, rsync, libnotify-bin
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,

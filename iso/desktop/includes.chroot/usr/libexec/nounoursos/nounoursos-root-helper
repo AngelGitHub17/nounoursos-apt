@@ -136,6 +136,24 @@ PY
   magasin)
     # Magasin NounoursOS : installer ou supprimer UN paquet Debian, sans jamais toucher au système NounoursOS
     a="$2"; p="$3"
+    if [ "$a" = installer-plusieurs ]; then
+      # Récupération d'une installation : plusieurs applications d'un coup (un seul mot de passe)
+      shift 2
+      [ $# -gt 0 ] || { echo "usage: magasin installer-plusieurs <paquet>..." >&2; exit 2; }
+      for p in "$@"; do
+        printf '%s' "$p" | grep -Eq '^[a-z0-9][a-z0-9.+-]+$' || { echo "Nom de paquet invalide : $p" >&2; exit 2; }
+      done
+      export DEBIAN_FRONTEND=noninteractive
+      # Un paquet absent du dépôt ne doit pas bloquer les autres : on garde ceux qui existent
+      dispo=""
+      for p in "$@"; do
+        if apt-cache show --no-all-versions "$p" >/dev/null 2>&1; then dispo="$dispo $p"; else echo "Introuvable : $p" >&2; fi
+      done
+      [ -n "$dispo" ] || exit 4
+      # shellcheck disable=SC2086
+      apt-get install -y $dispo
+      exit $?
+    fi
     case "$a" in installer|supprimer) ;; *) echo "usage: magasin installer|supprimer <paquet>" >&2; exit 2 ;; esac
     printf '%s' "$p" | grep -Eq '^[a-z0-9][a-z0-9.+-]+$' || { echo "Nom de paquet invalide" >&2; exit 2; }
     export DEBIAN_FRONTEND=noninteractive

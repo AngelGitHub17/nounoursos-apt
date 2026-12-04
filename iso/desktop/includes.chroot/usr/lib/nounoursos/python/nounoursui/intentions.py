@@ -296,6 +296,14 @@ def comprendre(phrase, catalogue=None):
                        "l'index se met à jour toutes les heures (Paramètres › Recherche dans les fichiers).")
     if re.search(r"\b(recopie|affiche|montre|projette) (l'ecran de )?(mon |l'|un )?(iphone|ipad|mac|ecran du telephone)\b|\bairplay\b", n):
         return Reponse("J'ouvre la recopie d'écran AirPlay.", ["nounoursos-parametres", "airplay"])
+    if re.search(r"\b(recupere|recuperer|transfere|transferer|importe|importer|migre|migrer)\b.*\b(windows|ubuntu|linux|mint|"
+                 r"fedora|ancien (pc|ordinateur|disque|systeme)|autre (pc|ordinateur|disque|systeme))\b", n) or \
+            re.search(r"\bvenir de windows\b", n):
+        return Reponse("J'ouvre la récupération : choisis l'ancien disque ou un dossier.", ["nounoursos-recuperer"])
+    if re.search(r"\b(sante|diagnostic|va bien|probleme|rame|lent|lente|chauffe|surchauffe)\b", n) and \
+            re.search(r"\b(ordi|ordinateur|pc|systeme|machine|disque|nounoursos)\b", n):
+        return Reponse("J'ouvre la santé du système : disques, température, mémoire et démarrage.",
+                       ["nounoursos-parametres", "sante"])
     if re.search(r"\b(nouvelle note|ajoute une note|post-?it|note adhesive)\b", n):
         return Reponse("Une note est posée sur le bureau.", ["nounoursos-note"])
     if re.search(r"\b(copie|copier|lis|lire|recupere) (le )?texte (de l'ecran|d'une image|a l'ecran)|\bocr\b", n):
