@@ -1,0 +1,28 @@
+#!/usr/bin/python3
+"""Mode présentation (Meta+Maj+P) : ni notification, ni écran de veille, ni mise en veille.
+
+  nounoursos-presentation [basculer] | activer | desactiver | etat
+"""
+import os
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import presentation as P  # noqa: E402
+
+cmd = (sys.argv[1:] or ["basculer"])[0]
+if cmd == "etat":
+    print("actif" if P.actif() else "inactif")
+    sys.exit(0)
+if cmd == "activer":
+    on = P.activer() or True
+elif cmd == "desactiver":
+    P.desactiver()
+    on = False
+elif cmd == "basculer":
+    on = P.basculer()
+else:
+    print(__doc__.strip())
+    sys.exit(2)
+subprocess.run(["notify-send", "-a", "Mode présentation", "-i", "video-display", "-t", "2500",
+                "Mode présentation activé" if on else "Mode présentation désactivé",
+                "Ni notification, ni écran de veille, ni mise en veille." if on else ""], capture_output=True)

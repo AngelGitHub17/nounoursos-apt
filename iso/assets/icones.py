@@ -56,6 +56,8 @@ GLYPHS = {
     "veille": (INDIGO, f'<path {F} d="M15.5 3.5a8.5 8.5 0 1 0 5 13.3 7 7 0 0 1-5-13.3z"/><path {F} d="M8 5l.6 1.6 1.6.6-1.6.6L8 9.4l-.6-1.6L5.8 7.2l1.6-.6z"/>'),
     "empreinte": (PINK, f'<path {S} d="M5.5 9.5a7 7 0 0 1 13 0"/><path {S} d="M8.2 18.5c1-1.8 1.3-3.7 1.3-6.5a2.5 2.5 0 0 1 5 0c0 3-.4 5.4-1.6 7.8"/><path {S} d="M12 12c0 3.2-.6 6-2.2 8.3"/><path {S} d="M17.5 13.5c-.2 2.2-.7 4-1.5 5.6"/><path {S} d="M5.2 14c.6-1.1.9-2.3.9-3.6"/>'),
     "sauvegarde": (BLUE, f'<path {S} d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.6 6 6 0 0 0-11.5 1.4A3.6 3.6 0 0 0 7 18.5z"/><path {S} d="M12 16v-5.5M9.6 12.8L12 10.4l2.4 2.4"/>'),
+    "extinction": (RED, f'<path {S} d="M12 4v7"/><path {S} d="M7.5 7a7 7 0 1 0 9 0"/>'),
+    "presentation": (PURPLE, f'<rect {S} x="3.5" y="5" width="17" height="11" rx="1.5"/><path {S} d="M12 16v3.5m-3.5 0h7"/>'),
     "rappels": (RED, f'<path {S} d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path {S} d="M10 20.5a2 2 0 0 0 4 0"/>'),
     "rangement": (GREEN, f'<path {S} d="M3.5 7.5h6l2 2h9v9.5h-17z"/><path {S} d="M12 11.5v5m-2.5-2.5 2.5 2.5 2.5-2.5"/>'),
     "sante": (GREEN, f'<path {S} d="M3 12h4l2.5-5 4 10 2.5-5H21"/>'),

@@ -1,0 +1,10 @@
+[Unit]
+Description=Applications Windows à installer dans WinBoat (vérification)
+ConditionPathExists=%h/.config/nounoursos/winboat-applis.json
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

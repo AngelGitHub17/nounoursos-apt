@@ -180,6 +180,44 @@ class Recuperer(QWidget):
         self.attendre("Lecture du dossier…", d)
         self.lancer(lambda: R.analyser(d), self.profils_trouves)
 
+    # --- Depuis l'installateur ---------------------------------------------------------------
+    PLAN_INSTALLATION = "/etc/nounoursos/installation-windows.json"
+    FAIT = os.path.expanduser("~/.config/nounoursos/recuperation-installation.fait")
+
+    @classmethod
+    def plan_installation(cls):
+        """Plan écrit par l'installateur (étape « Windows »), s'il n'a pas encore servi."""
+        if os.path.exists(cls.FAIT):
+            return None
+        try:
+            import json
+            with open(os.environ.get("NOUNOURSOS_PLAN_INSTALLATION", cls.PLAN_INSTALLATION), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    def depuis_installation(self):
+        plan = self.plan_installation()
+        if not plan:
+            return self.accueil()
+        self.plan = plan
+        self.preselection = {"linux": {(a.get("apt") or a.get("flatpak")) for a in plan.get("linux", [])},
+                             "winboat": {a["nom"] for a in plan.get("winboat", [])}}
+        uuid = (plan.get("partition") or {}).get("uuid")
+        part = next((p for p in R.partitions() if uuid and p.get("uuid") == uuid), None) if not DEMO else None
+        if plan.get("recuperer") and part:
+            return self.ouvrir_partition(part)
+        # Windows n'est plus là (disque effacé) ou fichiers non demandés : les applications seulement
+        self.profil = {"systeme": plan.get("systeme", "Windows"), "compte": ", ".join(plan.get("comptes", [])),
+                       "type": "windows", "base": "", "systeme_racine": None}
+        self.note_installation = ("Windows n'est plus sur le disque : ses fichiers n'ont pas pu être récupérés. "
+                                  "Vos applications, elles, peuvent l'être." if plan.get("recuperer") else None)
+        applis = [dict(a, cle="applis:" + (a.get("apt") or a.get("flatpak")), defaut=True)
+                  for a in plan.get("linux", [])]
+        winboat = [{"nom": a["nom"], "winget": a.get("winget"), "winboat_defaut": True, "linux": None,
+                    "deja_linux": False} for a in plan.get("winboat", [])]
+        self.choix(([], [], (applis, [], []), winboat), "")
+
     # --- 2. Compte -------------------------------------------------------------------------
     def profils_trouves(self, profils, erreur):
         if erreur or not profils:
@@ -189,6 +227,9 @@ class Recuperer(QWidget):
             return self.accueil()
         if len(profils) == 1:
             return self.choisir_profil(profils[0])
+        prevus = (getattr(self, "plan", None) or {}).get("comptes", [])
+        if len(prevus) == 1 and any(p["compte"] == prevus[0] for p in profils):
+            return self.choisir_profil(next(p for p in profils if p["compte"] == prevus[0]))
         pg = page("Quel compte ?", f"Plusieurs comptes existent sur {profils[0]['systeme']}.")
         card = Card()
         for p in profils:
@@ -204,7 +245,8 @@ class Recuperer(QWidget):
                       "Fichiers, applications installées et réglages : cela prend quelques secondes.")
 
         def inventaire():
-            return R.fichiers(profil), R.reglages(profil), R.applications(profil)
+            winboat = R.applis_windows(profil) if profil["type"] == "windows" else []
+            return R.fichiers(profil), R.reglages(profil), R.applications(profil), winboat
         self.lancer(inventaire, self.choix)
 
     # --- 3. Choix ---------------------------------------------------------------------------
@@ -212,7 +254,7 @@ class Recuperer(QWidget):
         if erreur:
             QMessageBox.warning(self, "Lecture impossible", erreur)
             return self.accueil()
-        fichiers, reglages, (applis, deja_la, introuvables) = res
+        fichiers, reglages, (applis, deja_la, introuvables), winboat = res
         self.deja_la, self.introuvables = deja_la, introuvables
         p = self.profil
         pg = page(f"Depuis {p['systeme']}", f"Compte « {p['compte']} ». Choisissez ce que vous voulez retrouver ici.")
@@ -235,6 +277,14 @@ class Recuperer(QWidget):
                 self.choix_elements.append((t, element, genre))
             pg.body.addWidget(card)
 
+        pre = getattr(self, "preselection", None)
+        if pre:
+            for a in applis:
+                a["defaut"] = (a.get("apt") or a.get("flatpak")) in pre["linux"]
+            for a in winboat:
+                a["winboat_defaut"] = a["nom"] in pre["winboat"]
+        if getattr(self, "note_installation", None):
+            pg.body.addWidget(label(self.note_installation, "sub", wrap=True))
         bloc("Vos fichiers", "Copiés dans vos dossiers ; un fichier qui existe déjà ici n'est jamais remplacé.",
              [(f["titre"], taille(f["taille"], f["exacte"]), f, "copie", True, icone(ICONES.get(f["cle"], "folder"), 28))
               for f in fichiers])
@@ -246,6 +296,17 @@ class Recuperer(QWidget):
         if deja_la:
             pg.body.addWidget(label("Déjà présentes sur NounoursOS : " + ", ".join(sorted(deja_la)) + ".", "sub",
                                     wrap=True))
+        winboat = [a for a in winboat if R.utile_dans_winboat(a)]
+        if winboat:
+            from . import winboat_transfert as T
+            present = T.installe()
+            bloc("Garder dans WinBoat (version Windows)",
+                 "Les logiciels sans vraie version Linux (Photoshop, Office, Visual Studio…) sont réinstallés "
+                 "dans le Windows de WinBoat, qui s'ouvre comme une application de NounoursOS."
+                 + ("" if present else " WinBoat n'est pas installé : activez-le dans Paramètres › Fonctions, "
+                                       "l'installation se fera ensuite toute seule."),
+                 [(a["nom"], "Version Windows" + ("" if a["winget"] else " (recherchée par son nom)"), a, "winboat",
+                   a["winboat_defaut"], icone("winboat|preferences-system-windows", 28)) for a in winboat])
         bloc("Vos réglages", None,
              [(r["titre"], r["resume"] + (f" · {taille(r['taille'], r['exacte'])}" if r["taille"] else ""), r,
                "copie", r["defaut"], icone(ICONES.get(r["cle"], "preferences-other"), 28)) for r in reglages])
@@ -264,7 +325,7 @@ class Recuperer(QWidget):
 
     def maj_total(self, *_):
         a_copier = sum(e["taille"] for t, e, g in self.choix_elements if t.isChecked() and g == "copie")
-        n_applis = sum(1 for t, e, g in self.choix_elements if t.isChecked() and g == "appli")
+        n_applis = sum(1 for t, e, g in self.choix_elements if t.isChecked() and g in ("appli", "winboat"))
         libre = R.espace_libre()
         texte = f"À copier : {taille(a_copier)} · libre ici : {taille(libre)}"
         if n_applis:
@@ -277,6 +338,11 @@ class Recuperer(QWidget):
     def lancer_recuperation(self):
         self.a_copier = [e for t, e, g in self.choix_elements if t.isChecked() and g == "copie"]
         self.a_installer = [e for t, e, g in self.choix_elements if t.isChecked() and g == "appli"]
+        self.a_winboat = [e for t, e, g in self.choix_elements if t.isChecked() and g == "winboat"]
+        if self.a_winboat:
+            from . import winboat_transfert as T
+            T.ecrire_plan([{"nom": a["nom"], "winget": a["winget"]} for a in self.a_winboat],
+                          self.profil.get("systeme", "Windows"))
         self.faits, self.echecs = [], []
         pg = page("Récupération en cours…", "Vous pouvez continuer à utiliser l'ordinateur. Gardez la fenêtre ouverte.")
         self.etat = label("", "sub", wrap=True)
@@ -341,6 +407,9 @@ class Recuperer(QWidget):
     # --- 5. Fin ----------------------------------------------------------------------------------
     def termine(self):
         self.fermer_source()
+        if getattr(self, "plan", None):
+            os.makedirs(os.path.dirname(self.FAIT), exist_ok=True)
+            open(self.FAIT, "w").close()
         rapport = R.rapport(self.profil, self.faits, self.echecs, self.installes, self.deja_la, self.introuvables)
         pg = page("C'est fait", "Vos affaires sont arrivées." if not self.echecs else
                   "Presque tout est arrivé. Le compte rendu indique ce qui manque.")
@@ -359,6 +428,15 @@ class Recuperer(QWidget):
         if any(e["cle"] == "reglages:obs" for e in self.a_copier) and self.profil["type"] == "windows":
             conseils.append("Dans OBS, les sources qui pointaient vers un fichier de Windows (image, vidéo) sont "
                             "à rechoisir.")
+        if getattr(self, "a_winboat", None):
+            from . import winboat_transfert as T
+            n = len(self.a_winboat)
+            e = T.etat()
+            conseils.append(
+                f"{n} application{'s' if n > 1 else ''} Windows à installer dans WinBoat : "
+                + ("Windows est prêt, cliquez sur « Installer dans WinBoat »." if e == "pret" else
+                   "NounoursOS vous préviendra dès que le Windows de WinBoat sera prêt (ouvrez WinBoat une "
+                   "première fois pour l'installer)."))
         if self.introuvables:
             conseils.append("Sans équivalent trouvé : " + ", ".join(sorted(set(self.introuvables))) +
                             ". Cherchez-les dans le Magasin.")
@@ -366,6 +444,10 @@ class Recuperer(QWidget):
             pg.body.addWidget(label(c, "sub", wrap=True))
         bas = QHBoxLayout()
         bas.addStretch()
+        if getattr(self, "a_winboat", None):
+            from . import winboat_transfert as T
+            if T.etat() == "pret":
+                bas.addWidget(button("Installer dans WinBoat", slot=T.lancer))
         bas.addWidget(button("Compte rendu", slot=lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(rapport))))
         bas.addWidget(button("Ouvrir mes fichiers", slot=lambda: QDesktopServices.openUrl(
             QUrl.fromLocalFile(os.path.expanduser("~")))))
@@ -394,7 +476,9 @@ def main():
     app.setStyleSheet(stylesheet(scoped=True))
     w = Recuperer()
     w.show()
-    if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):     # nounoursos-recuperer <dossier>
+    if "--installation" in sys.argv:                        # choix faits dans l'installateur
+        w.depuis_installation()
+    elif len(sys.argv) > 1 and os.path.isdir(sys.argv[1]):     # nounoursos-recuperer <dossier>
         w.partition = None
         w.attendre("Lecture du dossier…", sys.argv[1])
         w.lancer(lambda: R.analyser(sys.argv[1]), w.profils_trouves)

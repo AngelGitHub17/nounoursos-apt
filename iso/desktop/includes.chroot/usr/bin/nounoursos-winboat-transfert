@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""Installer dans WinBoat les applications Windows gardées (plan écrit par l'installateur ou par
+« Récupérer une installation »).
+
+  nounoursos-winboat-transfert etat       sans-plan | fait | sans-winboat | windows-pas-pret | pret
+  nounoursos-winboat-transfert lancer     ouvre le script d'installation dans Windows (FreeRDP)
+  nounoursos-winboat-transfert verifier   minuteur : prévient quand Windows est prêt dans WinBoat
+"""
+import os
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import winboat_transfert as T  # noqa: E402
+
+DEJA = os.path.join(T.CONFIG, "winboat-applis.prevenu")
+
+
+def notifier_si_pret():
+    if T.etat() != "pret":
+        return
+    try:
+        if time.time() - os.path.getmtime(DEJA) < 86400:      # une fois par jour au plus
+            return
+    except OSError:
+        pass
+    open(DEJA, "w").close()
+    n = len(T.lire_plan()["applis"])
+    rep = subprocess.run(["notify-send", "-a", "WinBoat", "-i", "winboat", "--wait",
+                          "--action=installer=Installer maintenant", "--action=plus=Plus tard",
+                          "Windows est prêt dans WinBoat",
+                          f"Installer les {n} application{'s' if n > 1 else ''} Windows que vous avez gardée"
+                          f"{'s' if n > 1 else ''} ?"], capture_output=True, text=True).stdout.strip()
+    if rep == "installer":
+        T.lancer()
+
+
+def main(argv):
+    cmd = argv[0] if argv else "etat"
+    if cmd == "etat":
+        print(T.etat())
+    elif cmd == "lancer":
+        e = T.etat()
+        if e in ("pret", "windows-pas-pret") and T.lancer():
+            return 0
+        print({"sans-plan": "Aucune application à installer.", "fait": "Déjà fait.",
+               "sans-winboat": "WinBoat n'est pas encore installé ou configuré."}.get(e, e), file=sys.stderr)
+        return 1
+    elif cmd == "verifier":
+        notifier_si_pret()
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))

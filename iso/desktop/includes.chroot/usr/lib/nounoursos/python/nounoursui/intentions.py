@@ -209,6 +209,28 @@ def comprendre(phrase, catalogue=None):
         t = time.localtime()
         return Reponse(f"Nous sommes le {jours[t.tm_wday]} {t.tm_mday} {mois[t.tm_mon - 1]} {t.tm_year}.")
 
+    # Extinction programmée : « éteins l'ordinateur dans 1 heure », « à 23h », « annule l'extinction »
+    if re.search(r"\b(annule|annuler|arrete|stoppe)\b.*\bextinction\b", n):
+        from . import extinction as E
+        return Reponse("Extinction annulée." if E.annuler() else "Aucune extinction n'était prévue.")
+    if re.search(r"\b(eteins|eteindre|eteint|eteins-toi|extinction)\b", n) \
+            and not re.search(r"\b(wi-?fi|bluetooth|ecran|son|lumiere|micro|camera|notifications?)\b", n) \
+            and re.search(r"\bdans (\d+|une?)\b|\b(a|vers) (\d|minuit|midi)|\bce soir\b|\bcette nuit\b", n):
+        from . import extinction as E, rappels as Rp
+        res = Rp.comprendre(phrase)
+        if not res:
+            return Reponse("Je n'ai pas compris quand. Par exemple : « éteins l'ordinateur dans 1 heure ».")
+        ok, msg = E.programmer(res[1])
+        return Reponse(msg + (" Pour annuler : « annule l'extinction »." if ok else ""))
+    if re.search(r"\bmode presentation\b|\bje (presente|fais une presentation)\b", n):
+        if re.search(r"\b(desactive|arrete|quitte|coupe|fin)\b", n):
+            return Reponse("Mode présentation désactivé.", ["nounoursos-presentation", "desactiver"])
+        return Reponse("Mode présentation activé : ni notification, ni écran de veille, ni mise en veille.",
+                       ["nounoursos-presentation", "activer"])
+    if re.search(r"\b(envoie|envoyer|transfere|transferer|mets|mettre)\b.*\b(sur|vers|a|au) (mon |le )?(telephone|iphone|portable|smartphone|android)\b", n):
+        return Reponse("Fais un clic droit sur le fichier dans Dolphin, puis « Envoyer vers un téléphone » : un code QR "
+                       "apparaît, vise-le avec l'appareil photo du téléphone.")
+
     # Rappel daté : « rappelle-moi demain à 9h d'appeler Paul » (sans texte : c'est un minuteur)
     if re.search(r"\b(rappelle|rappeler|rappel|previens|fais-moi penser)\b", n):
         from . import rappels as R

@@ -187,13 +187,14 @@ def comprendre(phrase, maintenant=None):
 
     if jour is None and heure is None:
         return None
+    jour_donne = jour is not None
     heure = heure or (9, 0)
     jour = jour or maintenant.date()
     moment = dt.datetime.combine(jour, dt.time(*heure))
     if moment <= maintenant:
-        if re.search(r"\d", phrase) and jour == maintenant.date():
-            moment += dt.timedelta(days=1)          # « à 8h » alors qu'il est 10h : demain
-        elif moment <= maintenant:
+        if not jour_donne or (re.search(r"\d", phrase) and jour == maintenant.date()):
+            moment += dt.timedelta(days=1)          # « à 8h » ou « à minuit » alors qu'il est 10h : demain
+        else:
             return None
     return texte(), moment
 

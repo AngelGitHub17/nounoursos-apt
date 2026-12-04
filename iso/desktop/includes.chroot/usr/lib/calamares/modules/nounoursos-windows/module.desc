@@ -1,0 +1,6 @@
+# NounoursOS : applique les choix de l'étape « Windows » (applications gardées dans WinBoat, etc.)
+---
+type:       "job"
+name:       "nounoursos-windows"
+interface:  "python"
+script:     "main.py"

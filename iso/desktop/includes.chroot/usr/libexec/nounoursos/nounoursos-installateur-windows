@@ -1,0 +1,156 @@
+#!/usr/bin/python3
+"""Installateur NounoursOS : étape « Windows » (lancé en root juste avant Calamares).
+
+Cherche un Windows sur les disques (lecture seule), liste ses applications, puis :
+  - écrit /run/nounoursos/windows-detecte.json (lu par le module Calamares nounoursos-windows) ;
+  - génère /etc/calamares/modules/netinstall-windows.conf (cases à cocher) ;
+  - ajoute l'étape netinstall@windows et le module nounoursos-windows à settings.conf.
+Sans Windows, l'étape est retirée. Toute erreur laisse l'installateur tel quel.
+"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import recuperation as R  # noqa: E402
+
+ETC = os.environ.get("NOUNOURSOS_CALAMARES", "/etc/calamares")
+SORTIE = os.environ.get("NOUNOURSOS_WINDOWS_DETECTE", "/run/nounoursos/windows-detecte.json")
+
+
+def q(t):
+    return '"' + str(t).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def detecter():
+    """Premier Windows trouvé : {partition, systeme, comptes, applis} ou None."""
+    essai = os.environ.get("NOUNOURSOS_WINDOWS_RACINE")          # tests : une racine Windows copiée
+    parts = [{"chemin": "/dev/essai", "uuid": "ESSAI", "taille": 0, "type": "windows", "chiffre": False,
+              "montage": essai}] if essai else R.partitions()
+    for p in parts:
+        if p["type"] != "windows" or p["chiffre"]:
+            continue
+        try:
+            racine = R.ouvrir(p)
+        except Exception:
+            continue
+        try:
+            profils = [x for x in R.analyser(racine) if x["type"] == "windows"]
+            if not profils:
+                continue
+            applis, vus = [], set()
+            for prof in profils:
+                for a in R.applis_windows(prof):        # paquets déjà présents : ceux du live = NounoursOS
+                    if a["nom"].lower() in vus:
+                        continue
+                    vus.add(a["nom"].lower())
+                    applis.append(a)
+            return {"partition": {"chemin": p["chemin"], "uuid": p.get("uuid", ""), "taille": p["taille"]},
+                    "systeme": profils[0]["systeme"], "comptes": [x["compte"] for x in profils], "applis": applis}
+        finally:
+            try:
+                R.fermer(p)               # Calamares doit pouvoir repartitionner ce disque
+            except Exception:
+                pass
+    return None
+
+
+def netinstall(d):
+    out = ["# NounoursOS : généré au lancement de l'installateur (nounoursos-installateur-windows)", "---",
+           "groupsUrl: local", "required: false", "label:", "    sidebar: \"Windows\"",
+           f"    title: {q('Votre ' + d['systeme'] + ' : vos fichiers et vos applications')}", "groups:",
+           "  - name: \"Vos fichiers\"",
+           "    description: \"Documents, images, musique, bureau, favoris, réglages d'applications\"",
+           "    selected: true", "    expanded: true", "    subgroups:",
+           "      - name: \"Récupérer mes fichiers au premier démarrage\"",
+           "        description: \"Seulement si Windows reste sur le disque : choisissez « Installer à côté ». "
+           "En effaçant le disque, Windows et ses fichiers disparaissent.\"",
+           "        selected: true", "        packages: [ \"@win-recuperer\" ]"]
+    winboat = [(i, a) for i, a in enumerate(d["applis"]) if R.utile_dans_winboat(a)]
+    linux = [(i, a) for i, a in enumerate(d["applis"]) if a["linux"]]
+    if winboat:
+        out += ["  - name: \"Garder dans WinBoat (version Windows)\"",
+                "    description: \"Réinstallées dans le Windows de WinBoat, qui s'ouvre comme une application\"",
+                "    selected: true", "    expanded: true", "    subgroups:"]
+        for i, a in winboat:
+            out += [f"      - name: {q(a['nom'])}",
+                    f"        description: {q('Version Windows' + ('' if a['winget'] else ' (recherchée par son nom)'))}",
+                    f"        selected: {'true' if a['winboat_defaut'] else 'false'}",
+                    f"        packages: [ \"@winboat-app:{i}\" ]"]
+    if linux:
+        out += ["  - name: \"Installer pour Linux\"",
+                "    description: \"Version Linux ou équivalent, installée au premier démarrage\"",
+                "    selected: true", "    expanded: true", "    subgroups:"]
+        for i, a in linux:
+            c = a["linux"]
+            desc = (f"Équivalent de {a['nom']}" if c["equivalent"] else "Version Linux") + \
+                (" · Flathub" if c.get("flatpak") else "")
+            out += [f"      - name: {q(c['nom'] if c['equivalent'] else a['nom'])}",
+                    f"        description: {q(desc)}",
+                    f"        selected: {'true' if a['linux_defaut'] else 'false'}",
+                    f"        packages: [ \"@linux-app:{i}\" ]"]
+    return "\n".join(out) + "\n"
+
+
+def regler_settings(avec):
+    """Ajoute (ou retire) l'étape Windows dans settings.conf, sans toucher au reste."""
+    f = os.path.join(ETC, "settings.conf")
+    with open(f, encoding="utf-8") as fh:
+        lignes = fh.read().split("\n")
+    lignes = [l for l in lignes if l.strip() not in ("- netinstall@windows", "- nounoursos-windows")]
+    # Bloc d'instance
+    debut = next((i for i, l in enumerate(lignes) if l.startswith("# nounoursos-windows: début")), None)
+    if debut is not None:
+        fin = next(i for i in range(debut, len(lignes)) if lignes[i].startswith("# nounoursos-windows: fin"))
+        del lignes[debut:fin + 1]
+    if avec:
+        inst = ["- id: windows", "  module: netinstall", "  config: netinstall-windows.conf"]
+        i_inst = next((i for i, l in enumerate(lignes) if re.match(r"^instances:\s*$", l)), None)
+        if i_inst is None:
+            lignes = ["# nounoursos-windows: début", "instances:"] + inst + ["# nounoursos-windows: fin"] + lignes
+        else:
+            lignes[i_inst + 1:i_inst + 1] = ["# nounoursos-windows: début"] + inst + ["# nounoursos-windows: fin"]
+        # show : après « netinstall » (étape Fonctions), sinon avant « summary »
+        i_net = next((i for i, l in enumerate(lignes) if l.strip() == "- netinstall"), None)
+        i_sum = next((i for i, l in enumerate(lignes) if l.strip() == "- summary"), None)
+        cible = (i_net + 1) if i_net is not None else i_sum
+        if cible is None:
+            return False
+        indent = re.match(r"^(\s*)", lignes[cible - 1 if i_net is not None else cible]).group(1)
+        lignes.insert(cible, f"{indent}- netinstall@windows")
+        # exec : avant nounoursos-fonctions (qui retire ensuite les repères @), sinon avant packages
+        i_fn = next((i for i, l in enumerate(lignes) if l.strip() == "- nounoursos-fonctions"), None)
+        i_pk = next((i for i, l in enumerate(lignes) if l.strip() == "- packages"), None)
+        cible = i_fn if i_fn is not None else i_pk
+        if cible is None:
+            return False
+        indent = re.match(r"^(\s*)", lignes[cible]).group(1)
+        lignes.insert(cible, f"{indent}- nounoursos-windows")
+    with open(f, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lignes))
+    return True
+
+
+def main():
+    try:
+        d = detecter()
+    except Exception as e:
+        print("Détection de Windows impossible :", e, file=sys.stderr)
+        d = None
+    if not d or not (d["applis"] or d["comptes"]):
+        regler_settings(False)
+        print("Pas de Windows : étape retirée")
+        return 0
+    os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
+    with open(SORTIE, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(ETC, "modules", "netinstall-windows.conf"), "w", encoding="utf-8") as f:
+        f.write(netinstall(d))
+    regler_settings(True)
+    print(f"{d['systeme']} : {len(d['applis'])} applications, comptes {', '.join(d['comptes'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

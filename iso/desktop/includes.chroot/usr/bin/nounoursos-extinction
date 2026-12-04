@@ -1,0 +1,36 @@
+#!/usr/bin/python3
+"""Extinction programmée.
+
+  nounoursos-extinction dans 60        (minutes)
+  nounoursos-extinction a 23:00
+  nounoursos-extinction annuler | etat
+"""
+import datetime as dt
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import extinction as E  # noqa: E402
+
+a = sys.argv[1:]
+if a[:1] == ["dans"] and len(a) > 1 and a[1].isdigit():
+    ok, msg = E.programmer(dt.datetime.now() + dt.timedelta(minutes=int(a[1])))
+elif a[:1] == ["a"] and len(a) > 1:
+    h, _, m = a[1].partition(":")
+    cible = dt.datetime.now().replace(hour=int(h), minute=int(m or 0), second=0, microsecond=0)
+    if cible <= dt.datetime.now():
+        cible += dt.timedelta(days=1)
+    ok, msg = E.programmer(cible)
+elif a[:1] == ["annuler"]:
+    ok, msg = E.annuler(), "Extinction annulée."
+elif a[:1] == ["prevenir"]:
+    E.prevenir()
+    sys.exit(0)
+elif a[:1] in (["etat"], []):
+    m = E.etat()
+    print("Extinction prévue " + E.libelle(m) if m else "Aucune extinction prévue.")
+    sys.exit(0)
+else:
+    print(__doc__.strip())
+    sys.exit(2)
+print(msg)
+sys.exit(0 if ok else 1)

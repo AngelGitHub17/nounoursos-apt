@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Envoyer des fichiers vers un téléphone par code QR (clic droit › Envoyer vers un téléphone)."""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui.envoi import main  # noqa: E402
+sys.exit(main())

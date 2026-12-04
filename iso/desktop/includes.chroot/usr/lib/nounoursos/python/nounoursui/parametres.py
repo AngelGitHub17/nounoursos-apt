@@ -51,6 +51,10 @@ SECTIONS = [
       "pare-feu firewall ufw securite ports connexions entrantes bloquer public maison"),
      ("airplay", "Recopie d'écran (AirPlay)", "video-display|preferences-desktop-display", "#2F6FDB", "A", None, "",
       "airplay iphone ipad mac recopie ecran mirroring uxplay obs diffuser telephone apple"),
+     ("extinction", "Extinction programmée", "system-shutdown", "#E5484D", "E", None, "",
+      "extinction programmee eteindre minuterie shutdown arret soir nuit telechargement heure"),
+     ("presentation", "Mode présentation", "video-display", "#7B5BD6", "P", None, "",
+      "mode presentation projecteur film live stream veille notifications ne pas deranger reunion"),
      ("rappels", "Rappels", "appointment-soon|alarm-symbolic", "#E5484D", "R", None, "",
       "rappels rappel rappelle-moi date heure agenda penser oublier alarme notification"),
      ("rangement", "Rangement des téléchargements", "folder-download|folder", "#2E9E6B", "T", None, "",
@@ -179,8 +183,8 @@ BARRE = [
       ["reseau", "pointacces", "partage", "distance", "parefeu"]),
      ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
       ["telephone", "airplay", "imprimantes", "clavier", "souris", "pave", "disques"]),
-     ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume et écran de veille",
-      ["ecrans", "son", "veille"]),
+     ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume, écran de veille, présentation",
+      ["ecrans", "son", "veille", "presentation"]),
      ("cat-notifications", "Notifications", "notifications", "Alertes, concentration et rappels",
       ["notifications", "concentration", "rappels"])],
     [("cat-perso", "Personnalisation", "apparence", "Thème, fond d'écran, barre et icônes",
@@ -198,7 +202,7 @@ BARRE = [
       ["jeu", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
      ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
-      ["sante", "energie", "batterie", "nettoyage", "rangement", "langue", "date", "accessibilite", "session", "apropos",
+      ["sante", "energie", "extinction", "batterie", "nettoyage", "rangement", "langue", "date", "accessibilite", "session", "apropos",
        "tous"])],
 ]
 CATS = {c[0]: c for groupe in BARRE for c in groupe}
@@ -238,6 +242,8 @@ RESUMES = {
     "tous": "Chaque réglage du système, en liste",
     "sante": "Disques, température, mémoire, démarrage : tout va bien ?",
     "rappels": "« Rappelle-moi demain à 9 h d'appeler Paul »",
+    "extinction": "Éteindre l'ordinateur dans une heure, ou à 23 h",
+    "presentation": "Ni notification, ni écran de veille pendant une présentation",
     "rangement": "Les vieux téléchargements partent à la Corbeille",
 }
 
@@ -3331,6 +3337,88 @@ class Settings(QMainWindow):
         self._sy_fil = Fil()
         self._sy_fil.fini.connect(lambda m: self.sy_ligne.sub.setText(m))
         self._sy_fil.start()
+
+    # Extinction programmée -------------------------------------------------------------------
+    def page_extinction(self):
+        from . import extinction as Ex
+        from PyQt6.QtWidgets import QTimeEdit
+        from PyQt6.QtCore import QTime
+        import datetime as dt
+        pg = page("Extinction programmée", "L'ordinateur s'éteint tout seul, par exemple après un long "
+                                           "téléchargement ou en fin de soirée. Cinq minutes avant, une "
+                                           "notification permet d'annuler. L'assistant comprend aussi "
+                                           "« éteins l'ordinateur dans 1 heure ».")
+        self.ext_etat = label("", "sub", wrap=True)
+        card = Card()
+        rapides = QWidget()
+        rl = QHBoxLayout(rapides)
+        rl.setContentsMargins(0, 0, 0, 0)
+        for txt, minutes in (("30 min", 30), ("1 h", 60), ("2 h", 120), ("3 h", 180)):
+            rl.addWidget(button(txt, None, lambda _=False, m=minutes: self._ext_programmer(
+                dt.datetime.now() + dt.timedelta(minutes=m))))
+        card.add(SettingRow("Dans", None, rapides, real_icon("", 30, key="extinction")))
+        heure = QTimeEdit(QTime(23, 0))
+        heure.setDisplayFormat("HH:mm")
+        boite = QWidget()
+        bl = QHBoxLayout(boite)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(heure)
+
+        def a_heure():
+            t = heure.time()
+            m = dt.datetime.now().replace(hour=t.hour(), minute=t.minute(), second=0, microsecond=0)
+            if m <= dt.datetime.now():
+                m += dt.timedelta(days=1)
+            self._ext_programmer(m)
+        bl.addWidget(button("Programmer", "primary", a_heure))
+        card.add(SettingRow("À une heure précise", None, boite))
+        pg.body.addWidget(card)
+        pg.body.addWidget(self.ext_etat)
+        row = QHBoxLayout()
+        self.ext_annuler = button("Annuler l'extinction", None, lambda: (Ex.annuler(), self._ext_maj()))
+        row.addWidget(self.ext_annuler)
+        row.addStretch()
+        rw = QWidget()
+        rw.setLayout(row)
+        pg.body.addWidget(rw)
+        self._ext_maj()
+        return finish(pg)
+
+    def _ext_programmer(self, moment):
+        from . import extinction as Ex
+        if DEMO:
+            self.ext_etat.setText("L'ordinateur s'éteindra " + Ex.libelle(moment) + ".")
+            self.ext_annuler.setVisible(True)
+            return
+        ok, msg = Ex.programmer(moment)
+        self.ext_etat.setText(msg)
+        self._ext_maj(garder_message=True)
+
+    def _ext_maj(self, garder_message=False):
+        from . import extinction as Ex
+        m = None if DEMO else Ex.etat()
+        if not garder_message:
+            self.ext_etat.setText(("Extinction prévue " + Ex.libelle(m) + ".") if m else "Aucune extinction prévue.")
+        self.ext_annuler.setVisible(bool(m))
+
+    # Mode présentation -------------------------------------------------------------------------
+    def page_presentation(self):
+        from . import presentation as Pr
+        pg = page("Mode présentation", "Pour présenter sur un projecteur, regarder un film à plusieurs ou faire "
+                                       "un live : aucune notification ne s'affiche, l'écran de veille et la mise "
+                                       "en veille attendent. Raccourci : Meta+Maj+P.")
+        card = Card()
+        actif = Toggle(False if DEMO else Pr.actif())
+
+        def basculer(on):
+            if DEMO:
+                return
+            Pr.activer() if on else Pr.desactiver()
+        actif.toggled.connect(basculer)
+        card.add(SettingRow("Mode présentation", "Se désactive aussi en fermant la session.", actif,
+                            real_icon("", 30, key="presentation")))
+        pg.body.addWidget(card)
+        return finish(pg)
 
     # Rappels -------------------------------------------------------------------------------
     def page_rappels(self):

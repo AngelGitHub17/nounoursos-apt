@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.2 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.3 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -203,6 +203,24 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Lire un QR code à l'écran (`nounoursos-qr-ecran`, zbarimg, Meta+Maj+Q), partager le Wi-Fi (QR dans page_wifi)
 - [x] Rangement des téléchargements (`rangement.py`, minuteur quotidien, corbeille via gio, tri par type)
 - [x] Titres de section en minuscules (`titre_section()` dans `label(…, "section")`)
+
+### Fait (3.3)
+- [x] Applis Windows → WinBoat : `recuperation.applis_windows()` (table `WINGET`, `PAS_DANS_WINBOAT` : jeux et outils
+      de matériel restent sous Linux, `utile_dans_winboat()`), `winboat_transfert.py` (plan
+      `~/.config/nounoursos/winboat-applis.json`, script winget dans `~/WinBoat` = `\\host.lan\Data\WinBoat`,
+      lancement FreeRDP RemoteApp avec les identifiants du docker-compose de WinBoat, port 47273, santé
+      http://127.0.0.1:47271/health), `nounoursos-winboat-transfert` + minuteur (notification quand Windows est prêt).
+      WinBoat n'a pas d'API pour exécuter une commande : le script passe par RDP.
+- [x] Installateur : `nounoursos-installer` lance en root `nounoursos-installateur-windows` (détection, génère
+      `netinstall-windows.conf` et l'instance `netinstall@windows` dans settings.conf, ou la retire) ; module job
+      `nounoursos-windows` (avant nounoursos-fonctions : repères `@winboat-app:n`, `@linux-app:n`, `@win-recuperer`,
+      ajoute `@winboat` si besoin) → `/etc/nounoursos/installation-windows.json` + plan WinBoat du compte ;
+      premier démarrage : Bienvenue › `nounoursos-recuperer --installation` (partition retrouvée par UUID).
+      nounoursos-fonctions ignore les repères sans « @toujours ». Tests : `NOUNOURSOS_WINDOWS_RACINE=/tmp/fw`,
+      `NOUNOURSOS_CALAMARES=<copie>`, faux `libcalamares` ; rendu : `calamares -d -c` + lien branding /etc
+- [x] Envoyer vers un téléphone (`envoi.py`, serveur temporaire port 47380 + jeton, service pare-feu `envoi`),
+      extinction programmée (`extinction.py`, shutdown +N via logind, alerte 5 min avant), mode présentation
+      (`presentation.py`, kde-inhibit dans une unité utilisateur + Ne pas déranger de Concentration)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

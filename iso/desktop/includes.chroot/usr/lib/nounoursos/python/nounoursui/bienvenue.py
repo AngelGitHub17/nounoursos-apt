@@ -340,6 +340,32 @@ class Assistant(Shell):
         return w
 
     def p_recuperer(self):
+        from .recuperer_ui import Recuperer
+        plan = Recuperer.plan_installation()
+        if plan:
+            n_wb, n_lin = len(plan.get("winboat", [])), len(plan.get("linux", []))
+            morceaux = []
+            if plan.get("recuperer"):
+                morceaux.append("vos fichiers et réglages")
+            if n_lin:
+                morceaux.append(f"{n_lin} application{'s' if n_lin > 1 else ''} pour Linux")
+            if n_wb:
+                morceaux.append(f"{n_wb} application{'s' if n_wb > 1 else ''} Windows dans WinBoat")
+            w, lay = self._page(f"Vos affaires de {plan.get('systeme', 'Windows')}",
+                                "Pendant l'installation, vous avez choisi de récupérer " + ", ".join(morceaux) + ".")
+            card = Card()
+            r = SettingRow("Continuer la récupération", "Vos choix sont déjà cochés : il reste à valider.", None,
+                           tile_icon("transform-move", "#2F6FDB", 32, "W"), chevron=True)
+            r.clicked.connect(lambda: subprocess.Popen(["nounoursos-recuperer", "--installation"],
+                                                       start_new_session=True) if not DEMO else None)
+            card.add(r)
+            lay.addWidget(card)
+            if n_wb:
+                lay.addWidget(label("Les applications Windows s'installeront dans WinBoat dès que son Windows sera "
+                                    "prêt : ouvrez WinBoat une première fois, NounoursOS vous préviendra.", "sub",
+                                    wrap=True))
+            lay.addStretch()
+            return w
         w, lay = self._page("Vous aviez un autre système ?",
                             "Reprenez vos fichiers, vos applications et leurs réglages depuis Windows ou une autre "
                             "distribution Linux, en quelques clics. L'ancien système n'est pas modifié.")

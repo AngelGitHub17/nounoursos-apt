@@ -260,7 +260,7 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon, python3-hivex, rsync, libnotify-bin, zbar-tools
+ ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon, python3-hivex, rsync, libnotify-bin, zbar-tools, freerdp3-x11
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,
@@ -309,6 +309,14 @@ if [ "$1" = "configure" ]; then
     cp /usr/share/nounoursos/plymouth/watermark.png "$P/watermark.png"
     cp /usr/share/nounoursos/plymouth/nounoursos.plymouth "$P/nounoursos.plymouth"
     if command -v update-initramfs >/dev/null && [ -d /boot ]; then update-initramfs -u >/dev/null 2>&1 || true; fi
+  fi
+  # 3.3 : « Envoyer vers un téléphone » (port 47380, réseau local seulement). Les machines dont la liste
+  # de services du pare-feu a été personnalisée ne le reçoivent pas d'office : on l'ajoute une fois.
+  PF=/etc/nounoursos/parefeu.conf
+  if [ -x /usr/libexec/nounoursos/nounoursos-parefeu ] && grep -q '^services *=' "$PF" 2>/dev/null \
+     && ! grep -Eq '^services *=.*(^| )envoi( |$)' "$PF" && [ ! -e /etc/nounoursos/.parefeu-envoi-ajoute ]; then
+    /usr/libexec/nounoursos/nounoursos-parefeu service envoi on >/dev/null 2>&1 || true
+    touch /etc/nounoursos/.parefeu-envoi-ajoute
   fi
   # Polices de l'écran de démarrage : si une image de démarrage n'a pas Inter, Plymouth affiche
   # ses messages en carrés. On reconstruit chaque image qui ne l'a pas (hook nounoursos-polices).

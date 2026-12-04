@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Service
+Name=Envoyer vers un téléphone
+MimeType=all/allfiles;
+Actions=envoyer
+X-KDE-Priority=TopLevel
+Icon=smartphone
+
+[Desktop Action envoyer]
+Name=Envoyer vers un téléphone (code QR)
+Icon=smartphone
+Exec=nounoursos-envoyer-telephone %F

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mode présentation
+Comment=Ni notification, ni écran de veille, ni mise en veille : pour présenter, regarder un film ou faire un live
+Exec=nounoursos-presentation basculer
+Icon=video-display
+Categories=Utility;
+Keywords=presentation;projecteur;film;live;veille;notifications;ne pas deranger;
+X-KDE-Shortcuts=Meta+Shift+P
+StartupNotify=false

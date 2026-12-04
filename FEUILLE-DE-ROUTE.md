@@ -62,6 +62,10 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
 - Thème Verre façon Liquid Glass, interface sans emoji
 
+## 3.3 ✅
+- Étape « Windows » dans l'installateur : applications gardées dans WinBoat (winget) ou installées pour Linux
+- Envoyer vers un téléphone, extinction programmée, mode présentation
+
 ## 3.2 ✅
 - Nouvel écran de veille (photos, horloge, noir), rappels, lire un QR code, partager le Wi-Fi, rangement des téléchargements
 

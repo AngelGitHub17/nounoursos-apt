@@ -52,7 +52,9 @@ def _choisies():
         if any(k in nouv for k in ("install", "try_install", "remove", "try_remove", "localInstall")):
             garder.append(nouv)
     gs.insert("packageOperations", garder)
-    return vus if trouve else None
+    # Les repères de l'étape « Windows » (@winboat-app:…) ne sont pas des fonctions : sans le
+    # repère « @toujours », l'étape Fonctions n'a rien transmis et tout doit rester actif.
+    return vus if trouve and "toujours" in vus else None
 
 
 def _ecrire(racine, chemin, texte):

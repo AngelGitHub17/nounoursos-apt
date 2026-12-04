@@ -52,7 +52,7 @@ def _peripheriques_du_systeme():
 def partitions():
     """Installations possibles sur les disques : [{chemin, nom, taille, fs, type, montage, chiffre}]."""
     try:
-        out = subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,FSTYPE,LABEL,SIZE,MOUNTPOINTS,MODEL"],
+        out = subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,FSTYPE,LABEL,UUID,SIZE,MOUNTPOINTS,MODEL"],
                              capture_output=True, text=True, timeout=10).stdout
         arbre = json.loads(out or "{}").get("blockdevices", [])
     except (OSError, ValueError, subprocess.TimeoutExpired):
@@ -72,6 +72,7 @@ def partitions():
                          "chiffre" if fs == "crypto_luks" else None)
                 if genre:
                     res.append({"chemin": chemin, "nom": n.get("label") or "", "taille": int(n.get("size") or 0),
+                                "uuid": n.get("uuid") or "",
                                 "fs": fs, "type": genre, "montage": montages[0] if montages else None,
                                 "modele": (modele_n or "").strip(), "chiffre": fs in ("bitlocker", "crypto_luks")})
             parcourir(n.get("children") or [], modele_n)
@@ -426,6 +427,7 @@ C = {
     "virtmanager": ("Gestionnaire de machines virtuelles", "apt:virt-manager"),
     "steam": ("Steam", "fp:com.valvesoftware.Steam"), "heroic": ("Heroic (Epic Games, GOG, Amazon)", "fp:com.heroicgameslauncher.hgl"),
     "lutris": ("Lutris", "fp:net.lutris.Lutris"), "prism": ("Prism Launcher (Minecraft)", "fp:org.prismlauncher.PrismLauncher"),
+    "minecraft": ("Minecraft Launcher", "fp:com.mojang.Minecraft"),
     "retroarch": ("RetroArch", "apt:retroarch"), "dolphinemu": ("Dolphin (émulateur)", "fp:org.DolphinEmu.dolphin-emu"),
     "parsec": ("Parsec", "fp:com.parsecgaming.parsec"), "moonlight": ("Moonlight", "fp:com.moonlight_stream.Moonlight"),
     "qbittorrent": ("qBittorrent", "apt:qbittorrent"), "rustdesk": ("RustDesk", "fp:com.rustdesk.RustDesk"),
@@ -474,7 +476,7 @@ WINDOWS = [
     (r"virtualbox|vmware", "virtmanager", True),
     (r"^steam$|^steam\b", "steam", False), (r"epic games|^gog galaxy", "heroic", True),
     (r"^ea app$|^ea$|^origin\b|ubisoft connect|^uplay\b|battle\.?net|rockstar games launcher|amazon games", "lutris", True),
-    (r"minecraft", "prism", True), (r"^retroarch\b", "retroarch", False), (r"^dolphin\b", "dolphinemu", False),
+    (r"minecraft", "minecraft", False), (r"^retroarch\b", "retroarch", False), (r"^dolphin\b", "dolphinemu", False),
     (r"^parsec\b", "parsec", False), (r"^moonlight\b|geforce now", "moonlight", True),
     (r"qbittorrent|utorrent|bittorrent|vuze", "qbittorrent", True),
     (r"teamviewer|anydesk|^rustdesk\b", "rustdesk", True), (r"keepass", "keepassxc", True),
@@ -523,6 +525,132 @@ IGNORER_LINUX = re.compile(
     r"synaptic|gdebi|pavucontrol|blueman|system-config|org\.fedoraproject|fedora|anaconda|manjaro|pamac|"
     r"mintinstall|mint|timeshift|calamares|install-debian|winboat|nounours)",
     re.I)
+
+
+# Identifiants winget (Windows) : pour réinstaller la version Windows dans WinBoat
+WINGET = [
+    (r"photoshop", "Adobe.CreativeCloud"), (r"illustrator|premiere|after effects|lightroom|adobe creative",
+                                             "Adobe.CreativeCloud"),
+    (r"acrobat reader|adobe acrobat", "Adobe.Acrobat.Reader.64-bit"),
+    (r"microsoft (office|365)|^word$|^excel$|^powerpoint$|^outlook$|^onenote$|^access$|^publisher$",
+     "Microsoft.Office"),
+    (r"^visual studio code|^vs ?code", "Microsoft.VisualStudioCode"),
+    (r"^visual studio( 20\d\d)?( community)?\b", "Microsoft.VisualStudio.2022.Community"),
+    (r"\.net( desktop)? (sdk|runtime)|^microsoft \.net sdk", "Microsoft.DotNet.SDK.8"),
+    (r"notepad\+\+", "Notepad++.Notepad++"), (r"paint\.net|paint net", "dotPDN.PaintDotNet"),
+    (r"^7-?zip", "7zip.7zip"), (r"^winrar", "RARLab.WinRAR"), (r"^itunes", "Apple.iTunes"),
+    (r"foobar2000", "PeterPawlowski.foobar2000"), (r"musicbee", "MusicBee.MusicBee"), (r"potplayer", "Daum.PotPlayer"),
+    (r"k lite", "CodecGuide.K-LiteCodecPack.Standard"), (r"microsoft teams|^teams\b", "Microsoft.Teams"),
+    (r"heidisql", "HeidiSQL.HeidiSQL"), (r"mysql workbench", "Oracle.MySQLWorkbench"),
+    (r"sql server management|ssms", "Microsoft.SQLServerManagementStudio"), (r"^winscp", "WinSCP.WinSCP"),
+    (r"mobaxterm", "Mobatek.MobaXterm"), (r"^putty", "PuTTY.PuTTY"), (r"teamviewer", "TeamViewer.TeamViewer"),
+    (r"anydesk", "AnyDesk.AnyDesk"), (r"sharex", "ShareX.ShareX"), (r"greenshot", "Greenshot.Greenshot"),
+    (r"^rufus", "Rufus.Rufus"), (r"etcher", "Balena.Etcher"), (r"voicemeeter", "VB-Audio.Voicemeeter"),
+    (r"logitech g ?hub", "Logitech.GHUB"), (r"icue", "Corsair.iCUE.5"), (r"stream ?deck", "Elgato.StreamDeck"),
+    (r"streamlabs", "Streamlabs.Streamlabs"), (r"^ea app$|^ea$|ea desktop", "ElectronicArts.EADesktop"),
+    (r"ubisoft connect|^uplay", "Ubisoft.Connect"), (r"battle\.?net", "Blizzard.BattleNet"),
+    (r"epic games", "EpicGames.EpicGamesLauncher"), (r"gog galaxy", "GOG.Galaxy"), (r"^discord", "Discord.Discord"),
+    (r"^spotify", "Spotify.Spotify"), (r"^google chrome", "Google.Chrome"), (r"firefox", "Mozilla.Firefox"),
+    (r"^vlc|vlc media player", "VideoLAN.VLC"), (r"^obs studio|^obs\b", "OBSProject.OBSStudio"),
+    (r"^git( for windows| bash|$)", "Git.Git"), (r"github desktop", "GitHub.GitHubDesktop"), (r"^steam$", "Valve.Steam"),
+    (r"^zoom", "Zoom.Zoom"), (r"^slack", "SlackTechnologies.Slack"), (r"^telegram", "Telegram.TelegramDesktop"),
+    (r"^audacity", "Audacity.Audacity"), (r"^gimp", "GIMP.GIMP"), (r"^krita", "KDE.Krita"),
+    (r"^inkscape", "Inkscape.Inkscape"), (r"^blender", "BlenderFoundation.Blender"), (r"handbrake", "HandBrake.HandBrake"),
+    (r"^libreoffice", "TheDocumentFoundation.LibreOffice"), (r"capcut", "ByteDance.CapCut"),
+    (r"camtasia", "TechSmith.Camtasia"), (r"fl studio", "ImageLine.FLStudio"), (r"unity hub", "Unity.UnityHub"),
+    (r"^godot", "GodotEngine.GodotEngine"), (r"^node\.?js", "OpenJS.NodeJS.LTS"),
+    (r"temurin|openjdk|^java\b", "EclipseAdoptium.Temurin.21.JDK"), (r"^python 3", "Python.Python.3.12"),
+    (r"jetbrains rider|^rider\b", "JetBrains.Rider"), (r"intellij", "JetBrains.IntelliJIDEA.Community"),
+    (r"pycharm", "JetBrains.PyCharm.Community"), (r"android studio", "Google.AndroidStudio"),
+    (r"^postman", "Postman.Postman"), (r"filezilla", "TimKosse.FileZilla.Client"),
+    (r"wireshark", "WiresharkFoundation.Wireshark"), (r"qbittorrent", "qBittorrent.qBittorrent"),
+    (r"^keepass\b|keepass 2", "DominikReichl.KeePass"), (r"bitwarden", "Bitwarden.Bitwarden"),
+    (r"^dropbox", "Dropbox.Dropbox"), (r"^nextcloud", "Nextcloud.NextcloudDesktop"), (r"proton ?vpn", "Proton.ProtonVPN"),
+    (r"^parsec", "Parsec.Parsec"), (r"^brave", "Brave.Brave"), (r"^opera gx", "Opera.OperaGX"), (r"^opera\b", "Opera.Opera"),
+    (r"^vivaldi", "Vivaldi.Vivaldi"), (r"^notion\b", "Notion.Notion"), (r"^obsidian", "Obsidian.Obsidian"),
+    (r"^calibre", "calibre.calibre"), (r"mkvtoolnix", "MoritzBunkus.MKVToolNix"), (r"^arduino", "ArduinoSA.IDE.stable"),
+    (r"ultimaker cura|^cura\b", "UltiMaker.Cura"), (r"^freecad", "FreeCAD.FreeCAD"), (r"^kicad", "KiCad.KiCad"),
+    (r"^anki\b", "Anki.Anki"), (r"minecraft launcher|^minecraft$", "Mojang.MinecraftLauncher"),
+    (r"^signal\b", "OpenWhisperSystems.Signal"), (r"^element\b", "Element.Element"),
+]
+# Ce qui ne sert à rien dans WinBoat (déjà fourni par Windows, ou qui demande un vrai PC)
+# Jeux (une machine virtuelle sans carte graphique les ferait ramer : Heroic ou Lutris s'en chargent sous
+# Linux) et outils de matériel (le périphérique est branché côté Linux) : l'équivalent Linux est le bon choix.
+PAS_DANS_WINBOAT = re.compile(r"(^microsoft edge|virtualbox|vmware|docker desktop|hyper-v|wsl|geforce|"
+                              r"msi afterburner|cpu-z|gpu-z|hwmonitor|crystaldisk|ccleaner|everything$|"
+                              r"minecraft|epic games|gog galaxy|^ea app$|^ea$|ubisoft|uplay|battle\.?net|rockstar|"
+                              r"amazon games|stream ?deck|g ?hub|icue|razer|steelseries|voicemeeter|signalrgb|"
+                              r"aura sync|mystic light|nvidia broadcast)")
+
+
+def utile_dans_winboat(a):
+    """Proposer cette application dans WinBoat ? Pas quand elle existe vraiment sous Linux."""
+    if a.get("winboat_doublon"):
+        return False
+    if a["winboat_defaut"]:
+        return True
+    lin = a.get("linux")
+    native = (lin is not None and not lin["equivalent"]) or (a.get("deja_linux") and not lin)
+    return not native and not PAS_DANS_WINBOAT.search(_norm(a["nom"]))
+
+
+def _winget(n):
+    for motif, ident in WINGET:
+        if re.search(motif, n):
+            return ident
+    return None
+
+
+def applis_windows(profil, deja=None):
+    """Chaque application de l'ancien Windows, avec ses deux possibilités :
+
+    [{nom, linux: cible|None, winget: id|None, linux_defaut, winboat_defaut}]
+      linux   : version Linux (ou équivalent) à installer ici, None si déjà présente ou inconnue
+      winget  : identifiant pour la réinstaller dans WinBoat (None : recherche par le nom)
+    Par défaut : une application qui existe vraiment sous Linux s'installe sous Linux ; une
+    application sans version Linux (Photoshop, Office, Visual Studio…) va dans WinBoat.
+    """
+    debs, fps = deja if deja is not None else _installes()
+    registre = set(_norm(n) for n in _registre_windows(profil))
+    res, vus = [], set()
+    for nom in _registre_windows(profil) + _menu_demarrer(profil):
+        n = _norm(nom)
+        if not n or n in vus or IGNORER_WINDOWS.search(n):
+            continue
+        vus.add(n)
+        cible = None
+        for motif, cle, equiv in WINDOWS:
+            if re.search(motif, n):
+                cible = _cible(cle, nom, equiv)
+                break
+        winget = _winget(n)
+        if cible is None and winget is None and n not in registre:
+            continue                              # simple raccourci inconnu : sans doute pas une application
+        deja_la = cible and ((cible.get("apt") in debs) or (cible.get("flatpak") in fps))
+        pas_winboat = bool(PAS_DANS_WINBOAT.search(n))
+        # Version Linux : l'application elle-même, ou l'équivalent quand WinBoat n'est pas adapté
+        native = cible is not None and (not cible["equivalent"] or pas_winboat)
+        res.append({"nom": nom, "linux": None if deja_la else cible, "winget": winget,
+                    "deja_linux": bool(deja_la),
+                    "linux_defaut": bool(cible and native and not deja_la),
+                    "winboat_defaut": (not native) and not pas_winboat
+                    and (winget is not None or n in registre)})
+    # Une même cible Linux (Word et Excel → LibreOffice) n'est proposée qu'une fois
+    pris = set()
+    for a in res:
+        ref = a["linux"] and (a["linux"].get("apt") or a["linux"].get("flatpak"))
+        if ref in pris:
+            a["linux"], a["linux_defaut"] = None, False
+        elif ref:
+            pris.add(ref)
+    # Une même application winget (Word, Excel → Office) n'est installée qu'une fois
+    pris = set()
+    for a in res:
+        if a["winget"] and a["winget"] in pris:
+            a["winboat_doublon"] = True
+        elif a["winget"]:
+            pris.add(a["winget"])
+    return res
 
 
 def _cle(h, chemin):
@@ -757,17 +885,15 @@ def applications(profil, deja=None):
         propositions[ref] = cible
 
     if profil["type"] == "windows":
-        noms = _registre_windows(profil) + _menu_demarrer(profil)
-        vus = set()
-        for nom in noms:
-            n = _norm(nom)
-            if not n or n in vus or IGNORER_WINDOWS.search(n):
-                continue
-            vus.add(n)
-            for motif, cle, equiv in WINDOWS:
-                if re.search(motif, n):
-                    ajouter(_cible(cle, nom, equiv))
-                    break
+        for a in applis_windows(profil, (debs, fps)):
+            if a["deja_linux"] and a["nom"] not in deja_la:
+                deja_la.append(a["linux"]["nom"] if a["linux"] else a["nom"])
+            if a["linux"]:
+                cible = dict(a["linux"])
+                ajouter(cible)
+                ref = cible.get("apt") or cible.get("flatpak")
+                if ref in propositions:
+                    propositions[ref]["defaut"] = propositions[ref]["defaut"] or a["linux_defaut"]
         return list(propositions.values()), deja_la, introuvables
 
     for nom, origine, ident in _applis_linux(profil):

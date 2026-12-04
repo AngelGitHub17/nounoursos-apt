@@ -1,0 +1,7 @@
+[Unit]
+Description=Applications Windows à installer dans WinBoat
+ConditionPathExists=%h/.config/nounoursos/winboat-applis.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-winboat-transfert verifier
