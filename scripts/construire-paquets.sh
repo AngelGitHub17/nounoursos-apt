@@ -89,6 +89,8 @@ BUG_REPORT_URL="https://nounourscorp.fr/"
 LOGO=nounoursos
 EOF
 printf '@PRETTY@ (version %s « %s ») \\n \\l\n\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.in"
+take "$P" "$C" "usr/share/nounoursos/motd"
+take "$P" "$C" "etc/update-motd.d/10-nounoursos"
 printf '@PRETTY@ (version %s « %s »)\n' "$VERSION" "$CODENAME" > "$P/usr/share/nounoursos/issue.net.in"
 cat > "$P/DEBIAN/control" <<EOF
 Package: nounoursos-release
@@ -126,6 +128,14 @@ if [ "$1" = "configure" ]; then
   ln -sf ../usr/lib/os-release /etc/os-release
   sed -e "s/@PRETTY@/$pretty/" /usr/share/nounoursos/issue.in > /etc/issue
   sed -e "s/@PRETTY@/$pretty/" /usr/share/nounoursos/issue.net.in > /etc/issue.net
+  # Message d'accueil des terminaux et de SSH : plus de « Debian GNU/Linux »
+  if ! dpkg-divert --list /etc/update-motd.d/10-uname | grep -q "10-uname.debian"; then
+    dpkg-divert --package nounoursos-release --rename --divert /etc/update-motd.d/10-uname.debian \
+      --add /etc/update-motd.d/10-uname
+  fi
+  if [ ! -s /etc/motd ] || grep -q "Debian GNU/Linux" /etc/motd; then
+    cp /usr/share/nounoursos/motd /etc/motd
+  fi
   # Nom des entrées du menu de démarrage (hors ISO live : pas de GRUB installé dans le système live)
   if [ -x /usr/sbin/update-grub ] && [ -d /boot/grub ] && [ ! -e /run/live/medium ]; then
     update-grub >/dev/null 2>&1 || true
@@ -191,6 +201,11 @@ take "$P" "$D" "usr/bin/nounoursos-*"
 take "$P" "$D" "usr/lib/nounoursos"
 take "$P" "$D" "usr/libexec/nounoursos"
 take "$P" "$D" "usr/share/applications/nounoursos-*.desktop"
+# L'installateur ne sert que dans la session d'essai : il n'est dans aucun paquet (sinon « Installer
+# NounoursOS » reviendrait dans le menu des machines installées)
+rm -f "$P/usr/bin/nounoursos-installer" "$P/usr/share/applications/nounoursos-installer.desktop" \
+  "$P/usr/libexec/nounoursos/nounoursos-installateur-moteur" "$P/usr/libexec/nounoursos/nounoursos-installateur-windows" \
+  "$P/usr/lib/nounoursos/python/nounoursui/installateur.py" "$P/usr/lib/nounoursos/python/nounoursui/installation.py"
 take "$P" "$D" "usr/share/polkit-1/actions/fr.nounourscorp.nounoursos.policy"
 take "$P" "$D" "usr/share/plasma/look-and-feel/org.nounoursos.*"
 take "$P" "$D" "usr/share/wallpapers/NounoursOS*"
@@ -212,6 +227,7 @@ take "$P" "$D" "usr/share/icons/hicolor/scalable/apps/nounoursos-*.svg"
 take "$P" "$D" "usr/share/nounoursos/magasin.json"
 take "$P" "$D" "usr/share/kio/servicemenus/nounoursos-*.desktop"
 take "$P" "$D" "usr/lib/systemd/system/nounoursos-*.service"
+take "$P" "$D" "usr/lib/systemd/system/nounoursos-bloqueur.timer"
 take "$P" "$D" "usr/lib/systemd/user/nounoursos-*"
 take "$P" "$D" "usr/share/krunner/dbusplugins/nounoursos-*"
 take "$P" "$D" "usr/share/dbus-1/services/fr.nounourscorp.*"
@@ -226,6 +242,7 @@ take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos-verre"
 take "$P" "$D" "usr/share/kwin/decorations/kwin4_decoration_qml_nounoursos"
 take "$P" "$D" "usr/share/kwin/scripts/nounoursos-incrustation"
+take "$P" "$D" "usr/share/kwin/scripts/nounoursos-tempsecran"
 take "$P" "$D" "usr/share/mime/packages/nounoursos-export.xml"
 take "$P" "$D" "usr/share/Kvantum/NounoursOS*"
 take "$P" "$D" "etc/xdg/Kvantum/kvantum.kvconfig"
@@ -302,6 +319,8 @@ if [ "$1" = "configure" ]; then
   python3 -m compileall -q /usr/lib/nounoursos/python 2>/dev/null || true
   # « Redémarrer et mettre à jour » : service d'installation au démarrage
   if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+  # 3.6 : liste du bloqueur de publicités mise à jour chaque semaine (ne fait rien s'il est éteint)
+  systemctl enable nounoursos-bloqueur.timer >/dev/null 2>&1 || true
   systemctl enable nounoursos-maj-demarrage.service >/dev/null 2>&1 || true
   # Retour en arrière : prépare snapper si le système est en Btrfs (sans effet sinon)
   systemctl enable nounoursos-instantanes.service >/dev/null 2>&1 || true

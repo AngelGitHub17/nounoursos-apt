@@ -123,3 +123,12 @@ python3-hivex
 zbar-tools
 python3-pyqt6.qtquick
 qml6-module-qtquick
+# Installateur NounoursOS : chargeurs de démarrage pour une installation sans Internet
+# (UEFI + Secure Boot, BIOS) ; les paquets « grub-efi-amd64 » / « grub-pc » sont téléchargés par le hook
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+grub-pc-bin
+grub2-common
+efibootmgr
+util-linux-extra

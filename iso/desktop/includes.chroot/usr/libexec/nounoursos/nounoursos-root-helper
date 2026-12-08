@@ -167,6 +167,14 @@ PY
       apt-get remove -y "$p"
     fi
     ;;
+  bloqueur)
+    # Bloqueur de publicités (/etc/hosts) : activer | desactiver | maj | autoriser <site> | interdire <site>
+    case "$2" in
+      activer|desactiver|maj|etat) /usr/libexec/nounoursos/nounoursos-bloqueur "$2" ;;
+      autoriser|interdire) [ -n "$3" ] || exit 2; /usr/libexec/nounoursos/nounoursos-bloqueur "$2" "$3" ;;
+      *) echo "usage: bloqueur activer|desactiver|maj|autoriser|interdire" >&2; exit 2 ;;
+    esac
+    ;;
   pilotes)
     # Pilotes graphiques : liste fermée par famille (même liste que nounoursui/pilotes.py)
     [ "$2" = installer ] || { echo "usage: pilotes installer nvidia|amd|intel|virtuelle|vmware" >&2; exit 2; }

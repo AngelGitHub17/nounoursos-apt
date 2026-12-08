@@ -1,0 +1,4 @@
+#!/bin/sh
+# NounoursOS : remplace 10-uname de Debian (détourné en 10-uname.debian, que run-parts ignore)
+. /etc/os-release
+printf '%s — noyau Linux %s (%s)\n' "${PRETTY_NAME:-NounoursOS}" "$(uname -r)" "$(uname -m)"

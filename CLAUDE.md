@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.5 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.6 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -64,7 +64,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `installateur` + `installation` (ISO seulement), `tempsecran`, `verrou`, `economie`, `bloqueur`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -258,6 +258,34 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Clé d'installation (`cleusb.py` : dernière Release `vX.Y` via l'API GitHub, morceaux `.partN` recollés,
       SHA-256 vérifié, cache ~/.cache/nounoursos/iso ; helper `cle-usb ecrire /dev/sdX <iso>` : disque entier, TRAN
       usb, jamais celui de / /boot /home, ISO sous /home|/root|/media|/mnt, dd oflag=direct ; progression `N bytes`)
+
+### Fait (3.6)
+- [x] Installateur NounoursOS (remplace Calamares, gardé pour « Partitionnement avancé… » = `nounoursos-installer --avance`) :
+      interface `installateur.py` (PyQt6, utilisateur live) + moteur `installation.py` / `nounoursos-installateur-moteur`
+      (root via sudo -n, lignes JSON : `analyser`, `installer <plan.json>`, `nommer-efi`). Modes `effacer` (GPT : EFI
+      512 Mo ou BIOS boot + Btrfs), `cote` (ntfsresize + sfdisk -N : même début, même GUID), `remplacer-windows`
+      (Windows réduit au minimum, Btrfs temporaire, fichiers + réglages copiés dans `@home/.recuperation-windows`,
+      Windows + WinRE supprimés, `btrfs device add` sur sa place puis `device remove` de la temporaire, partition
+      agrandie, `resize <devid>:max`, EFI/Microsoft retiré). Sous-volumes `@ @home @log @cache @swap`, swapfile,
+      fstab par UUID, locale/clavier/fuseau, compte (groupes de users.conf), retrait des paquets live et de
+      l'installateur, fonctions, plan Windows (`fichiers_copies`), GRUB sans Internet (paquets `grub-efi-amd64` /
+      `grub-pc` téléchargés par le hook dans `/usr/share/nounoursos/installateur/paquets`, binaires dans l'image),
+      `--bootloader-id=debian --no-nvram` (le GRUB signé cherche \EFI\debian) + entrée NVRAM « NounoursOS » par
+      efibootmgr, `--removable` si EFI neuve. update-grub exige `root=UUID=` (lien by-uuid créé si udev absent).
+      L'installateur n'est dans AUCUN paquet (retiré de nounoursos-desktop) : sinon il reviendrait dans le menu.
+      Tests : conteneur `--privileged -v /dev:/dev` + images disque en boucle + mini squashfs mmdebstrap
+      (`NOUNOURSOS_INSTALL_TEST=1` : jamais la NVRAM ; `_UEFI`, `_DISQUES`, `_SOURCE`, `_JOURNAL`) ; faux Windows
+      (mkntfs + /tmp/fw, sommes SHA-256) ; démarrage QEMU/OVMF sans KVM, console série (GRUB_TERMINAL serial dans
+      le mini système), connexion par socket. Le noyau de la machine d'essai n'a ni FAT ni NTFS : fusefat
+      (`fsname=` pour grub-probe) et ntfs-3g ; sans udev, sonde `blkid -p` ; BLKPG si resizepart manque
+- [x] Traces de Debian : `/etc/update-motd.d/10-uname` détourné (10-nounoursos), `/etc/motd`, moteur Firefox
+      « Debian packages » retiré (policies.json), `sources-final` de Calamares retiré (il ôtait contrib/non-free).
+      Reste : l'édition Server utilise encore debian-installer ; « GNU/Linux » dans les entrées GRUB
+- [x] Temps d'écran (script KWin `nounoursos-tempsecran` → D-Bus `fr.nounourscorp.TempsEcran`, service activé à la
+      demande, SQLite ~/.local/share/nounoursos/tempsecran.db, pause si verrouillé ou 5 min d'inactivité), verrouillage
+      dynamique (`verrou.py`, bluetoothctl info Connected, 3 absences de 10 s), économiseur de batterie
+      (`economie.py`, powerprofilesctl, minuteur 2 min), bloqueur de publicités (`bloqueur.py`, liste StevenBlack
+      entre repères dans /etc/hosts, helper `bloqueur`, minuteur système hebdomadaire, `bloqueur-autorises.conf`)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

@@ -1,0 +1,8 @@
+[Unit]
+Description=NounoursOS : mise à jour de la liste du bloqueur de publicités
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/nounoursos/nounoursos-bloqueur maj

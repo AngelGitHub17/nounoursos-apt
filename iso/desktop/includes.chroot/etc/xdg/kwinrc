@@ -8,4 +8,5 @@ ButtonsOnRight=IAX
 LayoutName=thumbnail_grid
 
 [Plugins]
+nounoursos-tempsecranEnabled=true
 nounoursos-incrustationEnabled=true

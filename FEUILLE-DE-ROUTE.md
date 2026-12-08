@@ -62,6 +62,11 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
 - Thème Verre façon Liquid Glass, interface sans emoji
 
+## 3.6 ✅
+- Installateur NounoursOS sur mesure : remplacer Windows en gardant fichiers et applications, à côté de Windows, effacer ; sans Internet ; entrée de démarrage « NounoursOS »
+- Dernières traces de Debian retirées (motd, Firefox, EFI)
+- Temps d'écran, verrouillage dynamique, économiseur de batterie, bloqueur de publicités
+
 ## 3.5 ✅
 - Pilotes graphiques détectés et installés (NVIDIA, AMD, Intel, machine virtuelle)
 - Tester mon matériel, sites en applications, clé d'installation USB

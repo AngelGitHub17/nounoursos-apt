@@ -1,0 +1,13 @@
+#!/usr/bin/python3
+"""Installateur NounoursOS : moteur (en root). analyser | installer <plan.json> ; lignes JSON sur la sortie."""
+import importlib.util
+import os
+import sys
+
+PY = os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python")
+sys.path.insert(0, PY)
+# Chargé directement : le paquet nounoursui importe Qt, inutile ici
+spec = importlib.util.spec_from_file_location("installation", os.path.join(PY, "nounoursui", "installation.py"))
+installation = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(installation)
+sys.exit(installation.main())

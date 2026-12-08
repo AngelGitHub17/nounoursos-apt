@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+"""Service D-Bus du temps d'écran (fr.nounourscorp.TempsEcran), lancé à la demande par le script KWin."""
+import os
+import sys
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+import importlib.util  # noqa: E402
+spec = importlib.util.spec_from_file_location(
+    "tempsecran", os.path.join(os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"), "nounoursui/tempsecran.py"))
+T = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(T)
+
+NOM = "fr.nounourscorp.TempsEcran"
+
+
+def inactif(bus):
+    """Écran verrouillé, ou plus de 5 minutes sans clavier ni souris."""
+    try:
+        ss = bus.get_object("org.freedesktop.ScreenSaver", "/ScreenSaver")
+        i = dbus.Interface(ss, "org.freedesktop.ScreenSaver")
+        if i.GetActive():
+            return True
+        return int(i.GetSessionIdleTime()) > T.INACTIF
+    except dbus.DBusException:
+        return False
+
+
+class Service(dbus.service.Object):
+    def __init__(self, bus, compteur):
+        super().__init__(bus, "/tempsecran")
+        self.compteur = compteur
+
+    @dbus.service.method(NOM, in_signature="s", out_signature="")
+    def Active(self, classe):
+        if classe in ("plasmashell", "org.kde.plasmashell", "kwin_wayland", "ksmserver-logout-greeter"):
+            classe = ""
+        self.compteur.active(str(classe))
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    nom = dbus.service.BusName(NOM, bus)  # noqa: F841 (garde le nom)
+    c = T.connexion()
+    T.nettoyer(c)
+    compteur = T.Compteur(c, lambda: inactif(bus))
+    Service(bus, compteur)
+    GLib.timeout_add_seconds(60, lambda: compteur.tic() or True)
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,9 +1,24 @@
 #!/bin/bash
-# NounoursOS — lance l'installateur Calamares.
-# Debian a changé le nom/emplacement du lanceur selon les versions
-# (install-debian, calamares-install-debian…), on essaie donc tout, dans l'ordre.
+# NounoursOS — « Installer NounoursOS ».
+# Par défaut : l'installateur de NounoursOS (nounoursui/installateur.py + nounoursos-installateur-moteur).
+# --avance : Calamares, pour partitionner à la main ou chiffrer le disque.
 
 log() { logger -t nounoursos-installer "$*" 2>/dev/null; echo "$*" >&2; }
+MOTEUR=/usr/libexec/nounoursos/nounoursos-installateur-moteur
+
+if [ "${1:-}" != "--avance" ]; then
+  exec python3 -c 'import sys; sys.path.insert(0, "/usr/lib/nounoursos/python")
+from nounoursui.installateur import main
+sys.exit(main())'
+fi
+
+# Calamares crée une entrée de démarrage « debian » : renommée « NounoursOS » une fois l'installation finie
+lancer() {
+  log "Lancement de Calamares : $*"
+  "$@"
+  sudo -n "$MOTEUR" nommer-efi >/dev/null 2>&1 || true
+  exit 0
+}
 
 # Étape « Windows » : si un Windows est sur le disque, ses applications sont listées pour être gardées
 # dans WinBoat ou remplacées par leur version Linux (disque ouvert en lecture seule, puis refermé).
@@ -22,21 +37,21 @@ for f in /usr/share/applications/calamares-install-debian.desktop \
   bin=${cmd%% *}
   if [ -n "$cmd" ] && { command -v "$bin" >/dev/null || [ -x "$bin" ]; }; then
     log "Lancement via $f : $cmd"
-    exec sh -c "$cmd"
+    lancer sh -c "$cmd"
   fi
 done
 
 # 2) Le script install-debian, où qu'il soit
 for c in install-debian /usr/sbin/install-debian /usr/bin/install-debian; do
   if command -v "$c" >/dev/null || [ -x "$c" ]; then
-    log "Lancement via $c"; exec "$c"
+    lancer "$c"
   fi
 done
 
 # 3) Calamares directement (en live, l'utilisateur a sudo sans mot de passe)
 if sudo -n true 2>/dev/null; then
   log "Lancement via sudo -E calamares"
-  exec sudo -E calamares
+  lancer sudo -E calamares
 fi
 log "Lancement via pkexec calamares"
-exec pkexec calamares
+lancer pkexec calamares

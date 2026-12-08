@@ -61,6 +61,8 @@ systemctl --global enable nounoursos-rappels.timer nounoursos-rangement.timer ||
 systemctl --global enable nounoursos-winboat-transfert.timer || true
 systemctl --global enable nounoursos-sante-alertes.timer || true
 systemctl --global enable nounoursos-pilotes.timer || true
+systemctl --global enable nounoursos-economie.timer || true
+systemctl enable nounoursos-bloqueur.timer || true
 # Applications KDE en version NounoursOS (noms et icônes)
 /usr/libexec/nounoursos/nounoursos-applis-kde || true
 
@@ -112,6 +114,24 @@ if ! grep -q 'nounoursos-fonctions' "$S"; then
   sed -i '0,/^  - summary$/s//  - netinstall\n  - summary/' "$S"
   sed -i '0,/^  - packages$/s//  - nounoursos-fonctions\n  - packages/' "$S"
 fi
+
+# Installateur NounoursOS : paquets GRUB « meta » installés sur la cible sans Internet
+# (ils sont en conflit entre eux : seul celui qui convient est installé, à la fin de l'installation)
+mkdir -p /usr/share/nounoursos/installateur/paquets
+( cd /usr/share/nounoursos/installateur/paquets && apt-get download grub-efi-amd64 grub-pc )
+for meta in grub-efi-amd64 grub-pc; do
+  ls /usr/share/nounoursos/installateur/paquets/${meta}_*.deb >/dev/null 2>&1 \
+    || { echo "[NounoursOS] ERREUR : $meta absent de l'installateur" >&2; exit 1; }
+done
+# Calamares (mode avancé) : ne plus remplacer /etc/apt/sources.list par celui de Debian (il retirait
+# contrib et non-free, nécessaires aux pilotes NVIDIA)
+sed -i '/^  - sources-final$/d' /etc/calamares/settings.conf
+# Firefox : pas de moteur de recherche « Debian packages »
+mkdir -p /etc/firefox-esr/policies /etc/firefox/policies
+cat > /etc/firefox-esr/policies/policies.json <<'JSON'
+{"policies": {"SearchEngines": {"Remove": ["Debian packages"]}}}
+JSON
+cp /etc/firefox-esr/policies/policies.json /etc/firefox/policies/policies.json
 
 # Calamares : sous-volumes Btrfs (journaux et cache à part, pour qu'un retour en arrière ne les touche pas)
 M=/etc/calamares/modules/mount.conf

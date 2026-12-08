@@ -114,6 +114,14 @@ SECTIONS = [
       "site web application webapp youtube netflix deezer chatgpt raccourci menu fenetre separee pwa"),
      ("cleusb", "Clé d'installation", "drive-removable-media-usb|drive-removable-media", "#C2410C", "C", None, "",
       "cle usb installation demarrable bootable iso graver installer nounoursos autre ordinateur creer media"),
+     ("tempsecran", "Temps d'écran", "preferences-system-time|chronometer", "#5B5BD6", "T", None, "",
+      "temps ecran utilisation applications heures journee semaine bien-etre statistiques usage"),
+     ("verroudyn", "Verrouillage dynamique", "system-lock-screen|bluetooth", "#2F6FDB", "V", None, "",
+      "verrouillage dynamique telephone bluetooth eloigne verrouiller automatique absence securite"),
+     ("economie", "Économiseur de batterie", "battery-caution|battery-low", GREEN, "E", None, "",
+      "economiseur batterie economie energie autonomie faible pourcentage profil power saver"),
+     ("bloqueur", "Bloqueur de publicités", "security-high|edit-delete", "#C0392B", "B", None, "",
+      "bloqueur publicites pubs traqueurs pistage malveillants adblock hosts sites securite vie privee"),
      ("telecommande", "Télécommande", "smartphone|phone", GREEN, "T", None, "",
       "telecommande telephone iphone android piloter musique volume luminosite presentation qr code distance")],
     [("apparence", "Apparence", "preferences-desktop-theme-global", "#3B2A4F", "A", None, "",
@@ -195,20 +203,20 @@ BARRE = [
     [("wifi", "Wi-Fi", "wifi", "", ["wifi"]),
      ("bluetooth", "Bluetooth", "bluetooth", "", ["bluetooth"]),
      ("cat-reseau", "Réseau et Internet", "reseau", "Connexions, partage et protection",
-      ["reseau", "pointacces", "partage", "telecommande", "distance", "parefeu"]),
+      ["reseau", "pointacces", "partage", "telecommande", "distance", "bloqueur", "parefeu"]),
      ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
       ["telephone", "airplay", "pilotes", "materiel", "imprimantes", "clavier", "souris", "pave", "disques"]),
      ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume, écran de veille, présentation",
       ["ecrans", "son", "veille", "presentation"]),
-     ("cat-notifications", "Notifications", "notifications", "Alertes, concentration et rappels",
-      ["notifications", "concentration", "rappels"])],
+     ("cat-notifications", "Notifications", "notifications", "Alertes, concentration, rappels, temps d'écran",
+      ["notifications", "concentration", "rappels", "tempsecran"])],
     [("cat-perso", "Personnalisation", "apparence", "Thème, fond d'écran, barre et icônes",
       ["apparence", "fond", "bureau", "couleurs", "icones", "polices", "pointeur", "effets", "splash",
        "connexion"]),
      ("cat-productivite", "Recherche et productivité", "recherche", "Recherche, assistant, fenêtres et raccourcis",
       ["recherche", "recherchefichiers", "assistant", "automatisations", "fenetres", "bureaux", "raccourcis"])],
     [("cat-comptes", "Comptes et sécurité", "compte", "NounoursAccount, utilisateurs, verrouillage",
-      ["compte", "utilisateurs", "invite", "empreinte", "verrouillage", "parental", "coffre"]),
+      ["compte", "utilisateurs", "invite", "empreinte", "verrouillage", "verroudyn", "parental", "coffre"]),
      ("cat-sauvegarde", "Sauvegarde et restauration", "capsule", "Capsule temporelle, sauvegarde, retour en arrière",
       ["capsule", "sauvegarde", "retour", "emporter", "cleusb"]),
      ("cat-applis", "Applications", "applis", "Par défaut, au démarrage, Windows, fonctions",
@@ -217,7 +225,7 @@ BARRE = [
       ["jeu", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
      ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
-      ["sante", "energie", "extinction", "batterie", "nettoyage", "doublons", "rangement", "langue", "date", "accessibilite", "session", "apropos",
+      ["sante", "energie", "extinction", "batterie", "economie", "nettoyage", "doublons", "rangement", "langue", "date", "accessibilite", "session", "apropos",
        "tous"])],
 ]
 CATS = {c[0]: c for groupe in BARRE for c in groupe}
@@ -261,6 +269,10 @@ RESUMES = {
     "presentation": "Ni notification, ni écran de veille pendant une présentation",
     "rangement": "Les vieux téléchargements partent à la Corbeille",
     "pilotes": "Carte graphique détectée et ses pilotes",
+    "tempsecran": "Le temps passé dans chaque application",
+    "verroudyn": "Verrouiller quand le téléphone s'éloigne",
+    "economie": "Économie d'énergie automatique quand la batterie baisse",
+    "bloqueur": "Publicités et traqueurs bloqués partout",
     "materiel": "Écran, clavier, son, micro et webcam",
     "webapps": "Un site dans sa propre fenêtre, dans le menu",
     "cleusb": "Créer une clé USB pour installer NounoursOS",
@@ -271,6 +283,35 @@ RESUMES = {
 
 
 # --------------------------------------------------------------------------
+
+class GraphiqueSemaine(QWidget):
+    """Barres des 7 derniers jours (temps d'écran)."""
+    JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+
+    def __init__(self, donnees):
+        super().__init__()
+        self.donnees = donnees
+        self.setMinimumHeight(140)
+
+    def paintEvent(self, _e):
+        from PyQt6.QtGui import QPainter, QColor
+        from PyQt6.QtCore import QRectF
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        c = colors()
+        haut = max([s for _d, s in self.donnees] + [3600])
+        n = len(self.donnees) or 1
+        larg = self.width() / n
+        for i, (jour, sec) in enumerate(self.donnees):
+            h = (self.height() - 34) * sec / haut
+            x = i * larg + larg * 0.25
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor("#D98A3F") if i == n - 1 else QColor(c["border"]))
+            p.drawRoundedRect(QRectF(x, self.height() - 20 - h, larg * 0.5, max(2, h)), 4, 4)
+            p.setPen(QColor(c["sub"]))
+            p.drawText(QRectF(i * larg, self.height() - 18, larg, 18), Qt.AlignmentFlag.AlignCenter,
+                       self.JOURS[jour.weekday()])
+
 class SidebarDelegate(QStyledItemDelegate):
     """Dessine la pastille rouge (nombre de mises à jour) à droite de l'élément."""
 
@@ -3555,6 +3596,173 @@ class Settings(QMainWindow):
         return finish(pg)
 
 
+
+
+    # Temps d'écran -------------------------------------------------------------------------
+    def page_tempsecran(self):
+        from . import tempsecran as Te
+        pg = page("Temps d'écran", "Le temps passé dans chaque application, quand elle est au premier plan. "
+                                   "Rien ne compte quand l'écran est verrouillé ou que personne n'utilise "
+                                   "l'ordinateur. Ces chiffres restent sur cet ordinateur.")
+        if DEMO:
+            aujourdhui = [("firefox-esr", 7900), ("org.kde.dolphin", 2400), ("obs", 3600), ("org.kde.konsole", 900)]
+            import datetime as dt
+            semaine = [(dt.date.today() - dt.timedelta(days=6 - i), s) for i, s in
+                       enumerate([14000, 9000, 16000, 5000, 11000, 19000, 14800])]
+        else:
+            c = Te.connexion()
+            aujourdhui, semaine = Te.jour(c), Te.semaine(c)
+        total = sum(sec for _a, sec in aujourdhui)
+        t = label(Te.duree(total) if total else "Rien encore aujourd'hui")
+        t.setStyleSheet("font-size: 22pt; font-weight: 600;")
+        pg.body.addWidget(label("Aujourd'hui", "section"))
+        pg.body.addWidget(t)
+        pg.body.addWidget(GraphiqueSemaine(semaine))
+        if aujourdhui:
+            card = Card()
+            haut = max(sec for _a, sec in aujourdhui)
+            for appli, sec in aujourdhui[:12]:
+                barre = QProgressBar()
+                barre.setRange(0, 1000)
+                barre.setValue(int(sec * 1000 / max(1, haut)))
+                barre.setTextVisible(False)
+                barre.setFixedWidth(180)
+                barre.setFixedHeight(8)
+                boite = QWidget()
+                bl = QHBoxLayout(boite)
+                bl.setContentsMargins(0, 0, 0, 0)
+                bl.addWidget(barre)
+                d = label(Te.duree(sec), "sub")
+                d.setFixedWidth(110)
+                bl.addWidget(d)
+                card.add(SettingRow(Te.nom_appli(appli), None, boite))
+            pg.body.addWidget(card)
+        reg = Card()
+        actif = Toggle(read_conf("tempsecran.conf", {"actif": "true"}).get("actif") == "true")
+
+        def basculer(on):
+            write_conf("tempsecran.conf", {"actif": str(on).lower()})
+            spawn(["kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "nounoursos-tempsecranEnabled",
+                   "true" if on else "false"])
+            spawn(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+        actif.toggled.connect(basculer)
+        reg.add(SettingRow("Mesurer le temps d'écran", None, actif))
+        reg.add(SettingRow("Effacer l'historique", "Les 90 derniers jours sont gardés.", button(
+            "Effacer", None, lambda: (Te.effacer(Te.connexion()) if not DEMO else None, self.select("tempsecran")))))
+        pg.body.addWidget(reg)
+        return finish(pg)
+
+    # Verrouillage dynamique ----------------------------------------------------------------
+    def page_verroudyn(self):
+        from . import verrou as Vr
+        pg = page("Verrouillage dynamique", "L'ordinateur se verrouille tout seul quand votre téléphone s'éloigne "
+                                            "(environ 30 secondes après la perte de la connexion Bluetooth). Le "
+                                            "téléphone doit être appairé et connecté à l'ordinateur.")
+        conf = read_conf("verrou.conf", {"actif": "false", "appareil": ""})
+        card = Card()
+        appareils = [("AA:BB:CC:DD:EE:FF", "iPhone de Paul")] if DEMO else Vr.appareils()
+        choix = QComboBox()
+        for adr, nom in appareils:
+            choix.addItem(nom, adr)
+        if not appareils:
+            choix.addItem("Aucun appareil appairé", "")
+        i = choix.findData(conf.get("appareil"))
+        if i >= 0:
+            choix.setCurrentIndex(i)
+        actif = Toggle(conf.get("actif") == "true" and bool(appareils))
+        actif.setEnabled(bool(appareils))
+
+        def enregistrer(*_):
+            write_conf("verrou.conf", {"actif": str(actif.isChecked()).lower(), "appareil": choix.currentData() or ""})
+            spawn(["systemctl", "--user", ("enable" if actif.isChecked() else "disable"), "--now",
+                   "nounoursos-verrou-dynamique.service"])
+            if actif.isChecked():
+                spawn(["systemctl", "--user", "restart", "nounoursos-verrou-dynamique.service"])
+        actif.toggled.connect(enregistrer)
+        choix.currentIndexChanged.connect(enregistrer)
+        card.add(SettingRow("Verrouiller quand mon téléphone s'éloigne", None, actif,
+                            real_icon("", 30, key="verroudyn")))
+        card.add(SettingRow("Téléphone", "Appairez-le d'abord dans Bluetooth.", choix))
+        pg.body.addWidget(card)
+        b = button("Ouvrir les réglages Bluetooth", None, lambda: self.select("bluetooth"))
+        pg.body.addWidget(b, 0, Qt.AlignmentFlag.AlignLeft)
+        return finish(pg)
+
+    # Économiseur de batterie ---------------------------------------------------------------
+    def page_economie(self):
+        from . import economie as Ec
+        pg = page("Économiseur de batterie", "Sous le seuil choisi, et seulement sur batterie, NounoursOS passe en "
+                                             "mode économie d'énergie : le processeur ralentit un peu et l'écran "
+                                             "baisse. Dès que l'ordinateur est branché, tout redevient comme avant.")
+        conf = read_conf("economie.conf", {"actif": "true", "seuil": "20"})
+        b = (35, True) if DEMO else Ec.batterie()
+        card = Card()
+        actif = Toggle(conf.get("actif") == "true")
+        seuil = QComboBox()
+        for v in (10, 15, 20, 25, 30, 40, 50):
+            seuil.addItem(f"{v} %", v)
+        seuil.setCurrentIndex(max(0, seuil.findData(int(conf.get("seuil", "20")) if str(conf.get("seuil", "20")).isdigit() else 20)))
+
+        def enregistrer(*_):
+            write_conf("economie.conf", {"actif": str(actif.isChecked()).lower(), "seuil": str(seuil.currentData())})
+        actif.toggled.connect(enregistrer)
+        seuil.currentIndexChanged.connect(enregistrer)
+        card.add(SettingRow("Activer automatiquement", None, actif, real_icon("", 30, key="economie")))
+        card.add(SettingRow("Quand la batterie descend à", None, seuil))
+        if b:
+            card.add(SettingRow("Batterie maintenant", f"{b[0]} %, " + ("sur batterie" if b[1] else "branché"), None))
+        else:
+            card.add(SettingRow("Pas de batterie détectée", "Cet ordinateur fonctionne sur secteur.", None))
+        pg.body.addWidget(card)
+        return finish(pg)
+
+    # Bloqueur de publicités ----------------------------------------------------------------
+    def page_bloqueur(self):
+        from . import bloqueur as Bl
+        pg = page("Bloqueur de publicités", "Les publicités, les traqueurs et les sites malveillants connus sont "
+                                            "bloqués pour tout l'ordinateur : navigateurs, applications et jeux. "
+                                            "La liste (StevenBlack, environ 80 000 adresses) se met à jour chaque "
+                                            "semaine. Si un site ne marche plus, autorisez-le ci-dessous.")
+        est_actif, n = (True, 81234) if DEMO else (Bl.actif(), Bl.nombre())
+        card = Card()
+        actif = Toggle(est_actif)
+        self.blq_etat = label(f"{n:,} adresses bloquées".replace(",", " ") if est_actif else "Désactivé", "sub")
+
+        def basculer(on):
+            self.blq_etat.setText("Téléchargement de la liste…" if on else "Désactivation…")
+            if DEMO:
+                return
+            proc = QProcess(self)
+            proc.finished.connect(lambda *_: self.select("bloqueur"))
+            proc.start("pkexec", [HELPER, "bloqueur", "activer" if on else "desactiver"])
+            self._blq_proc = proc
+        actif.toggled.connect(basculer)
+        card.add(SettingRow("Bloquer publicités et traqueurs", None, actif, real_icon("", 30, key="bloqueur")))
+        card.add(SettingRow("État", None, self.blq_etat))
+        pg.body.addWidget(card)
+        pg.body.addWidget(label("Sites autorisés", "section"))
+        aut = Card()
+        champ = QLineEdit()
+        champ.setPlaceholderText("exemple.com")
+
+        def autoriser():
+            d = champ.text().strip()
+            if d and not DEMO:
+                proc = QProcess(self)
+                proc.finished.connect(lambda *_: self.select("bloqueur"))
+                proc.start("pkexec", [HELPER, "bloqueur", "autoriser", d])
+                self._blq_proc = proc
+        boite = QWidget()
+        bl = QHBoxLayout(boite)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(champ)
+        bl.addWidget(button("Autoriser", None, autoriser))
+        aut.add(SettingRow("Ne jamais bloquer", None, boite))
+        for d in sorted(Bl.autorises()) if not DEMO else ["exemple-boutique.fr"]:
+            aut.add(SettingRow(d, None, button("Retirer", None, lambda _=False, d=d: QProcess.startDetached(
+                "pkexec", [HELPER, "bloqueur", "interdire", d]))))
+        pg.body.addWidget(aut)
+        return finish(pg)
 
     # Pilotes graphiques ------------------------------------------------------------------
     def page_pilotes(self):

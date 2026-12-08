@@ -347,6 +347,8 @@ class Assistant(Shell):
             morceaux = []
             if plan.get("recuperer"):
                 morceaux.append("vos fichiers et réglages")
+            elif plan.get("fichiers_copies"):
+                morceaux.append("vos fichiers et réglages (déjà copiés dans votre dossier personnel)")
             if n_lin:
                 morceaux.append(f"{n_lin} application{'s' if n_lin > 1 else ''} pour Linux")
             if n_wb:

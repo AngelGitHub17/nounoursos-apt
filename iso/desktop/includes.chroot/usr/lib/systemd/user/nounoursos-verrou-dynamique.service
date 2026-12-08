@@ -1,0 +1,12 @@
+[Unit]
+Description=NounoursOS : verrouillage dynamique (téléphone Bluetooth)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/libexec/nounoursos/nounoursos-verrou-dynamique
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+"""NounoursOS : economie (voir nounoursui/economie.py)."""
+import importlib.util
+import os
+import sys
+
+PY = os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python")
+sys.path.insert(0, PY)
+spec = importlib.util.spec_from_file_location("economie", os.path.join(PY, "nounoursui", "economie.py"))
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+sys.exit(m.main())

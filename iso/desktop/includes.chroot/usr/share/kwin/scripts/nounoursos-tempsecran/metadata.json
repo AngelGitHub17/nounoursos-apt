@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "NounoursCorp"}],
+        "Description": "Temps d'écran : signale l'application au premier plan au service de NounoursOS (rien ne quitte l'ordinateur).",
+        "EnabledByDefault": true,
+        "Id": "nounoursos-tempsecran",
+        "License": "GPL-3.0-or-later",
+        "Name": "Temps d'écran",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPackageStructure": "KWin/Script"
+}

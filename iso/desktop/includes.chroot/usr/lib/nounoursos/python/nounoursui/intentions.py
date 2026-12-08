@@ -231,6 +231,20 @@ def comprendre(phrase, catalogue=None):
         return Reponse("Fais un clic droit sur le fichier dans Dolphin, puis « Envoyer vers un téléphone » : un code QR "
                        "apparaît, vise-le avec l'appareil photo du téléphone.")
 
+    # 3.6 : temps d'écran, verrouillage dynamique, économiseur de batterie, bloqueur de publicités, installateur
+    if re.search(r"\btemps d'?ecran\b|\bcombien de temps\b.*\b(ordi|ordinateur|ecran|application|appli)", n):
+        return Reponse("J'ouvre « Temps d'écran » : le temps passé dans chaque application, aujourd'hui et cette semaine.",
+                       ["nounoursos-parametres", "tempsecran"])
+    if re.search(r"\b(verrouill\w*|verrouiller)\b.*\b(telephone|portable|iphone|bluetooth|eloigne|m'eloigne|absent)", n):
+        return Reponse("J'ouvre « Verrouillage dynamique » : choisis ton téléphone, l'ordinateur se verrouillera quand il s'éloigne.",
+                       ["nounoursos-parametres", "verroudyn"])
+    if re.search(r"\b(economiseur|economie d'?energie|economiser)\b.*\bbatterie\b|\bbatterie\b.*\b(dure|tenir|economiser|faible)\b", n):
+        return Reponse("J'ouvre « Économiseur de batterie » : sous le seuil choisi, NounoursOS passe en économie d'énergie.",
+                       ["nounoursos-parametres", "economie"])
+    if re.search(r"\b(bloque\w*|enleve\w*|retire\w*|plus de)\b.*\b(pubs?|publicites?|traqueurs?|pistage)\b|\badblock", n):
+        return Reponse("J'ouvre « Bloqueur de publicités » : un interrupteur, et c'est valable pour tout l'ordinateur.",
+                       ["nounoursos-parametres", "bloqueur"])
+
     # 3.5 : pilotes graphiques, tester le matériel, sites en applications, clé d'installation
     if re.search(r"\b(pilotes?|drivers?)\b", n) or re.search(r"\b(carte graphique|gpu|nvidia|geforce|radeon)\b", n):
         return Reponse("J'ouvre « Pilotes graphiques » : la carte est détectée et le pilote qui manque s'installe d'un clic.",

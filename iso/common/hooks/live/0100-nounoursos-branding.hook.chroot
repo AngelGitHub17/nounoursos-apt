@@ -23,6 +23,10 @@ cp /usr/share/nounoursos/issue /etc/issue
 divert /etc/issue.net
 cp /usr/share/nounoursos/issue.net /etc/issue.net
 
+# Message d'accueil des terminaux et de SSH (10-uname de Debian affichait « Debian » avec le noyau)
+divert /etc/update-motd.d/10-uname
+cp /usr/share/nounoursos/motd /etc/motd
+
 # 2) Icônes
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
 

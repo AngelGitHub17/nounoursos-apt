@@ -1,0 +1,6 @@
+[Unit]
+Description=NounoursOS : économiseur de batterie
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-economie
