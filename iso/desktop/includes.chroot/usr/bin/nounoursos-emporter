@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Exporter / importer mon NounoursOS en ligne de commande (fichier .nounours)."""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui.emporter import main  # noqa: E402
+sys.exit(main())

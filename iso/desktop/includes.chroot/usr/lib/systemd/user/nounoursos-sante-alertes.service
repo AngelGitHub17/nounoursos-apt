@@ -1,0 +1,7 @@
+[Unit]
+Description=Alertes de santé du système
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/nounoursos-sante-alertes

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Importer un NounoursOS
+Comment=Retrouver ses réglages et ses applications depuis un fichier .nounours
+Exec=nounoursos-parametres emporter %f
+Icon=nounoursos-app-emporter
+MimeType=application/x-nounoursos-export;
+NoDisplay=true

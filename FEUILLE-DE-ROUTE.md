@@ -62,6 +62,10 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Fenêtres déplaçables, barre des tâches propre, menu Démarrer façon Windows 7 (au choix, déplaçable)
 - Thème Verre façon Liquid Glass, interface sans emoji
 
+## 3.4 ✅
+- Applications KDE en version NounoursOS (noms, icônes, thèmes), fastfetch avec l'ourson
+- Alertes de santé, télécommande depuis le téléphone, fenêtre incrustée, exporter / importer mon NounoursOS, fichiers en double
+
 ## 3.3 ✅
 - Étape « Windows » dans l'installateur : applications gardées dans WinBoat (winget) ou installées pour Linux
 - Envoyer vers un téléphone, extinction programmée, mode présentation

@@ -79,7 +79,20 @@ def appliquer(ident, mode=None, fond=True, accent=None):
     if fond:
         _fond(t)
     _apparence(t, mode)
+    _applis_kde(t, mode)
     return mode
+
+
+def _applis_kde(t, mode):
+    """Kate et KWrite suivent le mode du thème (leur choix automatique ne connaît que Breeze)."""
+    if t.get("style") != "NounoursOS":
+        for f in ("katerc", "kwriterc"):
+            _kw(f, "KTextEditor Renderer", "Auto Color Theme Selection", "true")
+        return
+    nom = "NounoursOS Sombre" if mode == "sombre" else "NounoursOS Clair"
+    for f in ("katerc", "kwriterc"):
+        _kw(f, "KTextEditor Renderer", "Auto Color Theme Selection", "false")
+        _kw(f, "KTextEditor Renderer", "Color Theme", nom)
 
 
 def changer_mode(mode):
@@ -94,6 +107,7 @@ def changer_mode(mode):
     icones = t["icones"].get(mode)
     if icones:
         _icones(icones)
+    _applis_kde(t, mode)
     write_conf("apparence.conf", {"theme": mode})
     return mode
 

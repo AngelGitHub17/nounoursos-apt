@@ -1,0 +1,11 @@
+[Desktop Entry]
+DefaultProfile=NounoursOS.profile
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+
+[TabBar]
+CloseTabOnMiddleMouseButton=true
+NewTabButton=true
+TabBarVisibility=ShowTabBarWhenNeeded

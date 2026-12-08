@@ -100,7 +100,14 @@ SECTIONS = [
      ("partage", "Partage de fichiers", "document-send|folder-network", BLUE, "P", None, "",
       "airdrop localsend envoyer fichiers iphone mac windows android partager"),
      ("nettoyage", "Nettoyage", "edit-clear-all|user-trash-full", TEAL, "N", None, "",
-      "espace disque plein libérer cache corbeille stockage")],
+      "espace disque plein libérer cache corbeille stockage"),
+     ("doublons", "Fichiers en double", "edit-copy|document-duplicate", TEAL, "D", None, "",
+      "doublons double copie copies identiques fichiers espace disque plein liberer place photos"),
+     ("emporter", "Exporter mon NounoursOS", "document-export|document-save-as", "#2F6FDB", "E", None, "",
+      "exporter importer emporter configuration reglages theme barre nouvel ordinateur reinstaller cle usb "
+      "transferer nounours fichier"),
+     ("telecommande", "Télécommande", "smartphone|phone", GREEN, "T", None, "",
+      "telecommande telephone iphone android piloter musique volume luminosite presentation qr code distance")],
     [("apparence", "Apparence", "preferences-desktop-theme-global", "#3B2A4F", "A", None, "",
       "theme sombre clair couleur accent"),
      ("bureau", "Bureau et Dock", "preferences-desktop", "#3B2A4F", "D", None, "",
@@ -180,7 +187,7 @@ BARRE = [
     [("wifi", "Wi-Fi", "wifi", "", ["wifi"]),
      ("bluetooth", "Bluetooth", "bluetooth", "", ["bluetooth"]),
      ("cat-reseau", "Réseau et Internet", "reseau", "Connexions, partage et protection",
-      ["reseau", "pointacces", "partage", "distance", "parefeu"]),
+      ["reseau", "pointacces", "partage", "telecommande", "distance", "parefeu"]),
      ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
       ["telephone", "airplay", "imprimantes", "clavier", "souris", "pave", "disques"]),
      ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume, écran de veille, présentation",
@@ -195,14 +202,14 @@ BARRE = [
     [("cat-comptes", "Comptes et sécurité", "compte", "NounoursAccount, utilisateurs, verrouillage",
       ["compte", "utilisateurs", "invite", "empreinte", "verrouillage", "parental", "coffre"]),
      ("cat-sauvegarde", "Sauvegarde et restauration", "capsule", "Capsule temporelle, sauvegarde, retour en arrière",
-      ["capsule", "sauvegarde", "retour"]),
+      ["capsule", "sauvegarde", "retour", "emporter"]),
      ("cat-applis", "Applications", "applis", "Par défaut, au démarrage, Windows, fonctions",
       ["applis", "fichiers", "demarrage", "windows", "migration", "fonctions"]),
      ("cat-jeux", "Jeux et création", "jeu", "Mode jeu, Minecraft, streaming",
       ["jeu", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
      ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
-      ["sante", "energie", "extinction", "batterie", "nettoyage", "rangement", "langue", "date", "accessibilite", "session", "apropos",
+      ["sante", "energie", "extinction", "batterie", "nettoyage", "doublons", "rangement", "langue", "date", "accessibilite", "session", "apropos",
        "tous"])],
 ]
 CATS = {c[0]: c for groupe in BARRE for c in groupe}
@@ -245,6 +252,9 @@ RESUMES = {
     "extinction": "Éteindre l'ordinateur dans une heure, ou à 23 h",
     "presentation": "Ni notification, ni écran de veille pendant une présentation",
     "rangement": "Les vieux téléchargements partent à la Corbeille",
+    "doublons": "Retrouver les copies identiques et libérer de la place",
+    "emporter": "Tout son bureau dans un fichier, pour un autre ordinateur",
+    "telecommande": "Piloter la musique et l'écran depuis le téléphone",
 }
 
 
@@ -3532,6 +3542,236 @@ class Settings(QMainWindow):
         apercu()
         return finish(pg)
 
+
+    # Fichiers en double --------------------------------------------------------------------
+    def page_doublons(self):
+        from . import doublons as Db
+        pg = page("Fichiers en double", "Les fichiers identiques au fichier près (même contenu, pas seulement le "
+                                        "même nom). Pour chaque groupe, un exemplaire est gardé — de préférence "
+                                        "celui qui n'est pas dans Téléchargements — et les copies partent à la "
+                                        "Corbeille, où vous pouvez encore les récupérer.")
+        self.dbl_dossier = os.path.expanduser("~")
+        card = Card()
+        self.dbl_lieu = label(self.dbl_dossier, "sub")
+        choisir = button("Changer…", None, self._dbl_choisir)
+        boite = QWidget()
+        bl = QHBoxLayout(boite)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(self.dbl_lieu)
+        bl.addWidget(choisir)
+        card.add(SettingRow("Où chercher", "Dossiers cachés, caches et sauvegardes exclus ; fichiers de plus de 1 Mo.",
+                            boite, real_icon("", 30, key="doublons")))
+        pg.body.addWidget(card)
+        self.dbl_etat = label("", "sub", wrap=True)
+        pg.body.addWidget(self.dbl_etat)
+        row = QHBoxLayout()
+        self.dbl_go = button("Chercher", "primary", self._dbl_lancer)
+        row.addWidget(self.dbl_go)
+        self.dbl_tout = button("Envoyer toutes les copies à la Corbeille", None, self._dbl_tout)
+        self.dbl_tout.setVisible(False)
+        row.addWidget(self.dbl_tout)
+        row.addStretch()
+        rw = QWidget()
+        rw.setLayout(row)
+        pg.body.addWidget(rw)
+        self.dbl_zone = QVBoxLayout()
+        pg.body.addLayout(self.dbl_zone)
+        self.dbl_groupes = []
+        return finish(pg)
+
+    def _dbl_choisir(self):
+        from PyQt6.QtWidgets import QFileDialog
+        d = QFileDialog.getExistingDirectory(self, "Où chercher les doubles", self.dbl_dossier)
+        if d:
+            self.dbl_dossier = d
+            self.dbl_lieu.setText(d)
+
+    def _dbl_lancer(self):
+        from . import doublons as Db
+        self.dbl_go.setEnabled(False)
+        self.dbl_etat.setText("Recherche en cours…")
+        dossier = self.dbl_dossier
+
+        class Fil(QThread):
+            avance = pyqtSignal(str)
+            fini = pyqtSignal(list)
+
+            def run(self):
+                if DEMO:
+                    m = os.path.expanduser("~")
+                    return self.fini.emit([
+                        {"taille": 412 * 1024 ** 2, "perdu": 412 * 1024 ** 2, "fichiers": [
+                            {"chemin": m + "/Vidéos/Vacances 2025.mp4", "date": 1.7e9, "garder": True},
+                            {"chemin": m + "/Téléchargements/Vacances 2025.mp4", "date": 1.75e9, "garder": False}]},
+                        {"taille": 6 * 1024 ** 2, "perdu": 12 * 1024 ** 2, "fichiers": [
+                            {"chemin": m + "/Documents/Contrat.pdf", "date": 1.6e9, "garder": True},
+                            {"chemin": m + "/Documents/Contrat (1).pdf", "date": 1.7e9, "garder": False},
+                            {"chemin": m + "/Téléchargements/Contrat.pdf", "date": 1.7e9, "garder": False}]}])
+                self.fini.emit(Db.chercher([dossier], progression=self.avance.emit))
+        self._dbl_fil = Fil()
+        self._dbl_fil.avance.connect(self.dbl_etat.setText)
+        self._dbl_fil.fini.connect(self._dbl_afficher)
+        self._dbl_fil.start()
+
+    def _dbl_afficher(self, groupes):
+        from . import doublons as Db
+        self.dbl_go.setEnabled(True)
+        self.dbl_groupes = groupes
+        while self.dbl_zone.count():
+            w = self.dbl_zone.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        perdu = sum(g["perdu"] for g in groupes)
+        self.dbl_tout.setVisible(bool(groupes))
+        if not groupes:
+            self.dbl_etat.setText("Aucun fichier en double.")
+            return
+        self.dbl_etat.setText(f"{len(groupes)} groupe{'s' if len(groupes) > 1 else ''} de fichiers identiques : "
+                              f"{Db.taille_lisible(perdu)} à récupérer.")
+        maison = os.path.expanduser("~")
+        for g in groupes[:60]:
+            card = Card()
+            copies = [f["chemin"] for f in g["fichiers"] if not f["garder"]]
+            jeter = button("Jeter les copies", None, lambda _=False, c=copies, carte=card: self._dbl_jeter(c, carte))
+            garde = next(f for f in g["fichiers"] if f["garder"])
+            card.add(SettingRow(os.path.basename(garde["chemin"]),
+                                f"{len(g['fichiers'])} exemplaires de {Db.taille_lisible(g['taille'])}", jeter))
+            for f in g["fichiers"]:
+                court = f["chemin"].replace(maison, "~", 1)
+                ouvrir = button("Afficher", None, lambda _=False, c=f["chemin"]: spawn(
+                    ["dolphin", "--select", c]))
+                card.add(SettingRow(("Gardé : " if f["garder"] else "Copie : ") + court, None, ouvrir))
+            self.dbl_zone.addWidget(card)
+        if len(groupes) > 60:
+            self.dbl_zone.addWidget(label(f"Et {len(groupes) - 60} autres groupes plus petits.", "sub"))
+
+    def _dbl_jeter(self, chemins, carte=None):
+        from . import doublons as Db
+        ok, echecs = (len(chemins), []) if DEMO else Db.corbeille(chemins)
+        if carte is not None:
+            carte.setVisible(False)
+        self.dbl_etat.setText(f"{ok} copie{'s' if ok > 1 else ''} à la Corbeille."
+                              + (f" {len(echecs)} n'ont pas pu être déplacées." if echecs else ""))
+
+    def _dbl_tout(self):
+        copies = [f["chemin"] for g in self.dbl_groupes for f in g["fichiers"] if not f["garder"]]
+        self._dbl_jeter(copies)
+        self._dbl_afficher([])
+        self.dbl_tout.setVisible(False)
+
+    # Exporter / importer mon NounoursOS ----------------------------------------------------
+    def page_emporter(self):
+        fichier = getattr(self, "fichier_ouvert", None)
+        pg = page("Exporter mon NounoursOS", "Tout votre bureau dans un seul fichier « .nounours » : thème, barre "
+                                             "et widgets, raccourcis, applications par défaut, réglages NounoursOS, "
+                                             "fond d'écran et liste des applications. Sur un autre ordinateur (ou "
+                                             "après une réinstallation), importez-le pour tout retrouver. Aucun "
+                                             "mot de passe ni compte n'est enregistré dedans.")
+        card = Card()
+        self.emp_applis = Toggle(True)
+        card.add(SettingRow("Liste des applications", "Pour les réinstaller en un clic à l'import.", self.emp_applis,
+                            real_icon("", 30, key="emporter")))
+        self.emp_fond = Toggle(True)
+        card.add(SettingRow("Fond d'écran", "Si c'est une image à vous.", self.emp_fond))
+        pg.body.addWidget(card)
+        self.emp_etat = label("", "sub", wrap=True)
+        row = QHBoxLayout()
+        row.addWidget(button("Exporter…", "primary", self._emp_exporter))
+        row.addWidget(button("Importer un fichier…", None, lambda: self._emp_importer()))
+        row.addStretch()
+        rw = QWidget()
+        rw.setLayout(row)
+        pg.body.addWidget(rw)
+        pg.body.addWidget(self.emp_etat)
+        self.emp_zone = QVBoxLayout()
+        pg.body.addLayout(self.emp_zone)
+        if fichier:
+            QTimer.singleShot(300, lambda: self._emp_importer(fichier))
+        return finish(pg)
+
+    def _emp_exporter(self):
+        from PyQt6.QtWidgets import QFileDialog
+        from . import emporter as Em
+        f, _ = QFileDialog.getSaveFileName(self, "Exporter mon NounoursOS",
+                                           os.path.join(os.path.expanduser("~"), Em.nom_par_defaut()),
+                                           "Export NounoursOS (*.nounours)")
+        if not f:
+            return
+        if DEMO:
+            return self.emp_etat.setText(f"Exporté : 214 réglages et 37 applications dans {f}.")
+        try:
+            m = Em.exporter(f, self.emp_applis.isChecked(), self.emp_fond.isChecked())
+        except OSError as e:
+            return self.emp_etat.setText(f"L'export a échoué : {e.strerror or e}.")
+        self.emp_etat.setText(f"Exporté : {m['fichiers']} réglages et {len(m['applications'])} applications dans "
+                              f"{m['chemin']}. Copiez ce fichier sur une clé USB ou dans le cloud.")
+
+    def _emp_importer(self, f=None):
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from . import emporter as Em
+        if not f:
+            f, _ = QFileDialog.getOpenFileName(self, "Importer un NounoursOS", os.path.expanduser("~"),
+                                               "Export NounoursOS (*.nounours)")
+        if not f:
+            return
+        try:
+            m = Em.lire(f)
+        except Em.ErreurEmport as e:
+            return self.emp_etat.setText(str(e))
+        q = QMessageBox(QMessageBox.Icon.Question, "Importer",
+                        f"Remplacer vos réglages par ceux de « {m.get('machine', '?')} » ({m.get('systeme', '')}) ?",
+                        QMessageBox.StandardButton.Cancel, self)
+        q.setInformativeText("Vos réglages actuels sont gardés de côté : vous pourrez y revenir en important "
+                             "la copie de sécurité.")
+        q.addButton("Importer", QMessageBox.ButtonRole.AcceptRole)
+        if q.exec() == QMessageBox.StandardButton.Cancel:
+            return
+        if DEMO:
+            manque, sauvegarde = [{"nom": "GIMP", "flatpak": "org.gimp.GIMP"}, {"nom": "VLC", "apt": "vlc"}], "~/…"
+        else:
+            try:
+                m, sauvegarde, manque = Em.importer(f)
+            except (Em.ErreurEmport, OSError) as e:
+                return self.emp_etat.setText(f"L'import a échoué : {e}")
+            Em.recharger_bureau()
+        self.emp_etat.setText("Réglages importés. Certains changements (barre, widgets) s'appliquent à la "
+                              "prochaine connexion. Copie de vos anciens réglages : "
+                              + sauvegarde.replace(os.path.expanduser("~"), "~", 1))
+        while self.emp_zone.count():
+            w = self.emp_zone.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        if manque:
+            card = Card()
+            noms = ", ".join(a["nom"] for a in manque[:12]) + ("…" if len(manque) > 12 else "")
+            card.add(SettingRow(f"{len(manque)} application{'s' if len(manque) > 1 else ''} à installer", noms,
+                                button("Installer", "primary", lambda: self._emp_installer(manque))))
+            self.emp_zone.addWidget(card)
+        reponse = QMessageBox.question(self, "Importer", "Fermer la session maintenant pour tout appliquer ?")
+        if reponse == QMessageBox.StandardButton.Yes and not DEMO:
+            spawn(["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logout"])
+
+    def _emp_installer(self, applis):
+        from . import recuperation as R
+        helper = "/usr/libexec/nounoursos/nounoursos-root-helper"
+        for _nom, cmd in R.commandes_installation(applis, helper):
+            if not DEMO:
+                spawn(cmd)
+        self.emp_etat.setText("Installation lancée : les applications apparaîtront dans le menu au fur et à mesure.")
+
+    # Télécommande --------------------------------------------------------------------------
+    def page_telecommande(self):
+        pg = page("Télécommande", "Le téléphone devient une télécommande : lecture et pause, morceau suivant, "
+                                  "volume, luminosité, mode présentation et verrouillage. Visez un code QR, une page "
+                                  "s'ouvre : aucune application à installer, iPhone comme Android. Fonctionne sur "
+                                  "le réseau local uniquement, tant que la fenêtre reste ouverte.")
+        card = Card()
+        card.add(SettingRow("Ouvrir la télécommande", "Affiche le code QR à viser avec l'appareil photo.",
+                            button("Ouvrir", "primary", lambda: spawn(["nounoursos-telecommande"])),
+                            real_icon("", 30, key="telecommande")))
+        pg.body.addWidget(card)
+        return finish(pg)
+
     # Santé du système --------------------------------------------------------------------
     def page_sante(self):
         from . import sante as S
@@ -3545,6 +3785,13 @@ class Settings(QMainWindow):
         bas.addStretch()
         bas.addWidget(button("Vérifier à nouveau", slot=lambda: self._sante_lancer(S)))
         pg.body.addLayout(bas)
+        alertes = Card()
+        t = Toggle(read_conf("sante-alertes.conf", {"active": "true"}).get("active") == "true")
+        t.toggled.connect(lambda on: write_conf("sante-alertes.conf", {"active": str(on).lower()}))
+        alertes.add(SettingRow("Me prévenir", "Une notification si un disque montre des signes de panne, s'il est "
+                               "presque plein, si le processeur chauffe trop ou si la batterie est très usée "
+                               "(vérifié chaque heure, une fois par jour au plus).", t))
+        pg.body.addWidget(alertes)
         self._sante_lancer(S)
         return finish(pg)
 
@@ -4635,6 +4882,8 @@ def main(argv=None):
     app.setDesktopFileName("nounoursos-parametres")
     app.setStyleSheet(stylesheet(scoped=True))
     start = argv[0] if argv and (argv[0] in ITEMS or argv[0] in CATS) else None
+    if start == "emporter" and len(argv) > 1 and os.path.isfile(argv[1]):
+        Settings.fichier_ouvert = os.path.abspath(argv[1])     # double-clic sur un fichier .nounours
     w = Settings(start)
     w.show()
     return app.exec()

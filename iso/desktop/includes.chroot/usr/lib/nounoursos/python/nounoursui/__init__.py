@@ -513,7 +513,11 @@ def os_release():
 def read_conf(name, defaults):
     cfg = configparser.ConfigParser()
     cfg["main"] = defaults
-    cfg.read(["/etc/nounoursos/" + name, os.path.join(CONFIG_DIR, name)])
+    for chemin in ("/etc/nounoursos/" + name, os.path.join(CONFIG_DIR, name)):
+        try:
+            cfg.read(chemin)
+        except configparser.Error:      # fichier retouché à la main et mal formé : on garde le reste
+            pass
     return cfg["main"]
 
 

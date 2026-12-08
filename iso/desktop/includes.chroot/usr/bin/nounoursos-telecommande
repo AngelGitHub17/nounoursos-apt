@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Télécommande : piloter l'ordinateur depuis le téléphone (code QR)."""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui.telecommande import main  # noqa: E402
+sys.exit(main())

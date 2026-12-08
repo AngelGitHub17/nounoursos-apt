@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.3 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.4 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -64,7 +64,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -221,6 +221,21 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Envoyer vers un téléphone (`envoi.py`, serveur temporaire port 47380 + jeton, service pare-feu `envoi`),
       extinction programmée (`extinction.py`, shutdown +N via logind, alerte 5 min avant), mode présentation
       (`presentation.py`, kde-inhibit dans une unité utilisateur + Ne pas déranger de Concentration)
+
+### Fait (3.4)
+- [x] fastfetch : `iso/assets/fastfetch.py` → `/usr/share/nounoursos/fastfetch/logo.txt` (demi-blocs, couleurs 24 bits)
+      + `/etc/xdg/fastfetch/config.jsonc` (libellés en français ; couleurs en ANSI `38;2;r;g;b`, pas en #hex)
+- [x] Applications KDE : `nounoursos-applis-kde` génère des surcharges dans `/usr/local/share/applications`
+      (prioritaire dans XDG_DATA_DIRS ; nom français, icône `nounoursos-app-*` d'`icones.py`, ancien nom en GenericName
+      et Keywords ; marqueur `X-NounoursOS-Applis-KDE`), relancé par le déclencheur dpkg sur /usr/share/applications ;
+      Konsole (`NounoursOS.profile`/`.colorscheme`), thèmes KSyntaxHighlighting `nounoursos-clair|sombre` posés par
+      `themes._applis_kde()` (le choix automatique de KTextEditor ne connaît que Breeze)
+- [x] Alertes de santé (`nounoursos-sante-alertes` + minuteur horaire, `sante-alertes.conf`), télécommande
+      (`telecommande.py`, port 47381 + jeton, service pare-feu `telecommande`, playerctl/wpctl/brightnessctl),
+      fenêtre incrustée (script KWin `nounoursos-incrustation`, Meta+Alt+P ; test : kglobalacceld + kwin_x11 +
+      `invokeShortcut`), exporter/importer (`emporter.py`, `.nounours` = tar.gz + manifeste, type MIME, jamais
+      compte/jetons, copie de sécurité avant import, membres filtrés), fichiers en double (`doublons.py` : taille →
+      64 Kio → SHA-256, liens durs ignorés, `gio trash`)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

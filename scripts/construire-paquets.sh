@@ -69,6 +69,9 @@ P="$WORK/nounoursos-release"
 mkdir -p "$P/DEBIAN" "$P/usr/share/nounoursos"
 # Menu de démarrage : nom des entrées tiré de os-release (« NounoursOS 3 »)
 take "$P" "$C" "etc/default/grub.d/50-nounoursos.cfg"
+# fastfetch : logo de l'ourson et libellés en français (iso/assets/fastfetch.py)
+take "$P" "$C" "etc/xdg/fastfetch/config.jsonc"
+take "$P" "$C" "usr/share/nounoursos/fastfetch/logo.txt"
 cat > "$P/usr/share/nounoursos/os-release.in" <<EOF
 PRETTY_NAME="@PRETTY@ (${CODENAME})"
 NAME="NounoursOS"
@@ -95,6 +98,7 @@ Maintainer: ${MAINTAINER}
 Installed-Size: @SIZE@
 Section: misc
 Priority: important
+Recommends: fastfetch
 Homepage: https://nounourscorp.fr/
 Description: Version de NounoursOS (${VERSION} « ${CODENAME} »)
  Identité du système NounoursOS : /etc/os-release, /etc/issue.
@@ -221,10 +225,19 @@ take "$P" "$D" "etc/xdg/kcminputrc"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos-verre"
 take "$P" "$D" "usr/share/kwin/decorations/kwin4_decoration_qml_nounoursos"
+take "$P" "$D" "usr/share/kwin/scripts/nounoursos-incrustation"
+take "$P" "$D" "usr/share/mime/packages/nounoursos-export.xml"
 take "$P" "$D" "usr/share/Kvantum/NounoursOS*"
 take "$P" "$D" "etc/xdg/Kvantum/kvantum.kvconfig"
 take "$P" "$D" "etc/xdg/kwinrc"
 take "$P" "$D" "etc/xdg/plasmarc"
+# Applications KDE en version NounoursOS : Konsole, Kate/KWrite, Dolphin
+take "$P" "$D" "etc/xdg/konsolerc"
+take "$P" "$D" "etc/xdg/katerc"
+take "$P" "$D" "etc/xdg/kwriterc"
+take "$P" "$D" "etc/xdg/dolphinrc"
+take "$P" "$D" "usr/share/konsole/NounoursOS.*"
+take "$P" "$D" "usr/share/org.kde.syntax-highlighting/themes/nounoursos-*.theme"
 take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-instantane"
 take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-polices"
 take "$P" "$D" "usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane"
@@ -260,16 +273,31 @@ Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  python3-pyqt6.qtpdf, python3-pyqt6.qtmultimedia, poppler-utils, localsend,
  kde-style-oxygen-qt6, oxygen-icon-theme, oxygencursors, oxygen-sounds,
  fonts-atkinson-hyperlegible, nounoursos-minecraft, gocryptfs, fuse3, python3-qrcode,
- ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon, python3-hivex, rsync, libnotify-bin, zbar-tools, freerdp3-x11
+ ufw, krdp, krdc, python3-vdf, gamemode, restic, brightnessctl, zstd, ffmpeg, tesseract-ocr, tesseract-ocr-fra, wl-clipboard, uxplay, avahi-daemon, python3-hivex, rsync, libnotify-bin, zbar-tools, playerctl
 Homepage: https://nounourscorp.fr/
 Description: Bureau NounoursOS : applications, thème et fonds d'écran
  Paramètres, assistant de bienvenue, Mise à jour de NounoursOS,
  dispositions Classique et Mac, fond d'écran et icônes NounoursOS.
 EOF
+# Noms et icônes NounoursOS des applications KDE : régénérés quand un paquet change ses .desktop
+echo "interest-noawait /usr/share/applications" > "$P/DEBIAN/triggers"
+cat > "$P/DEBIAN/prerm" <<'EOF'
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ] && [ -x /usr/libexec/nounoursos/nounoursos-applis-kde ]; then
+  /usr/libexec/nounoursos/nounoursos-applis-kde --retirer >/dev/null 2>&1 || true
+fi
+exit 0
+EOF
 cat > "$P/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+if [ "$1" = "triggered" ]; then
+  /usr/libexec/nounoursos/nounoursos-applis-kde >/dev/null 2>&1 || true
+  exit 0
+fi
 if [ "$1" = "configure" ]; then
+  /usr/libexec/nounoursos/nounoursos-applis-kde >/dev/null 2>&1 || true
   gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
   python3 -m compileall -q /usr/lib/nounoursos/python 2>/dev/null || true
   # « Redémarrer et mettre à jour » : service d'installation au démarrage
@@ -313,11 +341,14 @@ if [ "$1" = "configure" ]; then
   # 3.3 : « Envoyer vers un téléphone » (port 47380, réseau local seulement). Les machines dont la liste
   # de services du pare-feu a été personnalisée ne le reçoivent pas d'office : on l'ajoute une fois.
   PF=/etc/nounoursos/parefeu.conf
-  if [ -x /usr/libexec/nounoursos/nounoursos-parefeu ] && grep -q '^services *=' "$PF" 2>/dev/null \
-     && ! grep -Eq '^services *=.*(^| )envoi( |$)' "$PF" && [ ! -e /etc/nounoursos/.parefeu-envoi-ajoute ]; then
-    /usr/libexec/nounoursos/nounoursos-parefeu service envoi on >/dev/null 2>&1 || true
-    touch /etc/nounoursos/.parefeu-envoi-ajoute
-  fi
+  # 3.4 : même chose pour la télécommande (port 47381)
+  for svc in envoi telecommande; do
+    if [ -x /usr/libexec/nounoursos/nounoursos-parefeu ] && grep -q '^services *=' "$PF" 2>/dev/null \
+       && ! grep -Eq "^services *=.*(^| )$svc( |\$)" "$PF" && [ ! -e "/etc/nounoursos/.parefeu-$svc-ajoute" ]; then
+      /usr/libexec/nounoursos/nounoursos-parefeu service "$svc" on >/dev/null 2>&1 || true
+      touch "/etc/nounoursos/.parefeu-$svc-ajoute"
+    fi
+  done
   # Polices de l'écran de démarrage : si une image de démarrage n'a pas Inter, Plymouth affiche
   # ses messages en carrés. On reconstruit chaque image qui ne l'a pas (hook nounoursos-polices).
   if command -v lsinitramfs >/dev/null && command -v update-initramfs >/dev/null && [ ! -e /run/live ]; then

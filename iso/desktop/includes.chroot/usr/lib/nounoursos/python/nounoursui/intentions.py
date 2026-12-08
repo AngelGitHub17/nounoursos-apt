@@ -231,6 +231,21 @@ def comprendre(phrase, catalogue=None):
         return Reponse("Fais un clic droit sur le fichier dans Dolphin, puis « Envoyer vers un téléphone » : un code QR "
                        "apparaît, vise-le avec l'appareil photo du téléphone.")
 
+    # 3.4 : télécommande, fichiers en double, exporter mon NounoursOS, fenêtre incrustée
+    if re.search(r"\btelecommande\b|\b(piloter|controler|commander)\b.*\b(depuis|avec) (mon |le )?(telephone|iphone|portable)\b", n):
+        return Reponse("J'ouvre la télécommande : vise le code QR avec l'appareil photo du téléphone.",
+                       ["nounoursos-telecommande"])
+    if re.search(r"\b(doublons?|en double|fichiers? identiques?|copies? (identiques?|en trop))\b", n):
+        return Reponse("J'ouvre « Fichiers en double » : clique sur Chercher, les copies partiront à la Corbeille.",
+                       ["nounoursos-parametres", "doublons"])
+    if re.search(r"\b(exporte|exporter|emporte|emporter|sauvegarde|sauvegarder|transfere|transferer|importe|importer)\b.*"
+                 r"\b(reglages|configuration|config|bureau|mon nounoursos|nouvel ordinateur|autre (pc|ordinateur))\b", n):
+        return Reponse("J'ouvre « Exporter mon NounoursOS » : un seul fichier .nounours avec tout ton bureau, "
+                       "à importer sur l'autre ordinateur.", ["nounoursos-parametres", "emporter"])
+    if re.search(r"\b(image dans l'image|fenetre incrustee|incruster|pip)\b", n):
+        return Reponse("Sélectionne la fenêtre puis appuie sur Meta+Alt+P : elle passe en petit dans un coin, "
+                       "toujours visible. Encore Meta+Alt+P pour la remettre en place.")
+
     # Rappel daté : « rappelle-moi demain à 9h d'appeler Paul » (sans texte : c'est un minuteur)
     if re.search(r"\b(rappelle|rappeler|rappel|previens|fais-moi penser)\b", n):
         from . import rappels as R

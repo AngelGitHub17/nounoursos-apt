@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Télécommande
+Comment=Piloter la musique, le volume et l'écran depuis le téléphone
+Exec=nounoursos-telecommande
+Icon=nounoursos-app-telecommande
+Categories=Utility;
+Keywords=telecommande;telephone;iphone;android;musique;volume;presentation;distance;
+StartupNotify=true

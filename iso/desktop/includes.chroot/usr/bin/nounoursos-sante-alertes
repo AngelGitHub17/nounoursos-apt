@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+"""Alertes de santé : prévient AVANT les ennuis (minuteur toutes les heures).
+
+Disque qui annonce une panne, disque presque plein, processeur trop chaud, batterie très usée.
+Chaque alerte n'est répétée qu'une fois par jour ; « Voir » ouvre Paramètres › Santé du système.
+Désactivable dans Paramètres › Santé du système (~/.config/nounoursos/sante-alertes.conf, [main] active = false).
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import sante as S, read_conf  # noqa: E402
+
+ETAT = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "nounoursos",
+                    "sante-alertes.json")
+GRAVES = {"disque", "espace", "temperature", "batterie"}       # pas les services ni le démarrage
+TITRES = {"disque": "Un disque montre des signes de faiblesse", "espace": "Le disque est presque plein",
+          "temperature": "Le processeur chauffe beaucoup", "batterie": "La batterie est très usée"}
+
+
+def main():
+    if read_conf("sante-alertes.conf", {"active": "true"}).get("active") != "true":
+        return 0
+    try:
+        with open(ETAT, encoding="utf-8") as f:
+            deja = json.load(f)
+    except (OSError, ValueError):
+        deja = {}
+    maintenant = time.time()
+    verifs = S.espace() + S.disques() + S.temperature() + S.batterie()
+    for v in verifs:
+        if v["etat"] != "attention" or v["cle"] not in GRAVES:
+            continue
+        cle = v["cle"] + ":" + v["titre"]
+        if maintenant - deja.get(cle, 0) < 86400:
+            continue
+        deja[cle] = maintenant
+        rep = subprocess.run(["notify-send", "-a", "Santé du système", "-i", "dialog-warning", "-u", "critical",
+                              "--action=voir=Voir", "--wait", TITRES[v["cle"]], f"{v['titre']} : {v['detail']}"],
+                             capture_output=True, text=True, timeout=3600).stdout.strip()
+        if rep == "voir":
+            subprocess.Popen(["nounoursos-parametres", "sante"], start_new_session=True)
+    os.makedirs(os.path.dirname(ETAT), exist_ok=True)
+    with open(ETAT, "w", encoding="utf-8") as f:
+        json.dump({k: t for k, t in deja.items() if maintenant - t < 7 * 86400}, f)
+    return 0
+
+
+sys.exit(main())

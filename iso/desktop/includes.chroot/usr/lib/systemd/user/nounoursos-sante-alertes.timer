@@ -1,0 +1,9 @@
+[Unit]
+Description=Alertes de santé du système (toutes les heures)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

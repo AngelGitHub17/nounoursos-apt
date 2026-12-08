@@ -59,6 +59,9 @@ systemctl --global enable nounoursos-synchro.timer || true
 systemctl --global enable nounoursos-index.timer || true
 systemctl --global enable nounoursos-rappels.timer nounoursos-rangement.timer || true
 systemctl --global enable nounoursos-winboat-transfert.timer || true
+systemctl --global enable nounoursos-sante-alertes.timer || true
+# Applications KDE en version NounoursOS (noms et icônes)
+/usr/libexec/nounoursos/nounoursos-applis-kde || true
 
 echo "[NounoursOS] Empreinte digitale : acceptée pour sudo, polkit et la connexion"
 pam-auth-update --package --enable fprintd || true

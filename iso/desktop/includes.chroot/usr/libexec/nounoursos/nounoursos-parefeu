@@ -19,8 +19,9 @@ declare -A PORTS=(
   [partage]="139/tcp 445/tcp"
   [airplay]="7000/tcp 7001/tcp 7100/tcp 6000/udp 6001/udp 7011/udp 5353/udp"
   [envoi]="47380/tcp"
+  [telecommande]="47381/tcp"
 )
-SERVICES_DEFAUT="kdeconnect localsend envoi"
+SERVICES_DEFAUT="kdeconnect localsend envoi telecommande"
 
 lire() { sed -n "s/^$1 *= *//p" "$CONF" 2>/dev/null | tail -1; }
 ecrire() {

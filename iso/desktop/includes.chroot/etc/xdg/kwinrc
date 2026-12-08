@@ -6,3 +6,6 @@ ButtonsOnRight=IAX
 
 [TabBox]
 LayoutName=thumbnail_grid
+
+[Plugins]
+nounoursos-incrustationEnabled=true

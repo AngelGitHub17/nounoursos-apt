@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "NounoursCorp"}],
+        "Description": "Meta+Alt+P : la fenêtre active devient une petite vignette toujours visible dans un coin (une vidéo, le chat d'un live…). Encore Meta+Alt+P pour la remettre en place.",
+        "EnabledByDefault": true,
+        "Id": "nounoursos-incrustation",
+        "License": "GPL-3.0-or-later",
+        "Name": "Fenêtre incrustée",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "KPackageStructure": "KWin/Script"
+}

@@ -63,6 +63,9 @@ GLYPHS = {
     "sante": (GREEN, f'<path {S} d="M3 12h4l2.5-5 4 10 2.5-5H21"/>'),
     "airplay": (BLUE, f'<rect {S} x="3.5" y="4.5" width="17" height="11" rx="2"/><path {F} d="M12 14.5l4.2 5h-8.4z"/>'),
     "recherchefichiers": (GREY, f'<path {S} d="M6.5 3.5h7l4 4v4"/><path {S} d="M6.5 3.5v17h5"/><circle {S} cx="16" cy="16" r="3.2"/><path {S} d="M18.4 18.4l2.6 2.6"/>'),
+    "doublons": (TEAL, f'<rect {S} x="8" y="3.5" width="11" height="13.5" rx="2"/><path {S} d="M16 17v1.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"/>'),
+    "emporter": (BLUE, f'<path {S} d="M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/><path {S} d="M12 15V3.5M7.8 7.5L12 3.5l4.2 4"/>'),
+    "telecommande": (GREEN, f'<rect {S} x="7" y="2.8" width="10" height="18.4" rx="3"/><circle {S} cx="12" cy="9" r="2.4"/><path {S3} d="M10 14.5h0M14 14.5h0M10 17.5h0M14 17.5h0"/>'),
     "batterie": (GREEN, f'<rect {S} x="3.5" y="7.5" width="15" height="9" rx="2"/><path {S} d="M20.5 10.5v3"/><rect {F} x="5.5" y="9.5" width="8.5" height="5" rx="1"/>'),
     "invite": (GREY, f'<circle {S} cx="12" cy="8.5" r="3.5"/><path {S} d="M5 19.5c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path {S} d="M16.5 4.5l1 1M7.5 4.5l-1 1" stroke-dasharray="1 1.5"/>'),
     "assistant": (HONEY, f'<path {S} d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><path {F} d="M12 6.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/>'),
@@ -99,6 +102,42 @@ APPS = {
     "nounoursos-magasin": (HONEY, f'<path {S} d="M5 8.5h14l-1.2 11a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z"/>'
                                   f'<path {S} d="M8.8 8.5V7a3.2 3.2 0 0 1 6.4 0v1.5"/><path {F} d="M12 11.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>'),
 }
+
+# Applications KDE en version NounoursOS (nounoursos-applis-kde) : mêmes pastilles que les Paramètres
+APPS.update({
+    "nounoursos-app-telecommande": (GREEN, f'<rect {S} x="7" y="2.8" width="10" height="18.4" rx="3"/><circle {S} cx="12" cy="9" r="2.4"/><path {S3} d="M10 14.5h0M14 14.5h0M10 17.5h0M14 17.5h0"/>'),
+    "nounoursos-app-emporter": (BLUE, f'<path {S} d="M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/><path {S} d="M12 15V3.5M7.8 7.5L12 3.5l4.2 4"/>'),
+    "nounoursos-app-fichiers": (BLUE, f'<path {F} d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill-opacity="0.45"/><path {F} d="M3 10a1.6 1.6 0 0 1 1.6-1.6h14.8A1.6 1.6 0 0 1 21 10v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    "nounoursos-app-terminal": (PLUM, f'<rect {S} x="3" y="4.5" width="18" height="15" rx="2.5"/><path {S} d="M7 10l3 2.5L7 15M12.5 15.5h4.5"/>'),
+    "nounoursos-app-editeur": (GREY, f'<path {S} d="M6 3.5h8l4 4v13H6z"/><path {S} d="M14 3.5v4h4M9 12h6M9 15.5h6"/>'),
+    "nounoursos-app-code": (INDIGO, f'<path {S} d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>'),
+    "nounoursos-app-images": (TEAL, f'<rect {S} x="3" y="5" width="18" height="14" rx="2"/><path {S} d="M3.5 17l5-5.5 4 4 2.5-2.5 5.5 5.5"/><circle {F} cx="15.5" cy="9" r="1.7"/>'),
+    "nounoursos-app-documents": (RED, f'<path {S} d="M6 3.5h8l4 4v13H6z"/><path {S} d="M14 3.5v4h4"/><path {F} d="M8.6 12.2h6.8v1.6H8.6zM8.6 15.4h4.6V17H8.6z"/>'),
+    "nounoursos-app-capture": (PURPLE, f'<path {S} d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle {S} cx="12" cy="12" r="3"/>'),
+    "nounoursos-app-archives": (ORANGE, f'<rect {S} x="3.5" y="4" width="17" height="4.5" rx="1.2"/><path {S} d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5M10 12.5h4"/>'),
+    "nounoursos-app-calculatrice": (GREY, f'<rect {S} x="5" y="3" width="14" height="18" rx="2.2"/><rect {F} x="7.8" y="5.8" width="8.4" height="3.6" rx="0.8"/>' + "".join(f'<circle {F} cx="{x}" cy="{y}" r="1.15"/>' for y in (13, 16.5) for x in (8.8, 12, 15.2))),
+    "nounoursos-app-musique": (PINK, f'<path {S} d="M9 17.5V6l10-2v11.5"/><circle {F} cx="6.8" cy="17.5" r="2.4"/><circle {F} cx="16.8" cy="15.5" r="2.4"/>'),
+    "nounoursos-app-videos": (RED, f'<rect {S} x="3" y="5" width="18" height="14" rx="2.5"/><path {F} d="M10 8.8l5.2 3.2-5.2 3.2z"/>'),
+    "nounoursos-app-moniteur": (GREEN, f'<rect {S} x="3" y="4" width="18" height="16" rx="2.2"/><path {S} d="M6 14.5l3-3.5 3 2.5 3.5-5 2.5 3"/>'),
+    "nounoursos-app-infos": (GREY, f'<circle {S} cx="12" cy="12" r="8.5"/><path {S} d="M12 11v5.5"/><circle {F} cx="12" cy="7.8" r="1.4"/>'),
+    "nounoursos-app-disques": (GREY, f'<rect {S} x="3.5" y="6" width="17" height="12" rx="2.2"/><path {S} d="M3.5 13.5h17"/><circle {F} cx="17" cy="15.8" r="1"/>'),
+    "nounoursos-app-motsdepasse": (YELLOW, f'<circle {S} cx="8" cy="12" r="4"/><path {S} d="M12 12h8.5M17.5 12v3M20.5 12v2.2"/>'),
+    "nounoursos-app-caracteres": (GREY, f'<path {S} d="M6 19.5h4v-2.2A6.2 6.2 0 0 1 12 5.5a6.2 6.2 0 0 1 2 11.8v2.2h4"/>'),
+    "nounoursos-app-rechercher": (BLUE, f'<path {S} d="M6 3.5h7l3.5 3.5V11M6 3.5v17h6"/><circle {S} cx="15.5" cy="15.5" r="3"/><path {S} d="M17.7 17.7l2.8 2.8"/>'),
+    "nounoursos-app-espace": (TEAL, f'<path {S} d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path {F} d="M14 2.3a8.5 8.5 0 0 1 7.7 7.7H14z"/>'),
+    "nounoursos-app-telephone": (GREEN, f'<rect {S} x="6.5" y="2.8" width="11" height="18.4" rx="2.4"/><path {S} d="M10.5 18h3"/>'),
+    "nounoursos-app-couleurs": (PINK, f'<circle {S} cx="12" cy="8.5" r="4.5"/><circle {S} cx="8.5" cy="14.5" r="4.5"/><circle {S} cx="15.5" cy="14.5" r="4.5"/>'),
+    "nounoursos-app-distance": (BLUE, f'<rect {S} x="3" y="4" width="18" height="12" rx="2"/><path {S} d="M12 16v4M8 20.5h8M9 10h6m-2-2.2L15 10l-2 2.2"/>'),
+    "nounoursos-app-courriel": (BLUE, f'<rect {S} x="3" y="5.5" width="18" height="13" rx="2"/><path {S} d="M3.8 7l8.2 6 8.2-6"/>'),
+    "nounoursos-app-agenda": (RED, f'<rect {S} x="3.5" y="5" width="17" height="15" rx="2.2"/><path {S} d="M3.5 10h17M8 3v4M16 3v4"/><rect {F} x="7" y="13" width="3.2" height="3.2" rx="0.6"/>'),
+    "nounoursos-app-scanner": (GREY, f'<rect {S} x="3" y="10" width="18" height="8" rx="2"/><path {S} d="M5 10l11-5.5M6.5 14h7"/><circle {F} cx="17.5" cy="14" r="1"/>'),
+    "nounoursos-app-actualites": (ORANGE, f'<path {S} d="M5 5a14 14 0 0 1 14 14M5 10.5a8.5 8.5 0 0 1 8.5 8.5"/><circle {F} cx="6" cy="18" r="1.8"/>'),
+    "nounoursos-app-camera": (GREY, f'<path {S} d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.5l1.5-2h6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5V18A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/><circle {S} cx="12" cy="13" r="3.5"/>'),
+    "nounoursos-app-horloge": (GREY, f'<circle {S} cx="12" cy="12" r="8.5"/><path {S} d="M12 7v5l3.5 2"/>'),
+    "nounoursos-app-meteo": (BLUE, f'<path {S} d="M7.5 18.5h9.5a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.6 1.2A3 3 0 0 0 7.5 18.5z"/>'),
+    "nounoursos-app-contacts": (GREY, f'<circle {S} cx="12" cy="9" r="3.5"/><path {S} d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>'),
+    "nounoursos-app-menu": (PLUM, f'<path {S} d="M5 7h14M5 12h14M5 17h9"/>'),
+})
 
 
 # Symboles monochromes (Centre de contrôle…) : mêmes dessins, en noir, recolorés par Plasma (isMask)
