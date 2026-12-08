@@ -87,6 +87,10 @@ COMMON_OPTS=(
   --updates true
   --firmware-chroot true
   --apt-recommends true
+  # Le dépôt NounoursOS est republié à chaque push : pendant un build, un paquet peut y être
+  # reconstruit avec la même version mais d'autres octets, et APT y voit un « retour en arrière »
+  # (échec des ISO 3.4 desktop et nt). Sans danger : on l'autorise.
+  --apt-options "--yes -o Acquire::Retries=5 -o APT::Get::allow-downgrades=true"
   --binary-images iso-hybrid
   --chroot-squashfs-compression-type xz
   --memtest none
