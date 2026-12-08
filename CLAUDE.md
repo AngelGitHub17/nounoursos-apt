@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.4 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.5 « Myrtille »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -64,7 +64,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -236,6 +236,22 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       `invokeShortcut`), exporter/importer (`emporter.py`, `.nounours` = tar.gz + manifeste, type MIME, jamais
       compte/jetons, copie de sécurité avant import, membres filtrés), fichiers en double (`doublons.py` : taille →
       64 Kio → SHA-256, liens durs ignorés, `gio trash`)
+
+### Fait (3.5)
+- [x] Pilotes graphiques (`pilotes.py` sans Qt : cartes = sysfs classe 0x03xx + noms lspci ; familles par fabricant PCI ;
+      helper `pilotes installer nvidia|amd|intel|virtuelle|vmware`, liste fermée ; NVIDIA = paquet donné par
+      `nvidia-detect` (nvidia-driver ou nvidia-tesla-N-driver, sinon « nouveau » reste), en-têtes du noyau,
+      `/etc/modprobe.d/nounoursos-nvidia.conf` (modeset=1 fbdev=1), Secure Boot : `mokutil --import` de
+      `/var/lib/dkms/mok.pub` avec un code affiché (ligne `MOK <code>`) ; minuteur utilisateur `nounoursos-pilotes`
+      2 min après la connexion (`--verifier`, jamais en session live, `pilotes.conf` proposer=false)
+- [x] Tester mon matériel (`materiel.py`, `nounoursos-materiel` : plein écran couleurs, clavier AZERTY dessiné,
+      WAV stéréo généré + pw-play, QAudioSource pour le niveau du micro + pw-record, QCamera)
+- [x] Sites en applications (`webapps.py` : `nounoursos-web-<nom>.desktop` dans ~/.local/share/applications,
+      `--app=` de Chromium (StartupWMClass `chrome-<hôte>_<chemin>-Default`), Firefox en fenêtre à part,
+      icône apple-touch-icon > icon > /favicon.ico en PNG 256, marqueur `X-NounoursOS-Web`)
+- [x] Clé d'installation (`cleusb.py` : dernière Release `vX.Y` via l'API GitHub, morceaux `.partN` recollés,
+      SHA-256 vérifié, cache ~/.cache/nounoursos/iso ; helper `cle-usb ecrire /dev/sdX <iso>` : disque entier, TRAN
+      usb, jamais celui de / /boot /home, ISO sous /home|/root|/media|/mnt, dd oflag=direct ; progression `N bytes`)
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)

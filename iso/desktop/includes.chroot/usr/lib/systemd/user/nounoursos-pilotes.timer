@@ -1,0 +1,8 @@
+[Unit]
+Description=NounoursOS : pilotes graphiques, 2 minutes après l'ouverture de session
+
+[Timer]
+OnStartupSec=2min
+
+[Install]
+WantedBy=timers.target

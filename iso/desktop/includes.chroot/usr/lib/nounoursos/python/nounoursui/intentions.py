@@ -231,6 +231,20 @@ def comprendre(phrase, catalogue=None):
         return Reponse("Fais un clic droit sur le fichier dans Dolphin, puis « Envoyer vers un téléphone » : un code QR "
                        "apparaît, vise-le avec l'appareil photo du téléphone.")
 
+    # 3.5 : pilotes graphiques, tester le matériel, sites en applications, clé d'installation
+    if re.search(r"\b(pilotes?|drivers?)\b", n) or re.search(r"\b(carte graphique|gpu|nvidia|geforce|radeon)\b", n):
+        return Reponse("J'ouvre « Pilotes graphiques » : la carte est détectée et le pilote qui manque s'installe d'un clic.",
+                       ["nounoursos-parametres", "pilotes"])
+    if re.search(r"\b(teste|tester|test|verifie|verifier)\b.*\b(ecran|clavier|micro|webcam|camera|haut-parleurs?|enceintes?|materiel|pixels?)\b", n) \
+            or re.search(r"\bpixels? morts?\b", n):
+        return Reponse("J'ouvre « Tester mon matériel » : écran, clavier, son, micro et webcam.", ["nounoursos-materiel"])
+    if re.search(r"\b(site|youtube|netflix|deezer|spotify|chatgpt|whatsapp)\b.*\b(application|appli|app|menu|fenetre)\b", n):
+        return Reponse("J'ouvre « Sites en applications » : tape l'adresse, le site arrive dans le menu avec son icône.",
+                       ["nounoursos-parametres", "webapps"])
+    if re.search(r"\bcle\b.*\b(usb|installation|demarrable|bootable)\b|\b(graver|creer)\b.*\biso\b", n):
+        return Reponse("J'ouvre « Clé d'installation » : choisis la clé, NounoursOS est téléchargé, vérifié puis écrit dessus.",
+                       ["nounoursos-parametres", "cleusb"])
+
     # 3.4 : télécommande, fichiers en double, exporter mon NounoursOS, fenêtre incrustée
     if re.search(r"\btelecommande\b|\b(piloter|controler|commander)\b.*\b(depuis|avec) (mon |le )?(telephone|iphone|portable)\b", n):
         return Reponse("J'ouvre la télécommande : vise le code QR avec l'appareil photo du téléphone.",

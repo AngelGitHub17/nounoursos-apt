@@ -63,6 +63,10 @@ GLYPHS = {
     "sante": (GREEN, f'<path {S} d="M3 12h4l2.5-5 4 10 2.5-5H21"/>'),
     "airplay": (BLUE, f'<rect {S} x="3.5" y="4.5" width="17" height="11" rx="2"/><path {F} d="M12 14.5l4.2 5h-8.4z"/>'),
     "recherchefichiers": (GREY, f'<path {S} d="M6.5 3.5h7l4 4v4"/><path {S} d="M6.5 3.5v17h5"/><circle {S} cx="16" cy="16" r="3.2"/><path {S} d="M18.4 18.4l2.6 2.6"/>'),
+    "pilotes": (GREEN, f'<rect {S} x="3" y="6.5" width="18" height="11" rx="2"/><rect {S} x="6.5" y="9.5" width="6" height="5" rx="1"/><path {S} d="M15.5 10h2.5M15.5 14h2.5M7 17.5V20M11 17.5V20M15 17.5V20"/>'),
+    "materiel": (PURPLE, f'<rect {S} x="3" y="4" width="18" height="12" rx="2"/><path {S} d="M8.5 20h7M12 16v4"/><path {S} d="M8 10.5l2.5 2.5 5-5"/>'),
+    "webapps": (BLUE, f'<circle {S} cx="12" cy="12" r="8.5"/><path {S} d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/>'),
+    "cleusb": (ORANGE, f'<rect {S} x="7.5" y="9" width="9" height="12" rx="2"/><path {S} d="M9 9V3.5h6V9"/><path {S3} d="M11 6h0M13 6h0"/>'),
     "doublons": (TEAL, f'<rect {S} x="8" y="3.5" width="11" height="13.5" rx="2"/><path {S} d="M16 17v1.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1"/>'),
     "emporter": (BLUE, f'<path {S} d="M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/><path {S} d="M12 15V3.5M7.8 7.5L12 3.5l4.2 4"/>'),
     "telecommande": (GREEN, f'<rect {S} x="7" y="2.8" width="10" height="18.4" rx="3"/><circle {S} cx="12" cy="9" r="2.4"/><path {S3} d="M10 14.5h0M14 14.5h0M10 17.5h0M14 17.5h0"/>'),
@@ -105,6 +109,10 @@ APPS = {
 
 # Applications KDE en version NounoursOS (nounoursos-applis-kde) : mêmes pastilles que les Paramètres
 APPS.update({
+    "nounoursos-app-pilotes": (GREEN, f'<rect {S} x="3" y="6.5" width="18" height="11" rx="2"/><rect {S} x="6.5" y="9.5" width="6" height="5" rx="1"/><path {S} d="M15.5 10h2.5M15.5 14h2.5M7 17.5V20M11 17.5V20M15 17.5V20"/>'),
+    "nounoursos-app-materiel": (PURPLE, f'<rect {S} x="3" y="4" width="18" height="12" rx="2"/><path {S} d="M8.5 20h7M12 16v4"/><path {S} d="M8 10.5l2.5 2.5 5-5"/>'),
+    "nounoursos-app-webapps": (BLUE, f'<circle {S} cx="12" cy="12" r="8.5"/><path {S} d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/>'),
+    "nounoursos-app-cleusb": (ORANGE, f'<rect {S} x="7.5" y="9" width="9" height="12" rx="2"/><path {S} d="M9 9V3.5h6V9"/><path {S3} d="M11 6h0M13 6h0"/>'),
     "nounoursos-app-telecommande": (GREEN, f'<rect {S} x="7" y="2.8" width="10" height="18.4" rx="3"/><circle {S} cx="12" cy="9" r="2.4"/><path {S3} d="M10 14.5h0M14 14.5h0M10 17.5h0M14 17.5h0"/>'),
     "nounoursos-app-emporter": (BLUE, f'<path {S} d="M5 13.5v4.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.5"/><path {S} d="M12 15V3.5M7.8 7.5L12 3.5l4.2 4"/>'),
     "nounoursos-app-fichiers": (BLUE, f'<path {F} d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill-opacity="0.45"/><path {F} d="M3 10a1.6 1.6 0 0 1 1.6-1.6h14.8A1.6 1.6 0 0 1 21 10v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),

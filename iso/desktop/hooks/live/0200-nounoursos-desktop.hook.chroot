@@ -60,6 +60,7 @@ systemctl --global enable nounoursos-index.timer || true
 systemctl --global enable nounoursos-rappels.timer nounoursos-rangement.timer || true
 systemctl --global enable nounoursos-winboat-transfert.timer || true
 systemctl --global enable nounoursos-sante-alertes.timer || true
+systemctl --global enable nounoursos-pilotes.timer || true
 # Applications KDE en version NounoursOS (noms et icônes)
 /usr/libexec/nounoursos/nounoursos-applis-kde || true
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sites en applications
+Comment=Mettre un site dans le menu, dans sa propre fenêtre
+Exec=nounoursos-parametres webapps
+Icon=nounoursos-app-webapps
+Categories=Network;Utility;
+Keywords=site;web;application;webapp;youtube;deezer;netflix;chatgpt;raccourci;

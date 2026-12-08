@@ -167,6 +167,87 @@ PY
       apt-get remove -y "$p"
     fi
     ;;
+  pilotes)
+    # Pilotes graphiques : liste fermée par famille (même liste que nounoursui/pilotes.py)
+    [ "$2" = installer ] || { echo "usage: pilotes installer nvidia|amd|intel|virtuelle|vmware" >&2; exit 2; }
+    export DEBIAN_FRONTEND=noninteractive
+    case "$3" in
+      amd) paquets="firmware-amd-graphics mesa-vulkan-drivers mesa-va-drivers" ;;
+      intel) paquets="firmware-intel-graphics intel-media-va-driver-non-free mesa-vulkan-drivers" ;;
+      virtuelle) paquets="spice-vdagent qemu-guest-agent" ;;
+      vmware) paquets="open-vm-tools-desktop" ;;
+      nvidia)
+        echo "ETAPE Recherche du pilote adapté à la carte…"
+        apt-get update -qq || true
+        apt-get install -y -qq nvidia-detect pciutils >/dev/null
+        pilote=$(nvidia-detect 2>/dev/null | awk 'f && NF {print $1; exit} /recommended to install the/ {f=1}')
+        if ! printf '%s' "$pilote" | grep -Eq '^nvidia-(driver|tesla-[0-9]+-driver)$'; then
+          echo "AUCUN Cette carte NVIDIA n'est plus prise en charge par les pilotes NVIDIA de Debian 13 : le pilote libre « nouveau » reste utilisé." >&2
+          exit 5
+        fi
+        # En-têtes du noyau en cours (module DKMS) + le méta-paquet pour les noyaux suivants
+        k=$(uname -r)
+        entetes="linux-headers-$k"
+        case "$k" in
+          *bpo*|*backports*) apt-get install -y -t trixie-backports linux-headers-amd64 || true ;;
+          *) entetes="$entetes linux-headers-amd64" ;;
+        esac
+        paquets="$entetes $pilote firmware-misc-nonfree nvidia-settings"
+        # Wayland (Plasma 6) a besoin du mode KMS du pilote
+        mkdir -p /etc/modprobe.d
+        printf 'options nvidia-drm modeset=1 fbdev=1\n' > /etc/modprobe.d/nounoursos-nvidia.conf
+        ;;
+      *) echo "Famille inconnue : $3" >&2; exit 2 ;;
+    esac
+    echo "ETAPE Téléchargement et installation…"
+    # shellcheck disable=SC2086
+    apt-get install -y $paquets
+    if [ "$3" = nvidia ]; then
+      # Secure Boot : le module est signé par la clé de DKMS ; elle doit être enregistrée au redémarrage
+      if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi enabled \
+         && [ -f /var/lib/dkms/mok.pub ] && ! mokutil --test-key /var/lib/dkms/mok.pub 2>&1 | grep -q "already enrolled"; then
+        mdp=$(od -An -N4 -tu4 /dev/urandom | tr -dc 0-9 | cut -c1-8)
+        hash=$(mktemp)
+        mokutil --generate-hash="$mdp" > "$hash"
+        if mokutil --import /var/lib/dkms/mok.pub --hash-file "$hash"; then
+          echo "MOK $mdp"
+        fi
+        rm -f "$hash"
+      fi
+    fi
+    echo "ETAPE Terminé."
+    ;;
+  cle-usb)
+    # Clé d'installation : écrire une ISO NounoursOS sur un disque USB entier (jamais celui du système)
+    [ "$2" = ecrire ] && [ $# -eq 4 ] || { echo "usage: cle-usb ecrire /dev/sdX <fichier.iso>" >&2; exit 2; }
+    disque="$3"; iso="$4"
+    printf '%s' "$disque" | grep -Eq '^/dev/sd[a-z]{1,2}$' || { echo "Disque refusé : $disque" >&2; exit 2; }
+    [ -b "$disque" ] || { echo "Disque introuvable : $disque" >&2; exit 2; }
+    [ "$(lsblk -dno TYPE "$disque")" = disk ] && [ "$(lsblk -dno TRAN "$disque")" = usb ] \
+      || { echo "Ce n'est pas une clé USB : refusé." >&2; exit 3; }
+    for point in / /boot /boot/efi /home; do
+      src=$(findmnt -nvo SOURCE "$point" 2>/dev/null || true)
+      case "$src" in /dev/*)
+        if lsblk -nslo NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print "/dev/"$1}' | grep -qx "$disque"; then
+          echo "Ce disque contient le système : refusé." >&2; exit 3
+        fi ;;
+      esac
+    done
+    iso=$(realpath -e -- "$iso") || { echo "ISO introuvable" >&2; exit 2; }
+    case "$iso" in /home/*/.cache/nounoursos/iso/*.iso|/home/*.iso|/root/*.iso|/media/*.iso|/mnt/*.iso) ;;
+      *) echo "Emplacement d'ISO refusé : $iso" >&2; exit 2 ;; esac
+    [ -f "$iso" ] && [ ! -L "$4" ] || { echo "ISO refusée" >&2; exit 2; }
+    taille_iso=$(stat -c %s "$iso"); taille_cle=$(blockdev --getsize64 "$disque")
+    [ "$taille_iso" -le "$taille_cle" ] || { echo "La clé est trop petite pour cette ISO." >&2; exit 4; }
+    echo "ETAPE Démontage de la clé…"
+    for p in $(lsblk -lnpo NAME "$disque" | tail -n +2) "$disque"; do umount "$p" 2>/dev/null || true; done
+    echo "TAILLE $taille_iso"
+    echo "ETAPE Écriture sur la clé…"
+    dd if="$iso" of="$disque" bs=4M oflag=direct conv=fsync status=progress
+    sync
+    blockdev --rereadpt "$disque" 2>/dev/null || true
+    echo "ETAPE Terminé."
+    ;;
   assistant-ia)
     # Assistant Nounours : IA locale Ollama (archive officielle d'ollama.com, en HTTPS uniquement),
     # écoute seulement sur 127.0.0.1, puis téléchargement d'UN modèle de la liste connue.

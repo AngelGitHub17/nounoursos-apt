@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pilotes graphiques
+Comment=Carte graphique détectée et ses pilotes (NVIDIA, AMD, Intel)
+Exec=nounoursos-parametres pilotes
+Icon=nounoursos-app-pilotes
+Categories=System;Settings;
+Keywords=pilote;driver;nvidia;geforce;amd;radeon;intel;carte graphique;gpu;
+NoDisplay=false

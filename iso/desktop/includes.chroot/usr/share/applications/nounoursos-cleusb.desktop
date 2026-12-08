@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clé d'installation
+Comment=Créer une clé USB pour installer NounoursOS
+Exec=nounoursos-parametres cleusb
+Icon=nounoursos-app-cleusb
+Categories=System;Utility;
+Keywords=cle;usb;installation;iso;demarrable;bootable;graver;

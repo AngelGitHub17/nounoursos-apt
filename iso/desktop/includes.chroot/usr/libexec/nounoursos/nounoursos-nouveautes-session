@@ -220,9 +220,15 @@ def nouveautes_34():
     return ok
 
 
+def pilotes_35():
+    """3.5 : proposer les pilotes graphiques manquants à l'ouverture de session."""
+    return subprocess.run(["systemctl", "--user", "enable", "nounoursos-pilotes.timer"],
+                          capture_output=True).returncode == 0
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35),
           ("2.1-barre", barre_propre)]
 
 

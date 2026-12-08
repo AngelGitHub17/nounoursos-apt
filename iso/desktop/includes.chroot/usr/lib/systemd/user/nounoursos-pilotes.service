@@ -1,0 +1,7 @@
+[Unit]
+Description=NounoursOS : proposer les pilotes graphiques manquants
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-pilotes --verifier

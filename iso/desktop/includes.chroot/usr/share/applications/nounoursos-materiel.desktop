@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tester mon matériel
+Comment=Écran, clavier, haut-parleurs, micro et webcam
+Exec=nounoursos-materiel
+Icon=nounoursos-app-materiel
+Categories=System;Utility;
+Keywords=test;materiel;ecran;pixels;clavier;son;haut-parleurs;micro;webcam;camera;diagnostic;
+StartupNotify=true

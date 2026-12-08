@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Tester mon matériel : écran, clavier, haut-parleurs, micro, webcam."""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui.materiel import main  # noqa: E402
+sys.exit(main())

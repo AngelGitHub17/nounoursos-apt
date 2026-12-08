@@ -22,7 +22,7 @@ from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QFont
 from PyQt6.QtWidgets import (QPushButton, QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
                              QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QLabel,
                              QScrollArea, QSlider, QGridLayout, QButtonGroup, QFrame,
-                             QStyledItemDelegate, QStyle, QMessageBox)
+                             QStyledItemDelegate, QStyle, QMessageBox, QComboBox, QProgressBar)
 
 from . import (label, button, Card, SettingRow, Toggle, ChoiceCard, Swatch, tile_icon,
                logo_pixmap, colors, stylesheet, run, spawn, has, open_kcm, root_helper,
@@ -106,6 +106,14 @@ SECTIONS = [
      ("emporter", "Exporter mon NounoursOS", "document-export|document-save-as", "#2F6FDB", "E", None, "",
       "exporter importer emporter configuration reglages theme barre nouvel ordinateur reinstaller cle usb "
       "transferer nounours fichier"),
+     ("pilotes", "Pilotes graphiques", "video-display|preferences-desktop-display", "#2E9E6B", "P", None, "",
+      "pilotes pilote carte graphique gpu nvidia geforce rtx amd radeon intel driver vulkan cuda jeux lent ecran"),
+     ("materiel", "Tester mon matériel", "preferences-desktop-peripherals|input-keyboard", "#7B5BD6", "T", None, "",
+      "tester test materiel ecran pixels morts clavier touches haut-parleurs son micro microphone webcam camera"),
+     ("webapps", "Sites en applications", "applications-internet|internet-web-browser", "#2F6FDB", "S", None, "",
+      "site web application webapp youtube netflix deezer chatgpt raccourci menu fenetre separee pwa"),
+     ("cleusb", "Clé d'installation", "drive-removable-media-usb|drive-removable-media", "#C2410C", "C", None, "",
+      "cle usb installation demarrable bootable iso graver installer nounoursos autre ordinateur creer media"),
      ("telecommande", "Télécommande", "smartphone|phone", GREEN, "T", None, "",
       "telecommande telephone iphone android piloter musique volume luminosite presentation qr code distance")],
     [("apparence", "Apparence", "preferences-desktop-theme-global", "#3B2A4F", "A", None, "",
@@ -189,7 +197,7 @@ BARRE = [
      ("cat-reseau", "Réseau et Internet", "reseau", "Connexions, partage et protection",
       ["reseau", "pointacces", "partage", "telecommande", "distance", "parefeu"]),
      ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
-      ["telephone", "airplay", "imprimantes", "clavier", "souris", "pave", "disques"]),
+      ["telephone", "airplay", "pilotes", "materiel", "imprimantes", "clavier", "souris", "pave", "disques"]),
      ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume, écran de veille, présentation",
       ["ecrans", "son", "veille", "presentation"]),
      ("cat-notifications", "Notifications", "notifications", "Alertes, concentration et rappels",
@@ -202,9 +210,9 @@ BARRE = [
     [("cat-comptes", "Comptes et sécurité", "compte", "NounoursAccount, utilisateurs, verrouillage",
       ["compte", "utilisateurs", "invite", "empreinte", "verrouillage", "parental", "coffre"]),
      ("cat-sauvegarde", "Sauvegarde et restauration", "capsule", "Capsule temporelle, sauvegarde, retour en arrière",
-      ["capsule", "sauvegarde", "retour", "emporter"]),
+      ["capsule", "sauvegarde", "retour", "emporter", "cleusb"]),
      ("cat-applis", "Applications", "applis", "Par défaut, au démarrage, Windows, fonctions",
-      ["applis", "fichiers", "demarrage", "windows", "migration", "fonctions"]),
+      ["applis", "webapps", "fichiers", "demarrage", "windows", "migration", "fonctions"]),
      ("cat-jeux", "Jeux et création", "jeu", "Mode jeu, Minecraft, streaming",
       ["jeu", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
@@ -252,6 +260,10 @@ RESUMES = {
     "extinction": "Éteindre l'ordinateur dans une heure, ou à 23 h",
     "presentation": "Ni notification, ni écran de veille pendant une présentation",
     "rangement": "Les vieux téléchargements partent à la Corbeille",
+    "pilotes": "Carte graphique détectée et ses pilotes",
+    "materiel": "Écran, clavier, son, micro et webcam",
+    "webapps": "Un site dans sa propre fenêtre, dans le menu",
+    "cleusb": "Créer une clé USB pour installer NounoursOS",
     "doublons": "Retrouver les copies identiques et libérer de la place",
     "emporter": "Tout son bureau dans un fichier, pour un autre ordinateur",
     "telecommande": "Piloter la musique et l'écran depuis le téléphone",
@@ -3542,6 +3554,362 @@ class Settings(QMainWindow):
         apercu()
         return finish(pg)
 
+
+
+    # Pilotes graphiques ------------------------------------------------------------------
+    def page_pilotes(self):
+        from . import pilotes as Pi
+        pg = page("Pilotes graphiques", "NounoursOS détecte la carte graphique et installe ce qui lui manque : "
+                                        "le pilote NVIDIA, le microcode et l'accélération vidéo pour AMD et Intel, "
+                                        "les outils invités dans une machine virtuelle.")
+        if DEMO:
+            cartes = [{"nom": "NVIDIA GeForce RTX 3060", "famille": "nvidia", "pilote": "nouveau"},
+                      {"nom": "Intel Iris Xe Graphics", "famille": "intel", "pilote": "i915"}]
+            etats = {"nvidia": ("a_installer", "Pilote libre « nouveau » utilisé : moins rapide, pas de CUDA ni "
+                                               "de DLSS. Le pilote NVIDIA est recommandé."),
+                     "intel": ("ok", "Pilote i915 actif, accélération vidéo et Vulkan présentes.")}
+        else:
+            cartes = Pi.cartes()
+            etats = {c["famille"]: Pi.etat(c) for c in cartes}
+        card = Card()
+        if not cartes:
+            card.add(SettingRow("Aucune carte graphique détectée", "Rien à installer.", None,
+                                real_icon("", 30, key="pilotes")))
+        self.pil_boutons = []
+        for c in cartes:
+            code, phrase = etats[c["famille"]]
+            if code == "a_installer":
+                droite = button("Installer", "primary", lambda _=False, f=c["famille"]: self._pil_installer(f))
+                self.pil_boutons.append(droite)
+            elif code == "redemarrer":
+                droite = button("Redémarrer", None, lambda: spawn(["qdbus6", "org.kde.Shutdown", "/Shutdown",
+                                                                   "org.kde.Shutdown.logoutAndReboot"]))
+            else:
+                droite = marque_etat(True) if code == "ok" else None
+            card.add(SettingRow(c["nom"], phrase, droite, real_icon("", 30, key="pilotes")))
+        pg.body.addWidget(card)
+        self.pil_etat = label("", "sub", wrap=True)
+        pg.body.addWidget(self.pil_etat)
+        if not DEMO and Pi.session_live():
+            self.pil_etat.setText("Session d'essai : installez NounoursOS d'abord, les pilotes s'installeront ensuite.")
+            for b in self.pil_boutons:
+                b.setEnabled(False)
+        prop = Card()
+        t = Toggle(read_conf("pilotes.conf", {"proposer": "true"}).get("proposer") == "true")
+        t.toggled.connect(lambda on: write_conf("pilotes.conf", {"proposer": str(on).lower()}))
+        prop.add(SettingRow("Proposer les pilotes manquants", "Une notification à l'ouverture de session si une "
+                            "carte n'a pas son pilote.", t))
+        pg.body.addWidget(prop)
+        return finish(pg)
+
+    def _pil_installer(self, famille):
+        from . import pilotes as Pi
+        from PyQt6.QtWidgets import QMessageBox
+        if QMessageBox.question(self, "Pilotes graphiques", Pi.description(famille) + "\n\nInstaller maintenant ?") \
+                != QMessageBox.StandardButton.Yes:
+            return
+        for b in self.pil_boutons:
+            b.setEnabled(False)
+        if DEMO:
+            return self.pil_etat.setText("Pilote installé. Redémarrez pour l'utiliser.")
+        self.pil_etat.setText("Installation en cours…")
+        proc = QProcess(self)
+        proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self._pil_proc, self._pil_mok, self._pil_msg = proc, None, ""
+
+        def lire():
+            for l in bytes(proc.readAllStandardOutput()).decode(errors="replace").splitlines():
+                if l.startswith("ETAPE "):
+                    self.pil_etat.setText(l[6:])
+                elif l.startswith("MOK "):
+                    self._pil_mok = l[4:].strip()
+                elif l.startswith("AUCUN "):
+                    self._pil_msg = l[6:]
+
+        def fini(code, _statut):
+            for b in self.pil_boutons:
+                b.setEnabled(True)
+            if code == 0:
+                t = "Pilote installé." + (" Redémarrez pour l'utiliser." if famille == "nvidia" else "")
+                if self._pil_mok:
+                    t += (f" Au redémarrage, un écran bleu « MOK management » s'affiche : choisissez « Enroll MOK », "
+                          f"« Continue », « Yes », puis tapez ce mot de passe : {self._pil_mok} (notez-le).")
+                self.pil_etat.setText(t)
+                if famille == "nvidia":
+                    QTimer.singleShot(200, lambda: self.select("pilotes"))
+                    QTimer.singleShot(300, lambda: self.pil_etat.setText(t))
+            elif code in (126, 127):
+                self.pil_etat.setText("Installation annulée.")
+            else:
+                self.pil_etat.setText(self._pil_msg or "L'installation a échoué : vérifiez la connexion à Internet, "
+                                                        "puis réessayez.")
+        proc.readyReadStandardOutput.connect(lire)
+        proc.finished.connect(fini)
+        cmd = Pi.commande(famille)
+        proc.start(cmd[0], cmd[1:])
+
+
+    # Tester mon matériel ----------------------------------------------------------------
+    def page_materiel(self):
+        pg = page("Tester mon matériel", "Écran (pixels morts), clavier touche par touche, haut-parleurs gauche "
+                                         "et droite, micro et webcam. Utile après un achat d'occasion ou quand "
+                                         "quelque chose ne marche pas. Rien n'est enregistré.")
+        card = Card()
+        card.add(SettingRow("Lancer les tests", None, button("Ouvrir", "primary", lambda: spawn(["nounoursos-materiel"])),
+                            real_icon("", 30, key="materiel")))
+        pg.body.addWidget(card)
+        return finish(pg)
+
+    # Sites en applications ---------------------------------------------------------------
+    def page_webapps(self):
+        from . import webapps as Wa
+        from PyQt6.QtWidgets import QLineEdit
+        pg = page("Sites en applications", "Un site dans sa propre fenêtre, sans barre d'adresse, avec son icône "
+                                           "dans le menu et la barre des tâches : YouTube, Deezer, ChatGPT, la "
+                                           "messagerie de votre travail…")
+        card = Card()
+        self.wa_url = QLineEdit()
+        self.wa_url.setPlaceholderText("youtube.com")
+        self.wa_url.setMinimumWidth(260)
+        self.wa_nom = QLineEdit()
+        self.wa_nom.setPlaceholderText("Nom (facultatif)")
+        boite = QWidget()
+        bl = QHBoxLayout(boite)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(self.wa_url)
+        bl.addWidget(self.wa_nom)
+        bl.addWidget(button("Ajouter", "primary", self._wa_ajouter))
+        card.add(SettingRow("Adresse du site", None, boite, real_icon("", 30, key="webapps")))
+        pg.body.addWidget(card)
+        self.wa_etat = label("", "sub", wrap=True)
+        pg.body.addWidget(self.wa_etat)
+        if not DEMO and not Wa.navigateur():
+            self.wa_etat.setText("Il faut un navigateur : Chromium donne les meilleures fenêtres d'application.")
+        sug = QHBoxLayout()
+        sug.addWidget(label("Idées :", "sub"))
+        for nom, url in Wa.SUGGESTIONS[:6]:
+            sug.addWidget(button(nom, None, lambda _=False, n=nom, u=url: (self.wa_url.setText(u),
+                                                                          self.wa_nom.setText(n), self._wa_ajouter())))
+        sug.addStretch()
+        sw = QWidget()
+        sw.setLayout(sug)
+        pg.body.addWidget(sw)
+        pg.body.addWidget(label("Vos sites", "section"))
+        self.wa_liste = QVBoxLayout()
+        pg.body.addLayout(self.wa_liste)
+        self._wa_afficher()
+        self.wa_url.returnPressed.connect(self._wa_ajouter)
+        return finish(pg)
+
+    def _wa_ajouter(self):
+        from . import webapps as Wa
+        url = self.wa_url.text()
+        try:
+            Wa.normaliser_url(url)
+        except ValueError as e:
+            return self.wa_etat.setText(str(e))
+        self.wa_etat.setText("Création…")
+        nom = self.wa_nom.text()
+
+        class Fil(QThread):
+            fini = pyqtSignal(str)
+
+            def run(self):
+                if DEMO:
+                    return self.fini.emit(f"« {nom or Wa.nom_par_defaut(Wa.normaliser_url(url))} » est dans le menu.")
+                try:
+                    a = Wa.creer(url, nom)
+                    self.fini.emit(f"« {a['nom']} » est dans le menu et dans le Lanceur (Meta+A).")
+                except Exception as e:
+                    self.fini.emit(str(e))
+        self._wa_fil = Fil()
+        self._wa_fil.fini.connect(lambda m: (self.wa_etat.setText(m), self.wa_url.clear(), self.wa_nom.clear(),
+                                             self._wa_afficher()))
+        self._wa_fil.start()
+
+    def _wa_afficher(self):
+        from . import webapps as Wa
+        while self.wa_liste.count():
+            w = self.wa_liste.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        sites = [{"nom": "YouTube", "url": "https://www.youtube.com/", "fichier": "", "icone": ""}] if DEMO \
+            else Wa.liste()
+        card = Card()
+        if not sites:
+            card.add(SettingRow("Aucun site pour le moment", "Ajoutez-en un ci-dessus.", None))
+        for a in sites:
+            ouvrir = button("Ouvrir", None, lambda _=False, f=a["fichier"]: spawn(["gtk-launch", os.path.basename(f)])
+                            if f else None)
+            retirer = button("Retirer", None, lambda _=False, f=a["fichier"]: (Wa.supprimer(f) if f else None,
+                                                                             self._wa_afficher()))
+            boite = QWidget()
+            bl = QHBoxLayout(boite)
+            bl.setContentsMargins(0, 0, 0, 0)
+            bl.addWidget(ouvrir)
+            bl.addWidget(retirer)
+            icone = QLabel()
+            if a["icone"] and os.path.isfile(a["icone"]):
+                icone.setPixmap(QPixmap(a["icone"]).scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio,
+                                                           Qt.TransformationMode.SmoothTransformation))
+            else:
+                icone = real_icon("", 30, key="webapps")
+            card.add(SettingRow(a["nom"], a["url"], boite, icone))
+        self.wa_liste.addWidget(card)
+
+    # Clé d'installation ------------------------------------------------------------------
+    def page_cleusb(self):
+        from . import cleusb as Cu
+        pg = page("Clé d'installation", "Crée une clé USB pour installer NounoursOS sur un autre ordinateur, ou "
+                                        "pour réparer celui-ci. La dernière version est téléchargée depuis "
+                                        "NounoursCorp et vérifiée. Tout le contenu de la clé sera effacé.")
+        card = Card()
+        self.cu_edition = QComboBox()
+        for ed, nom in Cu.EDITIONS:
+            self.cu_edition.addItem(nom, ed)
+        self.cu_edition.addItem("Un fichier ISO de l'ordinateur…", "fichier")
+        card.add(SettingRow("Édition", None, self.cu_edition, real_icon("", 30, key="cleusb")))
+        self.cu_cle = QComboBox()
+        self.cu_cle.setMinimumWidth(260)
+        boite = QWidget()
+        bl = QHBoxLayout(boite)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(self.cu_cle)
+        bl.addWidget(button("Actualiser", None, self._cu_cles))
+        card.add(SettingRow("Clé USB", "4 Go au moins", boite))
+        pg.body.addWidget(card)
+        self.cu_barre = QProgressBar()
+        self.cu_barre.setVisible(False)
+        pg.body.addWidget(self.cu_barre)
+        self.cu_etat = label("", "sub", wrap=True)
+        pg.body.addWidget(self.cu_etat)
+        row = QHBoxLayout()
+        self.cu_go = button("Créer la clé", "primary", self._cu_creer)
+        row.addWidget(self.cu_go)
+        self.cu_stop = button("Annuler", None, lambda: setattr(self, "_cu_arret", True))
+        self.cu_stop.setVisible(False)
+        row.addWidget(self.cu_stop)
+        row.addStretch()
+        rw = QWidget()
+        rw.setLayout(row)
+        pg.body.addWidget(rw)
+        self._cu_cles()
+        return finish(pg)
+
+    def _cu_cles(self):
+        from . import cleusb as Cu
+        self.cu_cle.clear()
+        cles = [{"chemin": "/dev/sdb", "nom": "SanDisk Ultra", "taille": 32 * 10 ** 9, "montee": []}] if DEMO \
+            else Cu.cles()
+        for c in cles:
+            self.cu_cle.addItem(f"{c['nom']} ({Cu.taille_lisible(c['taille'])})", c)
+        if not cles:
+            self.cu_cle.addItem("Branchez une clé USB…", None)
+        self.cu_go.setEnabled(bool(cles))
+
+    def _cu_creer(self):
+        from . import cleusb as Cu
+        from PyQt6.QtWidgets import QMessageBox, QFileDialog
+        cle = self.cu_cle.currentData()
+        if not cle:
+            return
+        ed = self.cu_edition.currentData()
+        iso = None
+        if ed == "fichier":
+            iso, _ = QFileDialog.getOpenFileName(self, "Choisir une ISO", os.path.expanduser("~"), "Image ISO (*.iso)")
+            if not iso:
+                return
+        q = QMessageBox(QMessageBox.Icon.Warning, "Clé d'installation",
+                        f"Tout le contenu de « {cle['nom']} » ({Cu.taille_lisible(cle['taille'])}) sera effacé.",
+                        QMessageBox.StandardButton.Cancel, self)
+        q.setInformativeText("Les fichiers de la clé ne pourront pas être récupérés. Continuer ?")
+        q.addButton("Effacer et créer la clé", QMessageBox.ButtonRole.AcceptRole)
+        if q.exec() == QMessageBox.StandardButton.Cancel:
+            return
+        self._cu_arret = False
+        self.cu_go.setEnabled(False)
+        self.cu_stop.setVisible(True)
+        self.cu_barre.setVisible(True)
+        self.cu_barre.setRange(0, 1000)
+        self.cu_barre.setValue(0)
+        page_ = self
+
+        class Fil(QThread):
+            avance = pyqtSignal(int, str)
+            fini = pyqtSignal(str, str)
+
+            def run(self):
+                if iso:
+                    return self.fini.emit(iso, "")
+                if DEMO:
+                    return self.fini.emit("", "Démonstration : rien n'est téléchargé.")
+                try:
+                    info = Cu.editions().get(ed)
+                    if not info:
+                        return self.fini.emit("", "Cette édition n'est pas encore publiée.")
+                    taille = Cu.taille_lisible(info["taille"])
+
+                    def prog(fait, total, msg):
+                        self.avance.emit(int(fait * 1000 / max(1, total)),
+                                         f"{msg} {Cu.taille_lisible(fait)} sur {taille}" if fait else msg)
+                    self.fini.emit(Cu.telecharger(info, prog, lambda: page_._cu_arret), "")
+                except Cu.ErreurCle as e:
+                    self.fini.emit("", str(e))
+                except Exception as e:
+                    self.fini.emit("", f"Le téléchargement a échoué : {e}")
+        self._cu_fil = Fil()
+        self._cu_fil.avance.connect(lambda v, m: (self.cu_barre.setValue(v), self.cu_etat.setText(m)))
+        self._cu_fil.fini.connect(lambda chemin, err: self._cu_ecrire(cle, chemin) if chemin else self._cu_fin(err))
+        self._cu_fil.start()
+
+    def _cu_fin(self, message):
+        self.cu_etat.setText(message)
+        self.cu_go.setEnabled(True)
+        self.cu_stop.setVisible(False)
+        self.cu_barre.setVisible(False)
+
+    def _cu_ecrire(self, cle, iso):
+        from . import cleusb as Cu
+        if self._cu_arret:
+            return self._cu_fin("Annulé.")
+        self.cu_stop.setVisible(False)
+        self.cu_etat.setText("Écriture sur la clé (mot de passe administrateur)…")
+        self.cu_barre.setVisible(True)
+        self.cu_barre.setRange(0, 1000)
+        self.cu_barre.setValue(0)
+        proc = QProcess(self)
+        proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self._cu_proc, self._cu_taille, self._cu_err = proc, os.path.getsize(iso), ""
+
+        def lire():
+            texte = bytes(proc.readAllStandardOutput()).decode(errors="replace")
+            for morceau in re.split(r"[\r\n]+", texte):
+                if morceau.startswith("ETAPE "):
+                    self.cu_etat.setText(morceau[6:])
+                elif morceau.startswith("TAILLE "):
+                    self._cu_taille = int(morceau.split()[1] or 1)
+                m = re.match(r"^(\d+) (bytes|octets)", morceau)
+                if m:
+                    fait = int(m.group(1))
+                    self.cu_barre.setValue(int(fait * 1000 / max(1, self._cu_taille)))
+                    self.cu_etat.setText(f"Écriture sur la clé : {Cu.taille_lisible(fait)} sur "
+                                         f"{Cu.taille_lisible(self._cu_taille)}")
+                elif morceau and not morceau.startswith(("ETAPE", "TAILLE")) and not re.match(r"^\d+\+\d+ ", morceau):
+                    self._cu_err = morceau
+
+        def fini(code, _statut):
+            if code == 0:
+                self.cu_barre.setValue(1000)
+                self._cu_fin("La clé est prête. Branchez-la sur l'ordinateur à installer et démarrez dessus "
+                             "(touche F12, F8 ou Échap au démarrage selon la marque).")
+            elif code in (126, 127):
+                self._cu_fin("Écriture annulée.")
+            else:
+                self._cu_fin("L'écriture a échoué. " + self._cu_err)
+        proc.readyReadStandardOutput.connect(lire)
+        proc.finished.connect(fini)
+        cmd = Cu.commande_ecriture(cle["chemin"], iso)
+        proc.start(cmd[0], cmd[1:])
 
     # Fichiers en double --------------------------------------------------------------------
     def page_doublons(self):
