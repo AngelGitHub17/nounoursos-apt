@@ -148,6 +148,15 @@ jobs:
             cp iso/outils/fusionner-iso.bat iso/outils/fusionner-iso.sh sortie/
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # ISO reconstruites : retirer les anciens morceaux qui n'existent plus (une ISO passée de 3 à
+            # 2 morceaux laisserait un .part2 périmé, et la fusion donnerait une ISO abîmée)
+            for ancien in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+              base="${ancien%.sha256}"; base="${base%.part[0-9]*}"
+              if [ ! -e "sortie/$ancien" ] && ls "sortie/$base"* >/dev/null 2>&1; then
+                echo "Ancien fichier retiré : $ancien"
+                gh release delete-asset "$TAG" "$ancien" --yes
+              fi
+            done
             gh release upload "$TAG" sortie/* --clobber
             gh release edit "$TAG" --notes-file notes.md
           else

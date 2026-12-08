@@ -249,6 +249,12 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Sites en applications (`webapps.py` : `nounoursos-web-<nom>.desktop` dans ~/.local/share/applications,
       `--app=` de Chromium (StartupWMClass `chrome-<hôte>_<chemin>-Default`), Firefox en fenêtre à part,
       icône apple-touch-icon > icon > /favicon.ico en PNG 256, marqueur `X-NounoursOS-Web`)
+- [x] Corrigé : avec un Windows sur le disque, l'installateur ne s'ouvrait plus depuis la 3.3 : le bloc
+      `instances:` était inséré AVANT `---` dans settings.conf (deux documents YAML → « FATAL: no sequence set »).
+      Il va maintenant après `---`, l'écriture est atomique et vérifiée (`_valide()`, repli sans python3-yaml,
+      absent de l'ISO). Les tests de la 3.3 utilisaient un settings.conf réduit qui avait déjà `instances:` :
+      tester avec le settings.conf de l'ISO (`unsquashfs -o <lba×2048> iso.iso etc/calamares`, l'ISO ne se monte pas ici)
+- [x] Release : la reconstruction d'une version retire les anciens morceaux `.partN` qui n'existent plus
 - [x] Clé d'installation (`cleusb.py` : dernière Release `vX.Y` via l'API GitHub, morceaux `.partN` recollés,
       SHA-256 vérifié, cache ~/.cache/nounoursos/iso ; helper `cle-usb ecrire /dev/sdX <iso>` : disque entier, TRAN
       usb, jamais celui de / /boot /home, ISO sous /home|/root|/media|/mnt, dd oflag=direct ; progression `N bytes`)

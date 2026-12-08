@@ -8,7 +8,9 @@ log() { logger -t nounoursos-installer "$*" 2>/dev/null; echo "$*" >&2; }
 # Étape « Windows » : si un Windows est sur le disque, ses applications sont listées pour être gardées
 # dans WinBoat ou remplacées par leur version Linux (disque ouvert en lecture seule, puis refermé).
 if sudo -n true 2>/dev/null; then
-  r=$(timeout 60 sudo -n /usr/libexec/nounoursos/nounoursos-installateur-windows 2>&1) || true
+  notify-send -a "Installer NounoursOS" -i nounoursos -t 8000 "Préparation de l'installateur…" \
+    "Recherche d'un Windows sur le disque, quelques secondes." 2>/dev/null || true
+  r=$(timeout -k 5 60 sudo -n /usr/libexec/nounoursos/nounoursos-installateur-windows 2>&1) || true
   log "Étape Windows : ${r:-aucun résultat}"
 fi
 

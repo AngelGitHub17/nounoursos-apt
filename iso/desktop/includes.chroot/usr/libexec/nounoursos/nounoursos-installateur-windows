@@ -108,7 +108,11 @@ def regler_settings(avec):
         inst = ["- id: windows", "  module: netinstall", "  config: netinstall-windows.conf"]
         i_inst = next((i for i, l in enumerate(lignes) if re.match(r"^instances:\s*$", l)), None)
         if i_inst is None:
-            lignes = ["# nounoursos-windows: début", "instances:"] + inst + ["# nounoursos-windows: fin"] + lignes
+            # Après le marqueur de document « --- » : placé avant, le bloc formait un document YAML à lui
+            # seul et Calamares ne voyait plus « sequence » (« FATAL: no sequence set », rien ne s'ouvrait).
+            i_doc = next((i for i, l in enumerate(lignes) if l.strip() == "---"), -1)
+            lignes[i_doc + 1:i_doc + 1] = ["# nounoursos-windows: début", "instances:"] + inst + \
+                ["# nounoursos-windows: fin"]
         else:
             lignes[i_inst + 1:i_inst + 1] = ["# nounoursos-windows: début"] + inst + ["# nounoursos-windows: fin"]
         # show : après « netinstall » (étape Fonctions), sinon avant « summary »
@@ -127,9 +131,30 @@ def regler_settings(avec):
             return False
         indent = re.match(r"^(\s*)", lignes[cible]).group(1)
         lignes.insert(cible, f"{indent}- nounoursos-windows")
-    with open(f, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lignes))
+    nouveau = "\n".join(lignes)
+    if not _valide(nouveau):
+        print("settings.conf modifié invalide : version d'origine gardée", file=sys.stderr)
+        return False
+    tmp = f + ".nounoursos"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(nouveau)
+    os.replace(tmp, f)
     return True
+
+
+def _valide(texte):
+    """Le fichier doit rester un seul document YAML avec « sequence » et « branding », sinon Calamares
+    s'arrête avant d'afficher sa fenêtre. Sans module yaml, contrôle minimal sur le texte."""
+    try:
+        import yaml
+    except ImportError:
+        avant = texte.split("\n---", 1)[0] if "\n---" in texte else ""
+        return "\nsequence:" in "\n" + texte and not re.search(r"^[A-Za-z-]+:", avant, re.M)
+    try:
+        docs = [d for d in yaml.safe_load_all(texte) if d is not None]
+    except yaml.YAMLError:
+        return False
+    return len(docs) == 1 and isinstance(docs[0], dict) and "sequence" in docs[0] and "branding" in docs[0]
 
 
 def main():
