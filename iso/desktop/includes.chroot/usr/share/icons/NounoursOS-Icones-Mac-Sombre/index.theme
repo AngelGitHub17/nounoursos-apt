@@ -1,0 +1,42 @@
+[Icon Theme]
+Name=NounoursOS Mac (sombre)
+Comment=Squircles en dégradé, dossiers bleu ciel, documents blancs à coin plié — base sombre
+Inherits=Papirus-Dark,breeze-dark,hicolor
+Example=folder
+DisplayDepth=32
+Directories=scalable/apps,scalable/categories,scalable/devices,scalable/places,scalable/mimetypes
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/categories]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Categories
+
+[scalable/devices]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Devices
+
+[scalable/places]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[scalable/mimetypes]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=MimeTypes

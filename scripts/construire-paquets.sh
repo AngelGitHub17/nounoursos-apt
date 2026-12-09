@@ -215,6 +215,7 @@ take "$P" "$D" "usr/share/plasma/wallpapers/org.nounoursos.*"
 take "$P" "$D" "etc/nounoursos"
 take "$P" "$D" "usr/share/sddm/themes/nounoursos"
 take "$P" "$D" "etc/sddm.conf.d/10-nounoursos.conf"
+take "$P" "$D" "usr/share/wayland-sessions/nounoursos-console.desktop"
 take "$P" "$C" "usr/share/nounoursos/banniere.png"
 take "$P" "$C" "usr/share/icons/hicolor/symbolic/apps/nounoursos-symbolic.svg"
 take "$P" "$D" "usr/share/nounoursos/plymouth"
@@ -233,14 +234,16 @@ take "$P" "$D" "usr/share/krunner/dbusplugins/nounoursos-*"
 take "$P" "$D" "usr/share/dbus-1/services/fr.nounourscorp.*"
 take "$P" "$D" "etc/xdg/krunnerrc"
 take "$P" "$D" "usr/share/kio/servicemenus/nounoursos-*"
-take "$P" "$D" "usr/share/icons/NounoursOS"
+take "$P" "$D" "usr/share/icons/NounoursOS*"
 take "$P" "$D" "usr/share/nounoursos/streamer"
 take "$P" "$D" "usr/share/nounoursos/themes"
 take "$P" "$D" "usr/share/nounoursos/fonctions.json"
 take "$P" "$D" "etc/xdg/kcminputrc"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos-verre"
+take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos-mac"
 take "$P" "$D" "usr/share/kwin/decorations/kwin4_decoration_qml_nounoursos"
+take "$P" "$D" "usr/share/kwin/decorations/kwin4_decoration_qml_nounoursos_mac"
 take "$P" "$D" "usr/share/kwin/scripts/nounoursos-incrustation"
 take "$P" "$D" "usr/share/kwin/scripts/nounoursos-tempsecran"
 take "$P" "$D" "usr/share/mime/packages/nounoursos-export.xml"
@@ -283,7 +286,7 @@ Maintainer: ${MAINTAINER}
 Installed-Size: @SIZE@
 Section: x11
 Priority: optional
-Depends: nounoursos-release, python3, python3-pyqt6, python3-pyqt6.qtquick, qml6-module-qtquick, packagekit, packagekit-tools, kdialog, plasma-workspace, rsync, python3-dbus, python3-gi, qt-style-kvantum, papirus-icon-theme${DESK_DEPS_EXTRA}
+Depends: nounoursos-release, python3, python3-pyqt6, python3-pyqt6.qtquick, qml6-module-qtquick, packagekit, packagekit-tools, systemd-timesyncd | time-daemon, kdialog, plasma-workspace, rsync, python3-dbus, python3-gi, qt-style-kvantum, papirus-icon-theme${DESK_DEPS_EXTRA}
 Recommends: unattended-upgrades, pciutils, xdg-user-dirs, kde-cli-tools,
  winboat, docker.io, docker-compose, freerdp3-x11, nounours-launcher, nounours-browser,
  flatpak, plasma-discover-backend-flatpak, swayidle, fprintd, libpam-fprintd, fonts-inter,
@@ -317,6 +320,10 @@ fi
 if [ "$1" = "configure" ]; then
   /usr/libexec/nounoursos/nounoursos-applis-kde >/dev/null 2>&1 || true
   gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
+  # Packs d'icônes NounoursOS (un par thème)
+  for t in /usr/share/icons/NounoursOS-Icones-*; do
+    [ -f "$t/index.theme" ] && gtk-update-icon-cache -f -q "$t" 2>/dev/null || true
+  done
   python3 -m compileall -q /usr/lib/nounoursos/python 2>/dev/null || true
   # « Redémarrer et mettre à jour » : service d'installation au démarrage
   if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
@@ -344,6 +351,11 @@ if [ "$1" = "configure" ]; then
     /usr/share/icons/NounoursOS/cursor.theme 95 >/dev/null 2>&1 || true
   # Capsule temporelle : minuteur prêt pour chaque compte (il ne fait rien tant qu'elle est désactivée)
   systemctl --global enable nounoursos-capsule.timer >/dev/null 2>&1 || true
+  # Le paquet krdp active son serveur pour toutes les sessions : sans compte configuré, il plante à chaque
+  # connexion. NounoursOS le lance lui-même, à la demande (Paramètres › Bureau à distance).
+  systemctl --global disable app-org.kde.krdpserver.service >/dev/null 2>&1 || true
+  # Heure réglée par Internet (le système installé n'avait aucun client NTP)
+  if [ -d /run/systemd/system ] && command -v timedatectl >/dev/null; then timedatectl set-ntp true >/dev/null 2>&1 || true; fi
   # Identité NounoursOS : polices Inter pour le menu de démarrage
   T=/usr/share/grub/themes/nounoursos; F=/usr/share/fonts/opentype/inter
   if command -v grub-mkfont >/dev/null && [ -f "$F/Inter-Regular.otf" ] && [ -d "$T" ]; then

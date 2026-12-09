@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Authors": [{ "Name": "NounoursCorp" }],
+        "Category": "",
+        "Description": "Fenêtres façon Mac : barre de titre fine fondue dans la fenêtre, feux tricolores à gauche, grande ombre douce",
+        "Id": "kwin4_decoration_qml_nounoursos_mac",
+        "License": "GPL-2.0-or-later",
+        "Name": "NounoursOS Mac",
+        "Version": "4.0"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

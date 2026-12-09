@@ -10,8 +10,8 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "clair": "Papirus",
-      "sombre": "Papirus-Dark"
+      "clair": "NounoursOS-Icones-Origami",
+      "sombre": "NounoursOS-Icones-Origami-Sombre"
     },
     "pointeur": [
       "NounoursOS",
@@ -43,11 +43,11 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "clair": "Papirus",
-      "sombre": "Papirus-Dark"
+      "clair": "NounoursOS-Icones-Verre",
+      "sombre": "NounoursOS-Icones-Verre-Sombre"
     },
     "pointeur": [
-      "NounoursOS",
+      "NounoursOS-Verre",
       24
     ],
     "sons": "NounoursOS",
@@ -83,10 +83,10 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "sombre": "Papirus-Dark"
+      "sombre": "NounoursOS-Icones-Neon-Sombre"
     },
     "pointeur": [
-      "breeze_cursors",
+      "NounoursOS-Neon",
       24
     ],
     "sons": "NounoursOS",
@@ -112,17 +112,17 @@
   {
     "id": "retro",
     "nom": "Rétro",
-    "desc": "Le KDE d'antan : reflets Oxygen, bleu acier et fenêtres en gelée.",
+    "desc": "Le PC d'antan : icônes et pointeur en pixels, reflets Oxygen et fenêtres en gelée.",
     "modes": [
       "clair"
     ],
     "style": "Oxygen",
     "deco": "oxygen",
     "icones": {
-      "clair": "oxygen"
+      "clair": "NounoursOS-Icones-Retro"
     },
     "pointeur": [
-      "Oxygen_Blue",
+      "NounoursOS-Retro",
       24
     ],
     "sons": "oxygen",
@@ -156,11 +156,11 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "clair": "Papirus-Light",
-      "sombre": "Papirus-Dark"
+      "clair": "NounoursOS-Icones-Papier",
+      "sombre": "NounoursOS-Icones-Papier-Sombre"
     },
     "pointeur": [
-      "NounoursOS",
+      "NounoursOS-Papier",
       24
     ],
     "sons": "NounoursOS",
@@ -196,11 +196,11 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "clair": "Papirus",
-      "sombre": "Papirus-Dark"
+      "clair": "NounoursOS-Icones-Foret",
+      "sombre": "NounoursOS-Icones-Foret-Sombre"
     },
     "pointeur": [
-      "NounoursOS",
+      "NounoursOS-Foret",
       24
     ],
     "sons": "NounoursOS",
@@ -228,7 +228,7 @@
   {
     "id": "contraste",
     "nom": "Contraste élevé",
-    "desc": "Noir et blanc francs, gros pointeur, police très lisible, sans transparence ni animation.",
+    "desc": "Noir et blanc francs, icônes à bord épais, gros pointeur, police très lisible, sans transparence ni animation.",
     "modes": [
       "sombre",
       "clair"
@@ -236,11 +236,11 @@
     "style": "NounoursOS",
     "deco": "nounoursos",
     "icones": {
-      "clair": "breeze",
-      "sombre": "breeze-dark"
+      "clair": "NounoursOS-Icones-Contraste",
+      "sombre": "NounoursOS-Icones-Contraste-Sombre"
     },
     "pointeur": [
-      "NounoursOS",
+      "NounoursOS-Contraste",
       48
     ],
     "sons": "NounoursOS",
@@ -263,6 +263,53 @@
     "accent": {
       "sombre": "#FFD400",
       "clair": "#0040A8"
+    }
+  },
+  {
+    "id": "mac",
+    "nom": "Mac",
+    "desc": "L'esprit du Mac : barre de menus en haut, dock en verre, feux tricolores à gauche, fenêtres unifiées, effet génie, icônes en squircle et fond clair le jour, sombre le soir.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "NounoursOS",
+    "deco": "nounoursos_mac",
+    "icones": {
+      "clair": "NounoursOS-Icones-Mac",
+      "sombre": "NounoursOS-Icones-Mac-Sombre"
+    },
+    "pointeur": [
+      "NounoursOS-Mac",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 12,
+      "transparence": false,
+      "gelee": false,
+      "animations": 1.0,
+      "lampe": true
+    },
+    "plasma": "nounoursos-mac",
+    "disposition": "mac",
+    "boutons": [
+      "XIA",
+      ""
+    ],
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSMacClair",
+      "sombre": "NounoursOSMacSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Mac",
+    "accent": {
+      "clair": "#007AFF",
+      "sombre": "#0A84FF"
     }
   }
 ]

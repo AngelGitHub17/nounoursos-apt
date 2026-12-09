@@ -51,6 +51,7 @@ echo "[NounoursOS] Curseur NounoursOS par défaut (aussi hors KDE)"
 update-alternatives --install /usr/share/icons/default/index.theme x-cursor-theme \
   /usr/share/icons/NounoursOS/cursor.theme 95 || true
 update-alternatives --set x-cursor-theme /usr/share/icons/NounoursOS/cursor.theme || true
+for t in /usr/share/icons/NounoursOS-Icones-*; do gtk-update-icon-cache -f -q "$t" || true; done
 
 echo "[NounoursOS] Capsule temporelle : minuteur pour chaque compte"
 systemctl --global enable nounoursos-capsule.timer || true
@@ -63,6 +64,8 @@ systemctl --global enable nounoursos-sante-alertes.timer || true
 systemctl --global enable nounoursos-pilotes.timer || true
 systemctl --global enable nounoursos-economie.timer || true
 systemctl enable nounoursos-bloqueur.timer || true
+# krdp active son serveur pour toutes les sessions : NounoursOS le lance seulement à la demande
+systemctl --global disable app-org.kde.krdpserver.service || true
 # Applications KDE en version NounoursOS (noms et icônes)
 /usr/libexec/nounoursos/nounoursos-applis-kde || true
 

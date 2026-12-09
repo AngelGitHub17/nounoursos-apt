@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NounoursCorp"
+            }
+        ],
+        "Id": "nounoursos-mac",
+        "Name": "NounoursOS Mac",
+        "Description": "Barre de menus et dock en verre dépoli, menus aux coins arrondis, comme sur un Mac",
+        "License": "CC-BY-SA-4.0",
+        "Version": "2.2",
+        "Website": "https://nounourscorp.fr/"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -11,7 +11,7 @@ import os
 import shutil
 import subprocess
 
-from . import DATA, WALLPAPERS, DEMO, HONEY, read_conf, write_conf, teinte_de, fond_anime
+from . import DATA, WALLPAPERS, DEMO, HONEY, CONFIG_DIR, read_conf, write_conf, teinte_de, fond_anime
 
 FICHIER = os.path.join(DATA, "themes", "themes.json")
 APERCUS = os.path.join(DATA, "themes", "apercus")
@@ -67,8 +67,9 @@ def nom_couleurs(t, mode, accent=None):
     return t["couleurs"].get(mode) or next(iter(t["couleurs"].values()))
 
 
-def appliquer(ident, mode=None, fond=True, accent=None):
-    """Applique un thème. Renvoie le mode réellement appliqué."""
+def appliquer(ident, mode=None, fond=True, accent=None, disposition=True):
+    """Applique un thème. Renvoie le mode réellement appliqué.
+    disposition=False : ne touche ni à la barre ni au dock (réapplication après un changement de disposition)."""
     t = theme(ident) or theme("origami")
     if not t:
         return None
@@ -80,7 +81,70 @@ def appliquer(ident, mode=None, fond=True, accent=None):
         _fond(t)
     _apparence(t, mode)
     _applis_kde(t, mode)
+    if disposition:
+        _disposition(t)
     return mode
+
+
+BOUTONS = {"mac": ("XIA", ""), "classique": ("M", "IAX")}
+
+
+def disposition_actuelle():
+    try:
+        with open(os.path.join(CONFIG_DIR, "disposition")) as f:
+            d = f.read().strip()
+    except OSError:
+        d = ""
+    return d if d in BOUTONS else "classique"
+
+
+def changer_disposition(dispo, boutons=None):
+    """Barre et dock recréés pour la disposition (applications épinglées gardées, fond et widgets du bureau
+    intacts), boutons des fenêtres du bon côté. Sans passer par le thème global : il remettrait les couleurs
+    et le fond par défaut."""
+    changer_disposition_boutons(boutons or BOUTONS[dispo])
+    if DEMO:
+        print("[demo] disposition", dispo)
+        return True
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    with open(os.path.join(CONFIG_DIR, "disposition"), "w") as f:
+        f.write(dispo + "\n")
+    from . import barre
+    return barre.reconstruire()
+
+
+def _disposition(t):
+    """Un thème qui a sa propre disposition (Mac) la met en place ; on garde celle d'avant pour la remettre
+    quand on change de thème. Si l'utilisateur a changé lui-même de disposition entre-temps, on n'y touche pas."""
+    voulue = t.get("disposition")
+    c = read_conf("apparence.conf", {"disposition_avant": ""})
+    avant = c.get("disposition_avant", "")
+    actuelle = disposition_actuelle()
+    if voulue:
+        if actuelle != voulue:
+            write_conf("apparence.conf", {"disposition_avant": actuelle})
+            changer_disposition(voulue, tuple(t.get("boutons") or BOUTONS[voulue]))
+        elif t.get("boutons"):
+            changer_disposition_boutons(t["boutons"])
+    elif avant in BOUTONS:
+        write_conf("apparence.conf", {"disposition_avant": ""})
+        if actuelle != avant:
+            changer_disposition(avant)
+
+
+def changer_disposition_boutons(boutons):
+    """Boutons des fenêtres : à gauche (XIA, façon Mac) ou à droite (IAX), puis KWin relit sa configuration."""
+    gauche, droite = boutons
+    for groupe in ("org.kde.kdecoration2", "org.kde.kdecoration3"):
+        _kw("kwinrc", groupe, "ButtonsOnLeft", gauche)
+        _kw("kwinrc", groupe, "ButtonsOnRight", droite)
+    _run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin",
+          "--method", "org.kde.KWin.reconfigure"])
+
+
+def oublier_disposition():
+    """L'utilisateur choisit lui-même sa disposition : elle ne sera plus remise en changeant de thème."""
+    write_conf("apparence.conf", {"disposition_avant": ""})
 
 
 def _applis_kde(t, mode):
@@ -153,13 +217,16 @@ def _apparence(t, mode):
     if DEMO or os.path.isdir(f"/usr/share/plasma/desktoptheme/{style_plasma}"):
         _run(["plasma-apply-desktoptheme", style_plasma])
     _kw("kwinrc", "TabBox", "LayoutName", "thumbnail_grid")
-    # Décoration des fenêtres
+    # Décoration des fenêtres (nounoursos, nounoursos_mac… : décorations QML pour Aurorae)
     if t["deco"] == "oxygen":
         _kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.oxygen")
         _kw("kwinrc", "org.kde.kdecoration2", "theme", "Oxygen")
     else:
+        deco = f"kwin4_decoration_qml_{t['deco']}"
+        if not DEMO and not os.path.isdir(f"/usr/share/kwin/decorations/{deco}"):
+            deco = "kwin4_decoration_qml_nounoursos"
         _kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
-        _kw("kwinrc", "org.kde.kdecoration2", "theme", "kwin4_decoration_qml_nounoursos")
+        _kw("kwinrc", "org.kde.kdecoration2", "theme", deco)
     # Icônes, pointeur, sons
     if t["icones"].get(mode):
         _icones(t["icones"][mode])
@@ -183,6 +250,9 @@ def _apparence(t, mode):
         _kw("kwinrc", "Effect-blur", "BlurStrength", e["flou"])
     _kw("kwinrc", "Plugins", "translucencyEnabled", "true" if e["transparence"] else "false")
     _kw("kwinrc", "Plugins", "wobblywindowsEnabled", "true" if e["gelee"] else "false")
+    # Réduire une fenêtre : effet « génie » (lampe magique) qui l'aspire vers le dock, sinon l'effet par défaut
+    _kw("kwinrc", "Plugins", "magiclampEnabled", "true" if e.get("lampe") else "false")
+    _kw("kwinrc", "Plugins", "squashEnabled", "false" if e.get("lampe") else "true")
     _kw("kdeglobals", "KDE", "AnimationDurationFactor", e["animations"])
     _run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin",
           "--method", "org.kde.KWin.reconfigure"])

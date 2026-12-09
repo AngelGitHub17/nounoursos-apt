@@ -95,6 +95,7 @@ GLYPHS = {
     "parefeu": ("#B42318", f'<path {S} d="M12 2.8 19.5 6v5.6c0 4.6-3.2 8.3-7.5 9.6-4.3-1.3-7.5-5-7.5-9.6V6z"/><path {S} d="M8.6 12.2l2.4 2.4 4.4-4.6"/>'),
     "distance": ("#2F6FDB", f'<rect {S} x="2.8" y="4" width="18.4" height="12.5" rx="2"/><path {S} d="M8.5 20h7M12 16.5V20"/><path {S} d="M9.5 9.2l3.6 1.5-1.5.6-.6 1.5z"/>'),
     "parental": ("#2E8B57", f'<circle {S} cx="9" cy="7" r="3"/><circle {S} cx="17" cy="10" r="2.2"/><path {S} d="M3.5 19.5c.6-3.6 2.8-5.6 5.5-5.6s4.9 2 5.5 5.6M14.2 15.2c.8-.9 1.7-1.3 2.8-1.3 2 0 3.4 1.5 3.8 4.2"/>'),
+    "console": ("#7A3FD9", f'<rect {S} x="2.8" y="3.5" width="18.4" height="12.5" rx="2.2"/><path {S} d="M8.5 20.5h7M12 16v4.5"/><path {S} d="M7.6 9.8h3M9.1 8.3v3"/><circle {F} cx="14.6" cy="9" r="1.05"/><circle {F} cx="16.6" cy="10.9" r="1.05"/>'),
     "tous": (GREY, f'<path {S} d="M12 2.8l1.6 2.5 2.9-.6.6 2.9 2.5 1.6-1.5 2.6 1.5 2.6-2.5 1.6-.6 2.9-2.9-.6-1.6 2.5-1.6-2.5-2.9.6-.6-2.9-2.5-1.6 1.5-2.6-1.5-2.6 2.5-1.6.6-2.9 2.9.6z"/><circle {S} cx="12" cy="12" r="3"/>'),
 }
 
@@ -148,6 +149,7 @@ APPS.update({
     "nounoursos-app-horloge": (GREY, f'<circle {S} cx="12" cy="12" r="8.5"/><path {S} d="M12 7v5l3.5 2"/>'),
     "nounoursos-app-meteo": (BLUE, f'<path {S} d="M7.5 18.5h9.5a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.6 1.2A3 3 0 0 0 7.5 18.5z"/>'),
     "nounoursos-app-contacts": (GREY, f'<circle {S} cx="12" cy="9" r="3.5"/><path {S} d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>'),
+    "nounoursos-console": GLYPHS["console"],
     "nounoursos-app-menu": (PLUM, f'<path {S} d="M5 7h14M5 12h14M5 17h9"/>'),
 })
 

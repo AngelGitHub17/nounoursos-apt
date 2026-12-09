@@ -67,6 +67,12 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 - Dernières traces de Debian retirées (motd, Firefox, EFI)
 - Temps d'écran, verrouillage dynamique, économiseur de batterie, bloqueur de publicités
 
+## 4.0 « Noisette » ✅
+- Thème Mac complet : barre de menus et dock en verre, feux tricolores, fenêtres unifiées, effet génie,
+  icônes en squircle, pointeur et roue d'attente, fond clair/sombre automatique, disposition mise en place toute seule
+- Mode Console (ES-DE + émulateurs, jeux PC, session « NounoursOS Console »)
+- Huit packs d'icônes et de pointeurs dessinés pour chaque thème
+
 ## 3.5 ✅
 - Pilotes graphiques détectés et installés (NVIDIA, AMD, Intel, machine virtuelle)
 - Tester mon matériel, sites en applications, clé d'installation USB
@@ -127,5 +133,5 @@ Légende : ✅ fait · 🔜 prochaine version · 💡 idée à creuser
 
 ## Plus tard 💡
 
-- Passage à Debian 14 « Forky » avec assistant de mise à niveau (NounoursOS 4)
+- Passage à Debian 14 « Forky » avec assistant de mise à niveau (quand Forky sera la version stable de Debian)
 - Version ARM (Raspberry Pi 5)

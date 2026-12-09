@@ -66,12 +66,17 @@ function horloge(p, date) {
 """
 
 CLASSIQUE = r"""
-var vieille = null;
+var vieille = null, barreMac = null;
 panels().forEach(function (p) {
     if (p.location == "bottom" && aWidget(p, ["org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"])) vieille = p;
+    // Barre du haut de la disposition Mac (menu global) : la zone de notification passe en bas
+    else if (p.location == "top" && aWidget(p, ["org.kde.plasma.appmenu"])) barreMac = p;
 });
+var depuisMac = !!barreMac;
+if (barreMac) barreMac.remove();
 var liste = vieille ? lanceurs(vieille, %TACHES%) : %TACHES%;
-var hauteur = vieille ? vieille.height : Math.round(gridUnit * 2.6);
+// Venant du dock de la disposition Mac : hauteur d'une barre des tâches, pas celle du dock
+var hauteur = (vieille && !depuisMac) ? vieille.height : Math.round(gridUnit * 2.6);
 var flottante = true;
 if (vieille) { try { flottante = vieille.floating; } catch (e) {} vieille.remove(); }
 
@@ -100,6 +105,8 @@ panels().forEach(function (p) {
 });
 // Barre du haut : menu, menu global, Centre de contrôle, zone de notification, horloge
 var hH = haut ? haut.height : Math.round(gridUnit * 1.6);
+// Venant de la barre des tâches Classique (pas de barre du haut à menu global) : hauteur d'un dock
+var depuisClassique = !haut || !aWidget(haut, ["org.kde.plasma.appmenu"]);
 if (haut) haut.remove();
 var h = new Panel;
 h.location = "top";
@@ -116,7 +123,7 @@ if ("%PLACE%" == "droite") h.addWidget("%MENU%");
 
 // Dock : lanceur, applications épinglées, corbeille
 var liste = dock ? lanceurs(dock, %TACHES%) : %TACHES%;
-var dH = dock ? dock.height : Math.round(gridUnit * 3.2);
+var dH = (dock && !depuisClassique) ? dock.height : Math.round(gridUnit * 3.2);
 var cache = "dodgewindows";
 if (dock) { try { cache = dock.hiding; } catch (e) {} dock.remove(); }
 var d = new Panel;

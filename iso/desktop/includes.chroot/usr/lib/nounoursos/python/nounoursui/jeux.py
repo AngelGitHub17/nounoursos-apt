@@ -100,6 +100,10 @@ class CentreJeux(QWidget):
         self.tri.addItems(["Joués récemment", "Nom", "Temps de jeu"])
         self.tri.currentIndexChanged.connect(self.remplir)
         h.addWidget(self.tri)
+        console = button("Mode Console", "primary",
+                         lambda: subprocess.Popen(["nounoursos-console", "lancer"], start_new_session=True))
+        console.setToolTip("Toutes vos consoles et vos jeux PC en plein écran, à la manette (Meta+Alt+G)")
+        h.addWidget(console)
         v.addLayout(h)
         h2 = QHBoxLayout()
         self.resume = label("Recherche de vos jeux…", "sub")

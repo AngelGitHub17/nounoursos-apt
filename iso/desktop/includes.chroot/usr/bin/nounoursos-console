@@ -1,0 +1,53 @@
+#!/usr/bin/python3
+"""Mode Console NounoursOS (ES-DE + émulateurs, pilotable à la manette).
+
+  nounoursos-console [lancer]          plein écran depuis le bureau (mode Jeu de Concentration pendant ce temps)
+  nounoursos-console session           dans la session « NounoursOS Console » de l'écran de connexion
+  nounoursos-console installer         télécharge ES-DE (AppImage officielle, MD5 vérifié) et prépare tout
+  nounoursos-console configurer        dossiers de jeux, émulateurs choisis, jeux PC (Steam, Lutris, Heroic)
+  nounoursos-console flatpak <id>…     émulateurs Flathub des consoles récentes (pour ce compte)
+  nounoursos-console etat
+"""
+import json
+import os
+import subprocess
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import console as C  # noqa: E402
+
+
+def notifier(titre, texte):
+    subprocess.run(["notify-send", "-a", "Mode Console", "-i", "input-gaming", titre, texte], capture_output=True)
+
+
+def main(argv):
+    cmd = (argv or ["lancer"])[0]
+    if cmd == "etat":
+        print(json.dumps(C.etat(), ensure_ascii=False, indent=1))
+    elif cmd == "installer":
+        try:
+            v = C.installer_esde(lambda t, f: print(f"{int(f * 100):3d} % {t}", flush=True))
+        except Exception as e:                       # noqa: BLE001 — message lisible pour l'utilisateur
+            print(f"Échec : {e}", file=sys.stderr)
+            return 1
+        print(f"ES-DE {v} est prêt.")
+    elif cmd == "configurer":
+        C.configurer()
+        print(f"{C.synchroniser_jeux_pc()} jeux PC ajoutés à la console.")
+    elif cmd == "flatpak":
+        return C.installer_flatpaks(argv[1:], lambda t, f: print(t, flush=True))
+    elif cmd in ("lancer", "session"):
+        if not C.esde_installe():
+            if cmd == "lancer":
+                notifier("Le mode Console n'est pas installé", "Paramètres › Mode Console › Installer.")
+                subprocess.Popen(["nounoursos-parametres", "console"], start_new_session=True)
+            return 1
+        return C.lancer(session=(cmd == "session"))
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

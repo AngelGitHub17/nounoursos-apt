@@ -35,14 +35,14 @@ apt_reparer() {
   # Réparation déjà faite à moitié (versions d'avant) : module retiré mais le reste du pilote encore là
   if [ -f /var/lib/nounoursos/pilote-nvidia-incompatible ] \
      && ! dpkg-query -W -f='${db:Status-Abbrev}' nvidia-kernel-dkms nvidia-open-kernel-dkms 2>/dev/null | grep -q '^ii' \
-     && [ -n "$(nvidia_tout | grep -x 'nvidia-kernel-support' || true)" ]; then
+     && [ -n "$(nvidia_tout | grep -E '^(nvidia-kernel-support|nvidia-persistenced|nvidia-alternative|xserver-xorg-video-nvidia)(:|$)' || true)" ]; then
     echo "Retrait du reste du pilote NVIDIA (sans module pour ce noyau)." >&2
     nvidia_retirer
   fi
   DEBIAN_FRONTEND=noninteractive dpkg --configure -a >&2 || true
 }
 case "$1" in
-  mode-jeu|maj-maintenant|maj-preparer|nettoyage-systeme|fonction-installer|fonction-retirer|magasin|pilotes|\
+  mode-jeu|console|maj-maintenant|maj-preparer|nettoyage-systeme|fonction-installer|fonction-retirer|magasin|pilotes|\
   assistant-ia|jeux-lutris|themes-paquets|streamer-obs|minecraft-java)
     apt_reparer ;;
 esac
@@ -86,6 +86,20 @@ CONF
       fi
       apt-get $OPTS install $PAQUETS
     } 2>&1 | tee -a /var/log/nounoursos/mode-jeu.log
+    exit "${PIPESTATUS[0]:-0}"
+    ;;
+  console)
+    # Mode Console : RetroArch et les cœurs libretro de Debian, cage pour la session « NounoursOS Console ».
+    # Liste fermée (la même que console.PAQUETS). ES-DE lui-même s'installe dans le dossier du compte.
+    export DEBIAN_FRONTEND=noninteractive
+    mkdir -p /var/log/nounoursos
+    OPTS="-y -q -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Status-Fd=1"
+    {
+      echo "=== $(date '+%F %T') : console"
+      apt-get -q -o DPkg::Lock::Timeout=300 update
+      apt-get $OPTS install retroarch libretro-core-info libretro-nestopia libretro-snes9x libretro-gambatte \
+        libretro-mgba libretro-genesisplusgx libretro-desmume libretro-beetle-vb libretro-beetle-wswan cage
+    } 2>&1 | tee -a /var/log/nounoursos/console.log
     exit "${PIPESTATUS[0]:-0}"
     ;;
   nettoyage-systeme)

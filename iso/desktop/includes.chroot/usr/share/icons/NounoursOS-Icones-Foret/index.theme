@@ -1,0 +1,42 @@
+[Icon Theme]
+Name=NounoursOS Forêt
+Comment=Galets en forme de feuille, couleurs de sous-bois
+Inherits=Papirus,breeze,hicolor
+Example=folder
+DisplayDepth=32
+Directories=scalable/apps,scalable/categories,scalable/devices,scalable/places,scalable/mimetypes
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/categories]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Categories
+
+[scalable/devices]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Devices
+
+[scalable/places]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[scalable/mimetypes]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=MimeTypes

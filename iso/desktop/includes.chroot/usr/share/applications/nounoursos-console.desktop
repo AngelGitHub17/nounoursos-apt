@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mode Console
+GenericName=Jeux à la manette
+Comment=Toutes vos consoles et vos jeux PC, en plein écran, à la manette
+Exec=nounoursos-console
+Icon=nounoursos-console
+Categories=Game;
+Keywords=console;manette;emulation;emulateur;retro;es-de;emulationstation;retroarch;nes;snes;playstation;
+X-KDE-Shortcuts=Meta+Alt+G

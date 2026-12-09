@@ -285,9 +285,38 @@ def corrections_36():
     return True
 
 
+def packs_36():
+    """3.6 : chaque thème a son pack d'icônes et son pointeur. Passés seulement si l'utilisateur gardait ceux
+    d'avant (Papirus, Breeze, Oxygen ; pointeur NounoursOS, Breeze ou Oxygen) : un choix personnel est gardé."""
+    import configparser
+    from nounoursui import themes
+    ident, mode = themes.actuel()
+    t = themes.theme(ident)
+    if not t:
+        return True
+    conf = os.path.expanduser("~/.config")
+
+    def lire(fichier, groupe, cle):
+        c = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            c.read(os.path.join(conf, fichier), encoding="utf-8")
+            return c.get(groupe, cle, fallback="")
+        except (configparser.Error, OSError):
+            return ""
+    icones = lire("kdeglobals", "Icons", "Theme") or "Papirus"
+    if icones.startswith(("Papirus", "breeze", "oxygen")) and t["icones"].get(mode):
+        themes._icones(t["icones"][mode])
+    pointeur = lire("kcminputrc", "Mouse", "cursorTheme") or "NounoursOS"
+    nom, taille = t["pointeur"]
+    if pointeur in ("NounoursOS", "breeze_cursors", "Breeze_Light", "Oxygen_Blue") and pointeur != nom \
+            and os.path.isdir(f"/usr/share/icons/{nom}/cursors"):
+        subprocess.run(["plasma-apply-cursortheme", "--size", str(taille), nom], capture_output=True)
+    return True
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36), ("3.6-packs", packs_36),
           ("2.1-barre", barre_propre)]
 
 

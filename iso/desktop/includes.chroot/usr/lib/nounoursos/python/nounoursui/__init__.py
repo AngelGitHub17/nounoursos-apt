@@ -520,7 +520,7 @@ def os_release():
             continue
     if DEMO or info.get("ID") != "nounoursos":
         # Démo / hors NounoursOS : la version du dépôt (iso/VERSION) si on la trouve
-        demo = {"VERSION": "3.0", "CODENAME": "Myrtille"}
+        demo = {"VERSION": "4.0", "CODENAME": "Noisette"}
         here = os.path.dirname(os.path.abspath(__file__))
         for cand in [os.path.join(here, *[".."] * k, "VERSION") for k in range(6, 9)]:
             try:

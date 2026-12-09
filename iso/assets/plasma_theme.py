@@ -172,9 +172,19 @@ ELEMENTS_VERRE = {
 }
 
 
-def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc):
+# Mac : barre de menus en verre (plate : non flottante, Plasma retire ses coins sur les bords de l'écran),
+# dock en verre très arrondi, menus et bulles aux coins du Mac, liseré très fin
+ELEMENTS_MAC = {
+    "dialogs/background.svg": (12, (8, 8, 8, 8), 0.80, 22),
+    "widgets/panel-background.svg": (20, (6, 10, 6, 10), 0.46, 14),
+    "widgets/tooltip.svg": (8, (6, 10, 6, 10), 0.88, 10),
+    "widgets/background.svg": (18, (14, 14, 14, 14), 0.62, 16),
+}
+
+
+def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc, normal=None):
     for chemin, (r, marges, translucide, ombre) in elements.items():
-        for sous, op in (("", 0.62 if verre else 0.96), ("translucent/", translucide), ("opaque/", 1.0)):
+        for sous, op in (("", normal or (0.62 if verre else 0.96)), ("translucent/", translucide), ("opaque/", 1.0)):
             p = os.path.join(sortie, sous + chemin)
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as f:
@@ -203,6 +213,12 @@ def generer():
                  "[ContrastEffect]\nenabled=true\ncontrast=0.18\nintensity=1.15\nsaturation=2.2\n\n"
                  "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.1\nsaturation=2.2\n\n"
                  "[AdaptiveTransparency]\nenabled=false\n")
+    ecrire_style(SORTIE + "-mac", "nounoursos-mac", "NounoursOS Mac",
+                 "Barre de menus et dock en verre dépoli, menus aux coins arrondis, comme sur un Mac",
+                 ELEMENTS_MAC, False,
+                 "[ContrastEffect]\nenabled=true\ncontrast=0.2\nintensity=1.3\nsaturation=2.0\n\n"
+                 "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.05\nsaturation=2.0\n\n"
+                 "[AdaptiveTransparency]\nenabled=true\n", normal=0.78)
 
 
 if __name__ == "__main__":

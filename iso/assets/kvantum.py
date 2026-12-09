@@ -99,11 +99,22 @@ def generer():
             kv = re.sub(rf"^{re.escape(k)}=.*$", f"{k}={hexa(v)}", kv, flags=re.M)
         kv = re.sub(r"=(black|white)\b", lambda m: "=" + hexa(p["texte"] if (m.group(1) == "black") != sombre
                                                                else p["vue"]), kv)
+        reglages = {}
         if "Verre" in nom:
             # Thème Verre : menus, bulles et listes déroulantes translucides et floutés (les fenêtres
             # restent opaques, comme le verre d'Apple : la matière est réservée aux barres et menus)
-            for k, v in {"popup_blurring": "true", "reduce_menu_opacity": "28", "menu_blur_radius": "14",
-                         "tooltip_blur_radius": "10", "menu_shadow_depth": "10"}.items():
+            reglages = {"popup_blurring": "true", "reduce_menu_opacity": "28", "menu_blur_radius": "14",
+                        "tooltip_blur_radius": "10", "menu_shadow_depth": "10"}
+        elif "Mac" in nom:
+            # Thème Mac : menus en verre dépoli, boutons de dialogue dans l'ordre du Mac (Annuler puis OK,
+            # à droite), barres de défilement fines qui n'apparaissent qu'au survol, barre d'outils fondue
+            # dans la barre de titre
+            reglages = {"popup_blurring": "true", "reduce_menu_opacity": "18", "menu_blur_radius": "16",
+                        "tooltip_blur_radius": "10", "menu_shadow_depth": "12", "dialog_button_layout": "1",
+                        "transient_scrollbar": "true", "transient_groove": "true", "scroll_width": "10",
+                        "merge_menubar_with_toolbar": "true", "toolbutton_style": "0"}
+        if reglages:
+            for k, v in reglages.items():
                 kv = re.sub(rf"^{k}=.*$", f"{k}={v}", kv, flags=re.M) if re.search(rf"^{k}=", kv, re.M) \
                     else kv.replace("[%General]\n", f"[%General]\n{k}={v}\n", 1)
         d = os.path.join(SORTIE, nom)

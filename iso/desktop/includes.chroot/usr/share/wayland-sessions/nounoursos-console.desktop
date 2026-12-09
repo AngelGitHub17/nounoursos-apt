@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=NounoursOS Console
+Comment=Jouer à la manette, comme sur une console de salon
+Exec=/usr/libexec/nounoursos/nounoursos-console-session
+DesktopNames=NounoursOS-Console

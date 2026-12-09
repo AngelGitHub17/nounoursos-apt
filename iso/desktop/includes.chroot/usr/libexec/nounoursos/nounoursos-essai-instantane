@@ -1,0 +1,11 @@
+#!/bin/sh
+# NounoursOS — à l'ouverture de session sur un état précédent (démarré depuis le menu de démarrage),
+# rappelle que rien n'est gardé et propose de garder cet état.
+# (Script à part : la syntaxe Exec= des fichiers .desktop n'accepte ni « $( ) » ni guillemets simples.)
+n=$(cat /run/nounoursos-instantane/numero 2>/dev/null) || exit 0
+sleep 8
+r=$(notify-send -a "Retour en arrière" -i edit-undo -u critical --wait -A garder="Garder ou revenir…" \
+  "Vous essayez un état précédent (n° $n)" \
+  "Rien n'est modifié tant que vous ne le gardez pas. Le prochain redémarrage revient à l'état actuel.")
+[ "$r" = garder ] && exec nounoursos-parametres retour
+exit 0

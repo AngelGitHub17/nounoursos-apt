@@ -89,6 +89,8 @@ SECTIONS = [
       "winboat windows exe logiciels office photoshop"),
      ("jeu", "Mode jeu", "input-gaming|applications-games", GREEN, "J", None, "",
       "jeux steam gamemode proton pilote nvidia vulkan manette"),
+     ("console", "Mode Console", "nounoursos-console|input-gaming", "#7A3FD9", "C", None, "",
+      "console manette emulateur emulation retro es-de emulationstation retroarch nes snes playstation salon tele"),
      ("minecraft", "Serveur Minecraft", "minecraft|applications-games", "#3F8E3C", "M", None, "",
       "minecraft serveur paper jouer amis monde sauvegarde console java"),
      ("streamer", "Kit streamer", "com.obsproject.Studio|obs|camera-web", "#9146FF", "S", None, "",
@@ -223,8 +225,8 @@ BARRE = [
       ["capsule", "sauvegarde", "retour", "emporter", "cleusb"]),
      ("cat-applis", "Applications", "applis", "Par défaut, au démarrage, Windows, fonctions",
       ["applis", "webapps", "fichiers", "demarrage", "windows", "migration", "fonctions"]),
-     ("cat-jeux", "Jeux et création", "jeu", "Mode jeu, Minecraft, streaming",
-      ["jeu", "minecraft", "streamer"])],
+     ("cat-jeux", "Jeux et création", "jeu", "Mode jeu, mode Console, Minecraft, streaming",
+      ["jeu", "console", "minecraft", "streamer"])],
     [("maj", "Mise à jour", "maj", "", ["maj"]),
      ("cat-systeme", "Système", "apropos", "Énergie, batterie, langue, date, stockage",
       ["sante", "energie", "extinction", "batterie", "economie", "nettoyage", "doublons", "rangement", "langue", "date", "accessibilite", "session", "apropos",
@@ -259,7 +261,7 @@ RESUMES = {
     "applis": "Navigateur, courriel, lecteur…", "fichiers": "Quelle application ouvre quel fichier",
     "demarrage": "Applications lancées à la connexion", "windows": "Lancer des logiciels Windows",
     "migration": "Fichiers, applications et réglages d'un autre système", "fonctions": "Ajouter ou retirer des fonctions",
-    "jeu": "Performances et manettes", "minecraft": "Un serveur pour jouer entre amis",
+    "jeu": "Performances et manettes", "console": "Jouer à la manette, comme sur une console", "minecraft": "Un serveur pour jouer entre amis",
     "streamer": "OBS prêt pour Twitch, YouTube et Kick", "energie": "Veille et économie d'énergie",
     "batterie": "Limiter la charge pour qu'elle dure", "nettoyage": "Libérer de l'espace disque",
     "langue": "Langue et formats", "date": "Fuseau horaire et horloge", "accessibilite": "Loupe, contraste, aides",
@@ -354,7 +356,10 @@ def marque_etat(etat):
 
 
 def nounours_icon(key, size):
-    """Icône NounoursOS dessinée pour Paramètres (usr/share/nounoursos/icones)."""
+    """Icône NounoursOS dessinée pour Paramètres : celle du pack d'icônes actif s'il en a une
+    (nounoursos-reglage-<clé>), sinon celle de usr/share/nounoursos/icones."""
+    if key and QIcon.hasThemeIcon("nounoursos-reglage-" + key):
+        return QIcon.fromTheme("nounoursos-reglage-" + key).pixmap(QSize(size, size))
     path = os.path.join(ICONES, key + ".svg")
     if key and os.path.exists(path):
         return QIcon(path).pixmap(QSize(size, size))
@@ -1724,6 +1729,189 @@ class Settings(QMainWindow):
         proc.readyReadStandardOutput.connect(lire)
         proc.finished.connect(fini)
         proc.start("pkexec", [HELPER, "mode-jeu"])
+
+    # Mode Console (ES-DE + émulateurs) ---------------------------------------------------------
+    def page_console(self):
+        from . import console as C
+        pg = page("Mode Console", "Votre ordinateur devient une console de salon : vos jeux de console et vos jeux PC "
+                                  "en plein écran, à la manette.")
+        e = C.etat() if not DEMO else {"esde": True, "version": "3.5.0", "debian": True, "session": True,
+                                       "flatpak": {a: i < 2 for i, (a, _n, _s) in enumerate(C.FLATPAKS)},
+                                       "roms": C.ROMS, "jeux": {"snes": 12, "gba": 4, "steam": 9}}
+        pret = e["esde"] and e["debian"]
+        card = Card()
+        card.add(SettingRow("Interface ES-DE", f"Version {e['version']}" if e["esde"] else "Pas encore installée",
+                            marque_etat(e["esde"])))
+        card.add(SettingRow("Émulateurs classiques", "NES, Super Nintendo, Game Boy, GBA, Mega Drive, DS (RetroArch)",
+                            marque_etat(e["debian"])))
+        card.add(SettingRow("Session à l'écran de connexion", "Choisissez « NounoursOS Console » avant le mot de passe",
+                            marque_etat(e["session"])))
+        pg.body.addWidget(card)
+        row = QHBoxLayout()
+        if not pret:
+            self.cs_btn = button("Installer le mode Console", "primary", self._console_installer)
+            row.addWidget(self.cs_btn)
+        else:
+            row.addWidget(button("Passer en mode Console", "primary",
+                                 lambda: spawn(["nounoursos-console", "lancer"])))
+        row.addWidget(button("Dossier des jeux", None, lambda: (os.makedirs(C.ROMS, exist_ok=True),
+                                                                spawn(["xdg-open", C.ROMS]))))
+        row.addStretch()
+        w = QWidget()
+        w.setLayout(row)
+        pg.body.addWidget(w)
+        self.cs_prog = QProgressBar()
+        self.cs_prog.setRange(0, 100)
+        self.cs_prog.hide()
+        pg.body.addWidget(self.cs_prog)
+        self.cs_msg = label("Un clic installe ES-DE et les émulateurs (environ 250 Mo). Mot de passe administrateur "
+                            "demandé une fois." if not pret else
+                            "À la manette : Start ouvre le menu d'ES-DE. Dans un jeu, Start + Select ouvre le menu "
+                            "de l'émulateur (sauvegarder, quitter). Raccourci clavier : Meta+Alt+G.", "sub", wrap=True)
+        pg.body.addWidget(self.cs_msg)
+        if pret and not DEMO:
+            self._console_maj_verifier()
+        # Jeux trouvés
+        pg.body.addWidget(label("Vos jeux", "section"))
+        jc = Card()
+        noms = {s: n for s, n, _d, _c in C.SYSTEMES}
+        noms.update({"steam": "Steam", "lutris": "Lutris", "desktop": "Autres jeux PC"})
+        if e["jeux"]:
+            for s, n in sorted(e["jeux"].items(), key=lambda x: noms.get(x[0], x[0])):
+                jc.add(SettingRow(noms.get(s, s), None, label(f"{n} jeu{'x' if n > 1 else ''}", "sub")))
+        else:
+            jc.add(SettingRow("Aucun jeu pour l'instant",
+                              "Déposez vos jeux dans Jeux › Consoles › <console> ; Steam, Lutris et Heroic "
+                              "s'ajoutent tout seuls.", None))
+        pg.body.addWidget(jc)
+        # Consoles récentes : émulateurs Flathub, pour ce compte
+        pg.body.addWidget(label("Consoles plus récentes", "section"))
+        fc = Card()
+        self.cs_fp = {}
+        for app, nom, systeme in C.FLATPAKS:
+            if e["flatpak"].get(app):
+                fc.add(SettingRow(systeme, nom, marque_etat(True)))
+            else:
+                b = button("Installer", None, lambda _=False, a=app: self._console_flatpak([a]))
+                self.cs_fp[app] = b
+                fc.add(SettingRow(systeme, nom, b))
+        pg.body.addWidget(fc)
+        pg.body.addWidget(label("Ces émulateurs viennent de Flathub et ne demandent pas de mot de passe. "
+                                "Certaines consoles (PlayStation, PlayStation 2) demandent le BIOS de votre propre "
+                                "console : copiez-le dans Jeux › BIOS.", "sub", wrap=True))
+        return finish(pg)
+
+    def _console_maj_verifier(self):
+        from . import console as C
+        page_ = self
+
+        class Fil(QThread):
+            fini = pyqtSignal(str)
+
+            def run(self):
+                self.fini.emit(C.mise_a_jour_disponible() or "")
+
+        def resultat(v):
+            if v and hasattr(page_, "cs_msg"):
+                try:
+                    page_.cs_msg.setText(f"ES-DE {v} est disponible.")
+                    page_.cs_btn_maj = button(f"Mettre à jour ES-DE ({v})", None, page_._console_esde)
+                    page_.cs_msg.parentWidget().layout().insertWidget(
+                        page_.cs_msg.parentWidget().layout().indexOf(page_.cs_msg) + 1, page_.cs_btn_maj)
+                except RuntimeError:
+                    pass                     # page fermée entre-temps
+        self._cs_maj = Fil()
+        self._cs_maj.fini.connect(resultat)
+        self._cs_maj.start()
+
+    def _console_installer(self):
+        """1) émulateurs de Debian et cage (helper, mot de passe) 2) ES-DE dans le dossier du compte."""
+        from . import console as C
+        if DEMO:
+            return
+        self.cs_btn.setEnabled(False)
+        self.cs_prog.setValue(0)
+        self.cs_prog.show()
+        if C.emulateurs_debian() and shutil.which("cage"):
+            return self._console_esde()
+        self.cs_msg.setText("Installation des émulateurs…")
+        proc = QProcess(self)
+        self._cs_proc = proc
+
+        def lire():
+            for line in bytes(proc.readAllStandardOutput()).decode(errors="ignore").splitlines():
+                parts = line.split(":")
+                if line.startswith("dlstatus:") and len(parts) > 2:
+                    self.cs_prog.setValue(int(float(parts[2]) * 0.3))
+                    self.cs_msg.setText("Téléchargement des émulateurs…")
+                elif line.startswith("pmstatus:") and len(parts) > 2:
+                    self.cs_prog.setValue(30 + int(float(parts[2]) * 0.3))
+                    self.cs_msg.setText("Installation de " + parts[1] + "…")
+
+        def fini(code, _st):
+            if code == 0:
+                self._console_esde()
+            else:
+                self.cs_prog.hide()
+                self.cs_btn.setEnabled(True)
+                self.cs_msg.setText("Installation annulée." if code in (126, 127) else
+                                    "L'installation n'a pas abouti (journal : /var/log/nounoursos/console.log).")
+        proc.readyReadStandardOutput.connect(lire)
+        proc.finished.connect(fini)
+        proc.start("pkexec", [HELPER, "console"])
+
+    def _console_esde(self):
+        from . import console as C
+        self.cs_prog.show()
+        page_ = self
+
+        class Fil(QThread):
+            avance = pyqtSignal(int, str)
+            fini = pyqtSignal(str)
+
+            def run(self):
+                try:
+                    C.installer_esde(lambda t, f: self.avance.emit(60 + int(f * 40), t))
+                    self.fini.emit("")
+                except Exception as e:      # noqa: BLE001
+                    self.fini.emit(f"ES-DE n'a pas pu être téléchargé : {e}")
+
+        def fin(err):
+            if err:
+                page_.cs_prog.hide()
+                page_.cs_msg.setText(err)
+                if hasattr(page_, "cs_btn"):
+                    page_.cs_btn.setEnabled(True)
+            else:
+                page_.open_page("console")
+        self._cs_fil = Fil()
+        self._cs_fil.avance.connect(lambda v, t: (self.cs_prog.setValue(v), self.cs_msg.setText(t)))
+        self._cs_fil.fini.connect(fin)
+        self._cs_fil.start()
+
+    def _console_flatpak(self, apps):
+        from . import console as C
+        if DEMO:
+            return
+        for a in apps:
+            if a in self.cs_fp:
+                self.cs_fp[a].setEnabled(False)
+                self.cs_fp[a].setText("Installation…")
+        page_ = self
+
+        class Fil(QThread):
+            fini = pyqtSignal(int)
+
+            def run(self):
+                self.fini.emit(C.installer_flatpaks(apps))
+
+        def fin(code):
+            page_.open_page("console")
+            if code:
+                page_.cs_msg.setText("L'installation depuis Flathub n'a pas abouti (connexion Internet ?).")
+        self._cs_fp_fil = Fil()
+        self._cs_fp_fil.fini.connect(fin)
+        self._cs_fp_fil.start()
 
     # Serveur Minecraft (Paper) -----------------------------------------------------------------
     def _mc(self):

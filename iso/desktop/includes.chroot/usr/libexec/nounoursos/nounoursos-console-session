@@ -1,0 +1,10 @@
+#!/bin/sh
+# Session « NounoursOS Console » de l'écran de connexion : cage n'affiche que la console (ES-DE), en plein
+# écran ; quitter ES-DE ferme la session. Sans cage ou sans ES-DE, on ouvre le bureau normal à la place.
+export XDG_CURRENT_DESKTOP=NounoursOS-Console XDG_SESSION_DESKTOP=nounoursos-console
+if ! command -v cage >/dev/null || [ ! -x "$HOME/.local/share/nounoursos/console/ES-DE.AppImage" ]; then
+  exec /usr/bin/startplasma-wayland
+fi
+# Services de la session (son, notifications) : même environnement que le reste du compte
+systemctl --user import-environment XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP 2>/dev/null || true
+exec cage -d -s -m last -- /usr/bin/nounoursos-console session

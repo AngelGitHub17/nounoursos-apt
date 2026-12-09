@@ -31,7 +31,7 @@ SORTIE = os.path.join(SHARE, "nounoursos", "themes")
 THEMES = [
     {"id": "origami", "nom": "Origami", "desc": "L'ourson de NounoursOS : miel sur prune, avec ses six teintes.",
      "modes": ["clair", "sombre"], "teintes": True,
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus", "sombre": "Papirus-Dark"},
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "NounoursOS-Icones-Origami", "sombre": "NounoursOS-Icones-Origami-Sombre"},
      "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "effets": {"flou": 6, "transparence": False, "gelee": False, "animations": 1.0}},
     {"id": "verre", "nom": "Verre", "desc": "Barres, dock et menus en verre clair qui laisse voir le fond, avec des reflets sur les bords.",
@@ -43,8 +43,8 @@ THEMES = [
          "sombre": {"fenetre": "#152435", "vue": "#0F1B29", "bouton": "#1C2E43", "entete": "#1A3049",
                     "texte": "#E6F0FA", "doux": "#93A9C2", "accent": "#4EA3F2", "lien": "#7CBBF7",
                     "selection_texte": "#FFFFFF"}},
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus", "sombre": "Papirus-Dark"},
-     "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "NounoursOS-Icones-Verre", "sombre": "NounoursOS-Icones-Verre-Sombre"},
+     "pointeur": ["NounoursOS-Verre", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "plasma": "nounoursos-verre",
      "effets": {"flou": 15, "transparence": False, "gelee": False, "animations": 1.0}},
     {"id": "neon", "nom": "Néon", "desc": "Nuit violette, magenta et cyan : le thème des joueurs et des streamers.",
@@ -53,17 +53,17 @@ THEMES = [
          "sombre": {"fenetre": "#100C22", "vue": "#0A0818", "bouton": "#1A1435", "entete": "#160F2E",
                     "texte": "#F2ECFF", "doux": "#9C8FC4", "accent": "#FF2BD6", "lien": "#22E5FF",
                     "selection_texte": "#FFFFFF"}},
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"sombre": "Papirus-Dark"},
-     "pointeur": ["breeze_cursors", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"sombre": "NounoursOS-Icones-Neon-Sombre"},
+     "pointeur": ["NounoursOS-Neon", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "effets": {"flou": 10, "transparence": False, "gelee": False, "animations": 0.8}},
-    {"id": "retro", "nom": "Rétro", "desc": "Le KDE d'antan : reflets Oxygen, bleu acier et fenêtres en gelée.",
+    {"id": "retro", "nom": "Rétro", "desc": "Le PC d'antan : icônes et pointeur en pixels, reflets Oxygen et fenêtres en gelée.",
      "modes": ["clair"],
      "palettes": {
          "clair": {"fenetre": "#E0DFDE", "vue": "#FFFFFF", "bouton": "#E8E7E6", "entete": "#D3D1CF",
                    "texte": "#1F1C1B", "doux": "#7F7A77", "accent": "#3C79B6", "lien": "#2A5F96",
                    "selection_texte": "#FFFFFF"}},
-     "style": "Oxygen", "deco": "oxygen", "icones": {"clair": "oxygen"},
-     "pointeur": ["Oxygen_Blue", 24], "sons": "oxygen", "police": ["Noto Sans", 10],
+     "style": "Oxygen", "deco": "oxygen", "icones": {"clair": "NounoursOS-Icones-Retro"},
+     "pointeur": ["NounoursOS-Retro", 24], "sons": "oxygen", "police": ["Noto Sans", 10],
      "effets": {"flou": 0, "transparence": False, "gelee": True, "animations": 1.0}},
     {"id": "papier", "nom": "Papier", "desc": "Calme et lisible : papier crème, encre et peu d'effets.",
      "modes": ["clair", "sombre"],
@@ -74,8 +74,8 @@ THEMES = [
          "sombre": {"fenetre": "#22211F", "vue": "#1B1A18", "bouton": "#2B2A27", "entete": "#2A2825",
                     "texte": "#ECE6DA", "doux": "#A49D90", "accent": "#7FB3B6", "lien": "#9CC8CA",
                     "selection_texte": "#101010"}},
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus-Light", "sombre": "Papirus-Dark"},
-     "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "NounoursOS-Icones-Papier", "sombre": "NounoursOS-Icones-Papier-Sombre"},
+     "pointeur": ["NounoursOS-Papier", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "effets": {"flou": 0, "transparence": False, "gelee": False, "animations": 0.7}},
     {"id": "foret", "nom": "Forêt", "desc": "Mousse, sapins et brume du matin, pour travailler au calme.",
      "modes": ["clair", "sombre"],
@@ -86,10 +86,10 @@ THEMES = [
          "sombre": {"fenetre": "#15201A", "vue": "#101914", "bouton": "#1C2A22", "entete": "#1A2820",
                     "texte": "#E3EEE3", "doux": "#93AA95", "accent": "#6CC06A", "lien": "#8ED98C",
                     "selection_texte": "#0B140D"}},
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "Papirus", "sombre": "Papirus-Dark"},
-     "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "NounoursOS-Icones-Foret", "sombre": "NounoursOS-Icones-Foret-Sombre"},
+     "pointeur": ["NounoursOS-Foret", 24], "sons": "NounoursOS", "police": ["Inter", 10],
      "effets": {"flou": 6, "transparence": False, "gelee": False, "animations": 1.0}},
-    {"id": "contraste", "nom": "Contraste élevé", "desc": "Noir et blanc francs, gros pointeur, police très lisible, "
+    {"id": "contraste", "nom": "Contraste élevé", "desc": "Noir et blanc francs, icônes à bord épais, gros pointeur, police très lisible, "
      "sans transparence ni animation.",
      "modes": ["sombre", "clair"],
      "palettes": {
@@ -99,9 +99,25 @@ THEMES = [
          "clair": {"fenetre": "#FFFFFF", "vue": "#FFFFFF", "bouton": "#F0F0F0", "entete": "#FFFFFF",
                    "texte": "#000000", "doux": "#303030", "accent": "#0040A8", "lien": "#00307E",
                    "selection_texte": "#FFFFFF"}},
-     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "breeze", "sombre": "breeze-dark"},
-     "pointeur": ["NounoursOS", 48], "sons": "NounoursOS", "police": ["Atkinson Hyperlegible", 12],
+     "style": "NounoursOS", "deco": "nounoursos", "icones": {"clair": "NounoursOS-Icones-Contraste", "sombre": "NounoursOS-Icones-Contraste-Sombre"},
+     "pointeur": ["NounoursOS-Contraste", 48], "sons": "NounoursOS", "police": ["Atkinson Hyperlegible", 12],
      "effets": {"flou": 0, "transparence": False, "gelee": False, "animations": 0.0}},
+    {"id": "mac", "nom": "Mac", "desc": "L'esprit du Mac : barre de menus en haut, dock en verre, feux tricolores à "
+     "gauche, fenêtres unifiées, effet génie, icônes en squircle et fond clair le jour, sombre le soir.",
+     "modes": ["clair", "sombre"],
+     "palettes": {
+         "clair": {"fenetre": "#ECECEC", "vue": "#FFFFFF", "bouton": "#FFFFFF", "entete": "#E8E8E8",
+                   "texte": "#1D1D1F", "doux": "#86868B", "accent": "#007AFF", "lien": "#0068DA",
+                   "selection_texte": "#FFFFFF"},
+         "sombre": {"fenetre": "#2A2A2C", "vue": "#1E1E1E", "bouton": "#3A3A3C", "entete": "#2C2C2E",
+                    "texte": "#F5F5F7", "doux": "#98989D", "accent": "#0A84FF", "lien": "#409CFF",
+                    "selection_texte": "#FFFFFF"}},
+     "style": "NounoursOS", "deco": "nounoursos_mac",
+     "icones": {"clair": "NounoursOS-Icones-Mac", "sombre": "NounoursOS-Icones-Mac-Sombre"},
+     "pointeur": ["NounoursOS-Mac", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "plasma": "nounoursos-mac", "disposition": "mac", "boutons": ["XIA", ""],
+     "effets": {"flou": 12, "transparence": False, "gelee": False, "animations": 1.0, "lampe": True},
+     "fond_sombre": True},
 ]
 
 
@@ -290,7 +306,35 @@ def fond_contraste(mode):
     return _svg(f'{logo_groupe(W / 2 - 150, H / 2 - 170, 300, logo)}', fond)
 
 
-FONDS = {"verre": fond_verre, "neon": fond_neon, "retro": fond_retro, "papier": fond_papier, "foret": fond_foret,
+def fond_mac(mode="clair"):
+    """Grandes vagues lisses en dégradé, comme les fonds des Mac récents (dessin original, sans logo).
+    Deux versions : jour (ciel pastel) et nuit (bleu profond) ; Plasma choisit selon le mode."""
+    nuit = mode == "sombre"
+    ciel = ("#0B1026", "#1B2350", "#3A2D6B") if nuit else ("#BFD9F7", "#E9D9F2", "#FBE3D3")
+    vagues = (["#2B3C8F", "#3D2E87", "#5B3A9A", "#1E5C9E", "#14295E", "#0A1638"] if nuit else
+              ["#8EC5FF", "#B9A6F2", "#F2A7C3", "#6FA8F5", "#3E7BE0", "#2A56B8"])
+    c = [f'<defs><linearGradient id="ciel" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="{ciel[0]}"/>'
+         f'<stop offset="0.55" stop-color="{ciel[1]}"/><stop offset="1" stop-color="{ciel[2]}"/></linearGradient>']
+    for i, col in enumerate(vagues):
+        c.append(f'<linearGradient id="v{i}" x1="0" y1="0" x2="1" y2="1">'
+                 f'<stop offset="0" stop-color="{col}" stop-opacity="{0.55 + i * 0.07:.2f}"/>'
+                 f'<stop offset="1" stop-color="{vagues[(i + 2) % len(vagues)]}" stop-opacity="{0.75 + i * 0.04:.2f}"/>'
+                 '</linearGradient>')
+    c.append('<linearGradient id="lisere" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" '
+             'stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" '
+             'stop-color="#fff" stop-opacity="0"/></linearGradient></defs>')
+    c.append(f'<rect width="{W}" height="{H}" fill="url(#ciel)"/>')
+    for i in range(len(vagues)):
+        y = H * (0.30 + i * 0.105)
+        a = 150 - i * 12
+        d = (f"M-50 {y:.0f} C {W * 0.22:.0f} {y - a:.0f} {W * 0.42:.0f} {y + a * 1.1:.0f} {W * 0.62:.0f} {y:.0f} "
+             f"S {W * 0.92:.0f} {y - a * 0.8:.0f} {W + 50} {y - a * 0.2:.0f} L{W + 50} {H + 10} L-50 {H + 10} Z")
+        c.append(f'<path d="{d}" fill="url(#v{i})"/>')
+        c.append(f'<path d="{d.split(" L")[0]}" fill="none" stroke="url(#lisere)" stroke-width="2.2"/>')
+    return _svg("".join(c))
+
+
+FONDS = {"mac": fond_mac, "verre": fond_verre, "neon": fond_neon, "retro": fond_retro, "papier": fond_papier, "foret": fond_foret,
          "contraste": lambda: fond_contraste("sombre")}
 
 
@@ -308,6 +352,10 @@ def paquet_fond(theme):
     for w, h in ((1920, 1080), (3840, 2160)):
         rendre(svg, f"{d}/contents/images/{w}x{h}.png", w, h)
     rendre(svg, f"{d}/contents/screenshot.png", 400, 225)
+    if theme.get("fond_sombre"):            # Plasma prend images_dark quand le schéma de couleurs est sombre
+        svg = FONDS[theme["id"]]("sombre")
+        for w, h in ((1920, 1080), (3840, 2160)):
+            rendre(svg, f"{d}/contents/images_dark/{w}x{h}.png", w, h)
     with open(os.path.join(d, "metadata.json"), "w") as f:
         json.dump({"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": os.path.basename(d),
                                "License": "CC-BY-SA-4.0", "Name": f"NounoursOS {theme['nom']}"}}, f, indent=4,
@@ -321,6 +369,8 @@ def apercu(theme, fond_png, palette):
         img = base64.b64encode(f.read()).decode()
     p = palette
     rx = 0 if theme["id"] == "retro" else 6
+    if theme.get("disposition") == "mac":
+        return apercu_mac(img, p)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 200">'
            f'<image width="320" height="200" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,{img}"/>'
            f'<rect x="0" y="186" width="320" height="14" fill="{p["fenetre"]}" opacity="0.92"/>'
@@ -341,6 +391,36 @@ def apercu(theme, fond_png, palette):
     rendre(svg, os.path.join(SORTIE, "apercus", f"{theme['id']}.png"), 320, 200)
 
 
+def apercu_mac(img, p):
+    """Aperçu du thème Mac : barre de menus translucide, fenêtre aux feux tricolores, dock en verre."""
+    feux = "".join(f'<circle cx="{10 + i * 9}" cy="8" r="3.2" fill="{c}"/>'
+                   for i, c in enumerate(("#FF5F57", "#FEBC2E", "#28C840")))
+    dock = "".join(f'<rect x="{110 + i * 17}" y="183" width="13" height="13" rx="3.6" fill="{c}"/>'
+                   for i, c in enumerate(("#3E8BF5", "#5AC8FA", "#FF9F0A", "#34C759", "#AF52DE", "#FF375F")))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 200">'
+           f'<image width="320" height="200" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,{img}"/>'
+           f'<rect width="320" height="10" fill="#FFFFFF" opacity="0.55"/>'
+           f'<rect x="8" y="3" width="10" height="4" rx="1.5" fill="#1D1D1F" opacity="0.8"/>'
+           f'<rect x="24" y="3.5" width="18" height="3" rx="1.5" fill="#1D1D1F" opacity="0.8"/>'
+           f'<rect x="48" y="3.5" width="14" height="3" rx="1.5" fill="#1D1D1F" opacity="0.55"/>'
+           f'<rect x="272" y="3.5" width="40" height="3" rx="1.5" fill="#1D1D1F" opacity="0.7"/>'
+           f'<g transform="translate(52 30)"><rect width="216" height="136" rx="9" fill="{p["fenetre"]}" '
+           f'stroke="#000" stroke-opacity="0.18"/>'
+           f'<path d="M9 0h198a9 9 0 0 1 9 9v7H0V9a9 9 0 0 1 9-9z" fill="{p["entete"]}"/>{feux}'
+           f'<rect x="0" y="16" width="56" height="120" fill="{p["fenetre"]}"/>'
+           f'<path d="M56 16h160v111a9 9 0 0 1-9 9H56z" fill="{p["vue"]}"/>'
+           f'<rect x="8" y="26" width="40" height="8" rx="3" fill="{p["accent"]}" opacity="0.9"/>'
+           + "".join(f'<rect x="8" y="{42 + k * 12}" width="{30 - k * 3}" height="5" rx="2" fill="{p["doux"]}"/>'
+                     for k in range(4))
+           + f'<rect x="68" y="28" width="90" height="8" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
+             f'<rect x="68" y="44" width="130" height="5" rx="2" fill="{p["doux"]}"/>'
+             f'<rect x="68" y="54" width="110" height="5" rx="2" fill="{p["doux"]}"/>'
+             f'<rect x="150" y="110" width="52" height="15" rx="5" fill="{p["accent"]}"/></g>'
+           f'<rect x="104" y="179" width="112" height="21" rx="7" fill="#FFFFFF" opacity="0.42" stroke="#FFFFFF" '
+           f'stroke-opacity="0.6"/>{dock}</svg>')
+    rendre(svg, os.path.join(SORTIE, "apercus", "mac.png"), 320, 200)
+
+
 ORIGAMI = {"fenetre": "#F6EFE6", "vue": "#FFFBF6", "bouton": "#FBF5EE", "entete": "#EDE2D4", "texte": "#2A1F33",
            "doux": "#7D6E86", "accent": "#D98A3F", "lien": "#A0622A", "selection_texte": "#FFFFFF"}
 
@@ -351,8 +431,9 @@ def generer():
     for t in THEMES:
         entree = {k: t[k] for k in ("id", "nom", "desc", "modes", "style", "deco", "icones", "pointeur", "sons",
                                      "police", "effets")}
-        if t.get("plasma"):
-            entree["plasma"] = t["plasma"]
+        for cle in ("plasma", "disposition", "boutons"):
+            if t.get(cle):
+                entree[cle] = t[cle]
         entree["teintes"] = bool(t.get("teintes"))
         if t["id"] == "origami":
             entree["couleurs"] = None          # NounoursOS<Teinte><Mode> (make-themes.py)

@@ -3,7 +3,7 @@ widgetStyle=kvantum
 LookAndFeelPackage=org.nounoursos.classique
 
 [Icons]
-Theme=Papirus
+Theme=NounoursOS-Icones-Origami
 
 [General]
 BrowserApplication=nounours-browser.desktop

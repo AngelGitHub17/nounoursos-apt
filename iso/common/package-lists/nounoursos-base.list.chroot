@@ -15,6 +15,7 @@ git
 htop
 nano
 bash-completion
+systemd-timesyncd
 gtk-update-icon-cache
 
 # Firmwares et microcodes (matériel réel : wifi, GPU, CPU)

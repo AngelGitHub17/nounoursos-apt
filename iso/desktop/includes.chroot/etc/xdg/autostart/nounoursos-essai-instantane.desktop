@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=NounoursOS : état précédent
-Exec=sh -c 'n=$(cat /run/nounoursos-instantane/numero 2>/dev/null) || exit 0; sleep 8; r=$(notify-send -a "Retour en arrière" -i edit-undo -u critical --wait -A garder="Garder ou revenir…" "Vous essayez un état précédent (n° $n)" "Rien n'"'"'est modifié tant que vous ne le gardez pas. Le prochain redémarrage revient à l'"'"'état actuel."); [ "$r" = garder ] && exec nounoursos-parametres retour'
+Exec=/usr/libexec/nounoursos/nounoursos-essai-instantane
 NoDisplay=true
 OnlyShowIn=KDE;
 X-KDE-autostart-phase=2

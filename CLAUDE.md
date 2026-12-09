@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (3.6 « Myrtille »).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (4.0 « Noisette » = NounoursOS 4).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -47,9 +47,9 @@ iso/
   pos-server/             Posée par-dessus server/ : rôles web + sauvegardes préparés au premier démarrage
   assets/                 Générateurs : identite.py (logo, fonds, GRUB, Plymouth, SDDM, installateur, ISO),
                           icones.py (icônes Paramètres), make-themes.py (teintes + fonds assortis),
-                          curseur.py, sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server),
+                          curseur.py (8 pointeurs), icones_packs.py (8 packs d'icônes), sons.py, streamer.py (écrans OBS), cockpit.py (Cockpit Server),
                           themes.py (pack de thèmes : couleurs, fonds, aperçus, themes.json),
-                          plasma_theme.py (thème Plasma « nounoursos » : dock, panneau, bulles arrondis),
+                          plasma_theme.py (styles Plasma « nounoursos », « -verre », « -mac » : dock, panneau, bulles),
                           kvantum.py (style d'applications Kvantum par schéma, base KvGnome GPL-3.0+)
   bootloaders/splash.svg  Menu de démarrage de l'ISO
   outils/                 fusionner-iso.bat / .sh (ISO > 2 Gio découpée)
@@ -64,7 +64,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `installateur` + `installation` (ISO seulement), `tempsecran`, `verrou`, `economie`, `bloqueur`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `console`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `installateur` + `installation` (ISO seulement), `tempsecran`, `verrou`, `economie`, `bloqueur`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -321,6 +321,47 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Paramètres plantait dès qu'un site en application existait (QLabel passé à SettingRow au lieu d'une QPixmap ;
       le mode démo n'a pas d'icône de site, il ne le voyait pas)
 - Steam « SSL certificate problem » = réseau filtré par un pare-feu Fortinet (inspection TLS), pas un bug
+- [x] Heure jamais synchronisée : aucun client NTP dans l'ISO (debian-installer l'ajoutait, pas live-build) ;
+      `systemd-timesyncd` dans la liste commune + `Depends: systemd-timesyncd | time-daemon` de nounoursos-desktop
+- [x] Autostart « état précédent » : `Exec=sh -c '…$(…)…'` refusé par la syntaxe Exec des .desktop (systemd :
+      « Syntax error: ( unexpected ») → script `nounoursos-essai-instantane`. Toujours un script pour du shell
+- [x] krdp s'active pour toutes les sessions (`app-org.kde.krdpserver.service` dans plasma-workspace.target.wants) et
+      plante sans compte configuré : `systemctl --global disable` (postinst + hook) ; `distance.py` le lance à la demande
+- [x] Reste du pilote NVIDIA (persistenced, alternative GLX…) après le retrait du module : `apt_reparer` élargi
+
+### Fait (3.6, après la sortie)
+- [x] Mode Console (`console.py` sans Qt, `nounoursos-console`, page Paramètres « console », bouton du Centre de jeux,
+      Meta+Alt+G) : AppImage officielle d'ES-DE dans `~/.local/share/nounoursos/console` (flux
+      `latest_release.json` de GitLab, MD5 vérifié, jamais exécutée pendant les tests), RetroArch + cœurs libretro de
+      Debian par le helper `console` (liste fermée = `console.PAQUETS`), émulateurs Flathub `--user` (FLATPAKS).
+      ES-DE choisit par défaut des cœurs absents de Debian (Mesen…) : `SYSTEMES` écrit `alternativeEmulator` dans
+      `~/ES-DE/gamelists/<sys>/gamelist.xml` (repère `<!-- nounoursos -->`, un choix fait dans ES-DE est gardé).
+      Libellés = attribut `label` des `<command>` de `resources/systems/linux/es_systems.xml` (extraire l'AppImage :
+      squashfs à la fin de l'ELF, `7z x`). Jeux PC = lanceurs `.sh` marqués `# NounoursOS Console` dans
+      `~/Jeux/Consoles/{steam,lutris,desktop}` + jaquette dans `downloaded_media/<sys>/covers`. Session
+      `wayland-sessions/nounoursos-console.desktop` → `cage -d -s -m last` (repli sur Plasma sans cage ou ES-DE)
+- [x] Packs : `curseur.py` (7 pointeurs, `PACKS` : forme de flèche, animation d'attente, filtre ; Rétro = rendu à
+      demi-taille seuillé puis ×2 sans lissage) et `icones_packs.py` (7 × 227 icônes : applis, réglages
+      `nounoursos-reglage-<clé>` que Paramètres préfère, catégories, appareils, dossiers, types de fichiers ;
+      `NounoursOS-Icones-<Pack>` + `-Sombre` qui pointe sur les mêmes SVG et hérite de Papirus-Dark).
+      **Pas de filtre SVG dans les icônes** (Qt SVG les ignore) ; vérifier le rendu avec `QImage(<svg>)` de PyQt6.
+      Rendu des générateurs : conteneur `debian:trixie` + librsvg2-bin + python3-pil (rsvg absent de la machine).
+      Migration « 3.6-packs » : passe au pack du thème si l'utilisateur gardait Papirus/Breeze/Oxygen
+
+### Fait (4.0 « Noisette » = NounoursOS 4, toujours sur Debian 13 Trixie)
+- [x] Thème Mac (`themes.py` id `mac`) : schémas `NounoursOSMac{Clair,Sombre}` (entête ≈ fenêtre = fenêtre unifiée),
+      Kvantum + réglages Mac dans `kvantum.py` (menus floutés, `dialog_button_layout=1`, défilement transitoire),
+      style Plasma `nounoursos-mac` (barre du haut non flottante = plate, dock arrondi en verre), décoration
+      `kwin4_decoration_qml_nounoursos_mac` (feux 12 px, titre 28 px demi-gras centré sur la fenêtre, grande ombre),
+      pointeur `NounoursOS-Mac` (roue de couleurs), pack d'icônes `NounoursOS-Icones-Mac` (squircle = superellipse
+      n=5, ombre par forme décalée), fond `NounoursOS-Theme-Mac` avec `contents/images_dark` (Plasma le choisit
+      quand le schéma est sombre ; `fond_sombre` dans themes.py), effet `magiclamp` (clé `effets.lampe`)
+- [x] Un thème peut porter sa disposition (`disposition`, `boutons` dans themes.json) : `themes._disposition()`
+      la met en place par `barre.reconstruire()` (pas le thème global, qui remet couleurs et fond par défaut) et
+      garde `disposition_avant` dans apparence.conf pour la remettre au thème suivant ; un choix fait à la main
+      (`nounoursos-disposition`) l'efface. `barre.CLASSIQUE` retire la barre du haut qui a un `appmenu`.
+      `nounoursos-disposition` réapplique le thème après le thème global (`appliquer(…, disposition=False)`)
+- [x] Intention de l'assistant « thème <nom> », « comme un Mac »
 
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
@@ -341,9 +382,11 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [ ] Tester en VM : démarrage sur un instantané + « Garder cet état », édition POS (rendu de la caisse web,
       ticket sur une vraie imprimante ESC/POS, tiroir), POS Server (rôles préparés au premier démarrage)
 - [ ] Fusionner la PR dkparkofwebOVH n° 2 (API prefs) pour que la synchronisation fonctionne
-- [ ] Tester en VM l'étape « Fonctions » de l'installateur (décocher WinBoat, widgets…) et les 7 thèmes
+- [ ] Tester en VM l'étape « Fonctions » de l'installateur (décocher WinBoat, widgets…) et les 8 thèmes
 - [ ] Server : preseed Proxmox, rapport hebdomadaire des mises à jour
 - [ ] NounoursPOS natif : quand le paquet `nounourspos` existera, l'édition POS le lance (mode « app »).
       Noms d'ISO attendus par nounourscorp.fr (dépôt dkparkofwebOVH, `www4/nounoursos/`) :
       `NounoursOS-pos-<version>-amd64.iso` / `NounoursOS-pos-server-<version>-amd64.iso` : garder ces noms dans iso.yml
-- [ ] 4.0 : Debian 14 « Forky » avec assistant de mise à niveau
+- [ ] Debian 14 « Forky » avec assistant de mise à niveau, quand Forky sera stable (prévu en 2027)
+- [ ] Thème Mac : loupe du dock au survol (le gestionnaire de tâches de Plasma 6.3 ne l'a pas : il faudrait un
+      plasmoïde de dock à nous) ; tester en VM le passage Classique ↔ Mac par le thème
