@@ -14,6 +14,7 @@ import re
 import subprocess
 
 RACINE = os.environ.get("NOUNOURSOS_SYSFS", "/sys")
+ETAT = os.environ.get("NOUNOURSOS_ETAT", "/var/lib/nounoursos")    # repères écrits par le helper root
 
 FAMILLES = {
     "10de": "nvidia", "1002": "amd", "1022": "amd", "8086": "intel",
@@ -100,6 +101,11 @@ def _nvidia_installe():
     return any(len(l.split()) > 1 and l.split()[1].startswith("ii") for l in r.stdout.splitlines())
 
 
+def _nvidia_incompatible():
+    """True si le helper a constaté que le module NVIDIA ne se compile pas pour le noyau en cours."""
+    return _lire(os.path.join(ETAT, "pilote-nvidia-incompatible")).strip() == os.uname().release
+
+
 def secure_boot():
     """True si Secure Boot est actif (le module NVIDIA devra alors être signé : clé MOK)."""
     for f in glob.glob(os.path.join(RACINE, "firmware/efi/efivars/SecureBoot-*")):
@@ -117,6 +123,10 @@ def etat(carte):
     if f == "nvidia":
         if carte["pilote"] == "nvidia":
             return "ok", "Pilote NVIDIA actif."
+        if _nvidia_incompatible():
+            return "non_pris_en_charge", ("Le pilote NVIDIA de Debian ne se compile pas pour ce noyau "
+                                          f"({os.uname().release}) : le pilote libre « nouveau » reste utilisé. "
+                                          "Il sera proposé de nouveau avec un autre noyau.")
         if _nvidia_installe():
             return "redemarrer", "Pilote NVIDIA installé : redémarrez pour l'utiliser."
         return "a_installer", ("Pilote libre « nouveau » utilisé : moins rapide, pas de CUDA ni de DLSS. "

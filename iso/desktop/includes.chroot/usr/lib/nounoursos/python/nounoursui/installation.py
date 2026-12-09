@@ -724,6 +724,10 @@ def configurer(plan, rappel):
     # Noms des dossiers personnels dans la langue choisie (xdg-user-dirs les garde à la première connexion)
     _ecrire(f"/home/{nom}/.config/user-dirs.dirs", user_dirs(langue))
     _ecrire(f"/home/{nom}/.config/user-dirs.locale", langue.split(".")[0] + "\n")
+    # Les dossiers doivent exister : xdg-user-dirs-update remet sur « $HOME/ » ceux qui manquent
+    # (sinon Bureau et Images disparaissent quand Windows n'en avait pas à copier)
+    for d in NOMS_XDG["fr" if langue.startswith("fr") else "en"].values():
+        os.makedirs(os.path.join(CIBLE, "home", nom, d), exist_ok=True)
     run(["chown", "-R", f"{nom}:{nom}", f"/home/{nom}/.config"], chroot=True, verifier=False)
     if u.get("connexion_auto"):
         _ecrire("/etc/sddm.conf.d/50-connexion-automatique.conf",

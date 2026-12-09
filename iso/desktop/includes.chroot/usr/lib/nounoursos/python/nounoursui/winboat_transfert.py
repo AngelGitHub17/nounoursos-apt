@@ -21,13 +21,43 @@ import urllib.request
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "nounoursos")
 PLAN = os.path.join(CONFIG, "winboat-applis.json")
-WINBOAT = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "winboat-app")
+# WinBoat 0.9 range sa machine dans ~/.winboat ; les versions d'avant dans ~/.local/share/winboat-app
+WINBOAT = os.path.expanduser("~/.winboat")
+ANCIEN = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "winboat-app")
 COMPOSE = os.path.join(WINBOAT, "docker-compose.yml")
 DOSSIER = os.path.expanduser("~/WinBoat")
 SCRIPT = "Installer mes applications Windows.cmd"
 SCRIPT_COURT = "installer-applis.cmd"        # même script, nom sans espace pour la ligne de commande RDP
-PORT_RDP = 47273
-API = "http://127.0.0.1:47271/health"
+# Ports du conteneur (RDP 3389, service invité 7148) : WinBoat en choisit un libre dans une plage
+# (47300-47309 et 47280-47289 en 0.9). Lus avec « docker port », sinon dans le docker-compose.
+PORTS_DEFAUT = {"3389/tcp": 47300, "7148/tcp": 47280}
+
+
+def _compose():
+    for d in (WINBOAT, ANCIEN):
+        try:
+            with open(os.path.join(d, "docker-compose.yml"), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            continue
+    return ""
+
+
+def port(interne):
+    """Port de l'ordinateur relié au port « interne » du conteneur WinBoat (ex. « 3389/tcp »)."""
+    try:
+        out = subprocess.run(["docker", "port", "WinBoat", interne], capture_output=True, text=True,
+                             timeout=5).stdout
+        m = re.search(r":(\d+)\s*$", out.splitlines()[0]) if out.strip() else None
+        if m:
+            return int(m.group(1))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    num, proto = interne.split("/")
+    m = re.search(rf"^\s*-\s*[\d.]*:?(\d+)(?:-\d+)?:{num}(?:/{proto})?\s*$", _compose(), re.M)
+    if m:
+        return int(m.group(1))
+    return PORTS_DEFAUT[interne]
 
 
 # --- Plan -----------------------------------------------------------------------------------
@@ -122,16 +152,15 @@ def ecrire_script(applis):
 
 # --- WinBoat ------------------------------------------------------------------------------------
 def installe():
-    return bool(shutil.which("winboat")) or os.path.exists("/opt/winboat") or os.path.isdir(WINBOAT)
+    return bool(shutil.which("winboat")) or os.path.exists("/opt/winboat") or os.path.isdir(WINBOAT) or os.path.isdir(ANCIEN)
 
 
 def identifiants():
     """(utilisateur, mot de passe) de la machine Windows de WinBoat, lus dans son docker-compose."""
-    try:
-        with open(COMPOSE, encoding="utf-8") as f:
-            texte = f.read()
-    except OSError:
+    texte = _compose()
+    if not texte:
         return None
+
     def valeur(cle):
         m = re.search(rf"^\s*{cle}:\s*(.+?)\s*$", texte, re.M)
         return m.group(1).strip().strip('"').strip("'") if m else None
@@ -142,13 +171,16 @@ def identifiants():
 def windows_pret(delai=3):
     """Le service invité de WinBoat répond : Windows est installé et démarré."""
     try:
-        with urllib.request.urlopen(API, timeout=delai) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port('7148/tcp')}/health", timeout=delai) as r:
             return r.status == 200
     except Exception:
         return False
 
 
 def freerdp():
+    # Celui de Flathub d'abord : RemoteApp plante avec FreeRDP 3.15 de Debian sous Wayland
+    if os.access("/usr/lib/nounoursos/winboat/xfreerdp3", os.X_OK):
+        return ["/usr/lib/nounoursos/winboat/xfreerdp3"]
     for c in ("xfreerdp3", "xfreerdp", "sdl-freerdp3"):
         if shutil.which(c):
             return [c]
@@ -170,7 +202,7 @@ def commande_lancement():
     u, p = ids
     chemin = "\\\\host.lan\\Data\\WinBoat\\" + SCRIPT_COURT
     # Même forme que WinBoat pour ses applications : /app:program:<exe>,name:<nom>,cmd:"<arguments>"
-    return rdp + [f"/u:{u}", f"/p:{p}", "/v:127.0.0.1", f"/port:{PORT_RDP}", "/cert:ignore", "/sec:tls",
+    return rdp + [f"/u:{u}", f"/p:{p}", "/v:127.0.0.1", f"/port:{port('3389/tcp')}", "/cert:ignore", "/sec:tls",
                   "+clipboard", "-wallpaper", "/wm-class:winboat-NounoursOS",
                   f'/app:program:C:\\Windows\\System32\\cmd.exe,name:Installation NounoursOS,cmd:"/c {chemin}"']
 

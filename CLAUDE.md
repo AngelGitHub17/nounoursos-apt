@@ -287,6 +287,26 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       (`economie.py`, powerprofilesctl, minuteur 2 min), bloqueur de publicités (`bloqueur.py`, liste StevenBlack
       entre repères dans /etc/hosts, helper `bloqueur`, minuteur système hebdomadaire, `bloqueur-autorises.conf`)
 
+### Corrigé sur un vrai PC (3.6, portable Intel + RTX 4050, édition NT, « Remplacer Windows »)
+- [x] Plus rien ne s'installait (OBS, Steam, fonctions, mode jeu) : le pilote NVIDIA 550 de Debian (trixie et backports)
+      ne compile pas pour le noyau 7.x de backports de l'édition NT (`__vm_flags`), `nvidia-kernel-dkms` restait « iF »
+      et dpkg le recompilait à chaque installation. Helper : `apt_reparer` avant toute action APT (retire tout le
+      pilote NVIDIA, firmwares gardés, sinon `nouveau` reste en liste noire), `pilotes installer nvidia` revient en
+      arrière si `dkms status -k` n'est pas « installed », repère `/var/lib/nounoursos/pilote-nvidia-incompatible`
+      (= `uname -r`) → `etat()` « non_pris_en_charge ». Le mode jeu n'installe plus le pilote NVIDIA
+- [x] OBS copié de Windows plantait (segfault) : `Renderer=Direct3D 11`, `[Locations]` en `C:\Users`, réglages d'OBS 31
+      dans user.ini (Debian a OBS 30 : tout dans global.ini). `recuperation.adapter_obs()` (copie « .windows » gardée) :
+      fusion user.ini → global.ini, chemins → dossiers XDG, sources wasapi/text_gdiplus/captures → pulse/ft2/pipewire.
+      Pas de browser_source dans l'OBS de Debian (pas d'obs-browser)
+- [x] Bureau/Images/Modèles/Public sur `$HOME/` : l'installateur écrivait user-dirs.dirs sans créer les dossiers, et
+      xdg-user-dirs-update remet sur $HOME ceux qui manquent. Migration de session « 3.6-corrections »
+- [x] WinBoat 0.9 : machine dans `~/.winboat` et ports pris dans une plage (`docker port WinBoat 3389/tcp` = 47300,
+      santé 7148 → 47280) ; RemoteApp plante avec FreeRDP 3.15 de Debian sous Wayland (BadMatch X_CopyArea),
+      pas avec celui de Flathub (3.34) : `/usr/lib/nounoursos/winboat/{winboat,xfreerdp3}` + surcharge du
+      raccourci par `nounoursos-applis-kde` (`LANCEURS`), FreeRDP Flathub installé par la migration
+- [x] VPN WireGuard (`wireguard.py`, page Paramètres « wireguard » : import .conf dans NetworkManager, toujours connecté)
+- Steam « SSL certificate problem » = réseau filtré par un pare-feu Fortinet (inspection TLS), pas un bug
+
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
 - [x] NounoursNT : rebaptême (textes + images), workflow de construction et de publication

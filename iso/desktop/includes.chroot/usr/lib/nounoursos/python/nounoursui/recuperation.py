@@ -1034,6 +1034,141 @@ def appliquer_fond(chemin):
     return False
 
 
+# --- OBS venu de Windows ---------------------------------------------------------------
+# Sources Windows → équivalents Linux (les autres, comme browser_source sans obs-browser, restent telles quelles)
+OBS_SOURCES = {
+    "wasapi_output_capture": "pulse_output_capture", "wasapi_process_output_capture": "pulse_output_capture",
+    "wasapi_input_capture": "pulse_input_capture", "dshow_input": "v4l2_input",
+    "text_gdiplus": "text_ft2_source", "text_gdiplus_v2": "text_ft2_source", "text_gdiplus_v3": "text_ft2_source",
+    "monitor_capture": "pipewire-screen-capture-source", "game_capture": "pipewire-screen-capture-source",
+    "window_capture": "pipewire-window-capture-source",
+}
+_CHEMIN_WIN = re.compile(r"^[A-Za-z]:[\\/]+Users[\\/]+[^\\/]+[\\/]+(?:(OneDrive[^\\/]*)[\\/]+)?"
+                         r"(Desktop|Documents|Downloads|Music|Pictures|Videos)(?:[\\/]+(.*))?$", re.I)
+
+
+def _obs_ini(chemin):
+    """Lit un .ini d'OBS (UTF-8 avec BOM possible) en gardant l'ordre et la casse des clés."""
+    secs, cur = {}, None
+    try:
+        lignes = open(chemin, encoding="utf-8-sig", errors="replace").read().splitlines()
+    except OSError:
+        return None
+    for l in lignes:
+        m = re.match(r"^\[(.+)\]$", l.strip())
+        if m:
+            cur = secs.setdefault(m.group(1), {})
+        elif cur is not None and "=" in l:
+            k, v = l.split("=", 1)
+            cur[k] = v
+    return secs
+
+
+def _obs_ecrire_ini(chemin, secs):
+    with open(chemin + ".tmp", "w", encoding="utf-8") as f:
+        for s, kv in secs.items():
+            f.write(f"[{s}]\n" + "".join(f"{k}={v}\n" for k, v in kv.items()) + "\n")
+    os.replace(chemin + ".tmp", chemin)
+
+
+def _obs_chemin(v, maison):
+    """C:\\Users\\x\\Videos\\a.mp4 → ~/Vidéos/a.mp4 ; None si ce n'est pas un chemin du compte Windows."""
+    m = _CHEMIN_WIN.match(v.replace("\\\\", "\\"))
+    if not m:
+        return None
+    reste = re.split(r"[\\/]+", m.group(3)) if m.group(3) else []
+    if m.group(1):                                     # OneDrive : copié tel quel dans ~/OneDrive
+        return os.path.join(maison, "OneDrive", m.group(2), *reste)
+    xdg = {w.lower(): (x, fr) for w, x, fr in W.DOSSIERS}[m.group(2).lower()]
+    base = W.dossier_xdg(*xdg) if maison == MAISON else os.path.join(maison, xdg[1])
+    return os.path.join(base, *reste)
+
+
+def adapter_obs(dossier, maison=None):
+    """Rend utilisable sous Linux une configuration d'OBS copiée depuis Windows (sans rien perdre) :
+    - OBS 31+ range les réglages du compte dans user.ini, OBS 30 (Debian 13) seulement dans global.ini ;
+    - Renderer=Direct3D 11 fait planter OBS au démarrage, [Locations] pointe vers C:\\Users ;
+    - chemins des enregistrements et des fichiers des scènes → dossiers du compte Linux ;
+    - sources Windows (audio WASAPI, texte GDI+, captures) → PulseAudio, FreeType, PipeWire.
+    Une copie « .windows » de chaque fichier modifié est gardée. Renvoie le nombre de fichiers modifiés."""
+    maison = maison or MAISON
+    glob_ini = os.path.join(dossier, "global.ini")
+    g = _obs_ini(glob_ini)
+    if g is None:
+        return 0
+    modifies = 0
+
+    def sauver(chemin):
+        if not os.path.exists(chemin + ".windows"):
+            shutil.copy2(chemin, chemin + ".windows")
+
+    avant = json.dumps(g, sort_keys=True)
+    u = _obs_ini(os.path.join(dossier, "user.ini")) or {}
+    for sec, kv in u.items():
+        g.setdefault(sec, {}).update(kv)
+    if any(re.match(r"^[A-Za-z]:", v) for v in g.get("Locations", {}).values()):
+        g.pop("Locations", None)
+    if g.get("Video", {}).get("Renderer", "").startswith("Direct3D"):
+        del g["Video"]["Renderer"]
+    for k in [k for k, v in g.get("CrashHandler", {}).items() if re.match(r"^[A-Za-z]:", v)]:
+        del g["CrashHandler"][k]
+    if json.dumps(g, sort_keys=True) != avant:
+        sauver(glob_ini)
+        _obs_ecrire_ini(glob_ini, g)
+        modifies += 1
+
+    videos = W.dossier_xdg("VIDEOS", "Vidéos") if maison == MAISON else os.path.join(maison, "Vidéos")
+    for ini in glob.glob(os.path.join(dossier, "basic", "profiles", "*", "basic.ini")):
+        p = _obs_ini(ini)
+        change = False
+        for kv in (p or {}).values():
+            for k, v in kv.items():
+                if re.match(r"^[A-Za-z]:[\\/]", v) and k.lower().endswith(("filepath", "path")):
+                    kv[k] = _obs_chemin(v, maison) or videos       # autre disque (F:\…) : dossier Vidéos
+                    change = True
+        if change:
+            sauver(ini)
+            _obs_ecrire_ini(ini, p)
+            modifies += 1
+
+    def remplacer(o):
+        if isinstance(o, dict):
+            change = False
+            if o.get("id") in OBS_SOURCES:
+                ancien = o["id"]
+                o["id"] = o["versioned_id"] = OBS_SOURCES[ancien]
+                reg = o.setdefault("settings", {})
+                if ancien.startswith("wasapi"):
+                    reg["device_id"] = "default"
+                change = True
+            for k, v in o.items():
+                if isinstance(v, str):
+                    n = _obs_chemin(v, maison)
+                    if n:
+                        o[k] = n
+                        change = True
+                elif remplacer(v):
+                    change = True
+            return change
+        if isinstance(o, list):
+            return any([remplacer(x) for x in o])
+        return False
+
+    for js in glob.glob(os.path.join(dossier, "basic", "scenes", "*.json")):
+        try:
+            with open(js, encoding="utf-8-sig") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if remplacer(d):
+            sauver(js)
+            with open(js + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(d, f, ensure_ascii=False, indent=4)
+            os.replace(js + ".tmp", js)
+            modifies += 1
+    return modifies
+
+
 def copier(element, progression=None):
     """Copie un fichier, un dossier ou des réglages. Renvoie True si tout s'est bien passé."""
     cle = element["cle"]
@@ -1051,6 +1186,11 @@ def copier(element, progression=None):
     garder = cle in ("reglages:ssh", "reglages:gnupg")
     ok = _rsync(element["source"], element["cible"], progression, garder_droits=garder,
                 seulement=element.get("seulement"), exclure=element.get("exclure", ()))
+    if ok and cle == "reglages:obs":
+        try:
+            adapter_obs(element["cible"])
+        except Exception:                       # jamais bloquant : la copie brute est faite
+            pass
     if garder:
         try:
             os.chmod(element["cible"], 0o700)

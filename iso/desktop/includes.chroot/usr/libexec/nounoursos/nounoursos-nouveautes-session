@@ -237,9 +237,49 @@ def nouveautes_36():
     return ok
 
 
+def corrections_36():
+    """3.6 : réparer ce que l'installateur 3.6 a laissé en « Remplacer Windows ».
+    - Bureau, Images, Modèles, Public sur « $HOME/ » (dossiers jamais créés, remis à $HOME par xdg-user-dirs) ;
+    - OBS copié de Windows : plantage au démarrage (Direct3D), réglages d'OBS 31 dans user.ini, sources Windows."""
+    import re
+    import sys
+    sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+    maison = os.path.expanduser("~")
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(maison, ".config")), "user-dirs.dirs")
+    try:
+        locale = open(os.path.join(os.path.dirname(conf), "user-dirs.locale")).read().strip()
+    except OSError:
+        locale = os.environ.get("LANG", "fr")
+    noms = ({"DESKTOP": "Bureau", "PICTURES": "Images", "TEMPLATES": "Modèles", "PUBLICSHARE": "Public"}
+            if locale.startswith("fr") else
+            {"DESKTOP": "Desktop", "PICTURES": "Pictures", "TEMPLATES": "Templates", "PUBLICSHARE": "Public"})
+    try:
+        actuel = open(conf, encoding="utf-8").read()
+    except OSError:
+        actuel = ""
+    for cle, nom in noms.items():
+        if re.search(rf'^XDG_{cle}_DIR="\$HOME/?"', actuel, re.M):
+            os.makedirs(os.path.join(maison, nom), exist_ok=True)
+            subprocess.run(["xdg-user-dirs-update", "--set", cle, os.path.join(maison, nom)], capture_output=True)
+    # WinBoat : RemoteApp (une appli Windows = une fenêtre) plante avec FreeRDP 3.15 de Debian sous Wayland ;
+    # celui de Flathub fonctionne (le lanceur /usr/lib/nounoursos/winboat le choisit en premier)
+    if os.path.exists("/opt/winboat/winboat") and subprocess.run(
+            ["flatpak", "info", "com.freerdp.FreeRDP"], capture_output=True).returncode != 0:
+        subprocess.run(["systemd-run", "--user", "--collect", "--unit=nounoursos-freerdp-flathub", "sh", "-c",
+                        "flatpak remote-add --user --if-not-exists flathub "
+                        "https://dl.flathub.org/repo/flathub.flatpakrepo && "
+                        "flatpak install --user -y --noninteractive flathub com.freerdp.FreeRDP"],
+                       capture_output=True)
+    obs = os.path.join(maison, ".config", "obs-studio")
+    if os.path.isfile(os.path.join(obs, "global.ini")):
+        from nounoursui import recuperation
+        recuperation.adapter_obs(obs)
+    return True
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36),
           ("2.1-barre", barre_propre)]
 
 

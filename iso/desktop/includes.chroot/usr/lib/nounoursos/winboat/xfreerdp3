@@ -1,0 +1,6 @@
+#!/bin/sh
+# FreeRDP de Flathub (récent) s'il est installé, sinon celui de Debian.
+if command -v flatpak >/dev/null 2>&1 && flatpak info com.freerdp.FreeRDP >/dev/null 2>&1; then
+  exec flatpak run --command=xfreerdp com.freerdp.FreeRDP "$@"
+fi
+exec /usr/bin/xfreerdp3 "$@"

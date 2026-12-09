@@ -61,6 +61,8 @@ SECTIONS = [
       "rangement telechargements downloads corbeille trier ranger nettoyer anciens fichiers automatique"),
      ("sante", "Santé du système", "utilities-system-monitor|dialog-information", "#2E9E6B", "S", None, "",
       "sante diagnostic disque smart temperature memoire services lent demarrage probleme panne verifier ordinateur"),
+     ("wireguard", "VPN WireGuard", "network-vpn|preferences-system-network", "#2F6FDB", "V", None, "",
+      "vpn wireguard tunnel acces a distance freebox serveur conf joignable reseau prive"),
      ("distance", "Bureau à distance", "krdc|preferences-desktop-remote-desktop", "#2F6FDB", "D", None, "",
       "bureau a distance rdp prendre la main partage ecran aide depannage krdp krdc"),
      ("son", "Son", "preferences-desktop-sound", RED, "S", None, "", "volume haut-parleur micro audio")],
@@ -203,7 +205,7 @@ BARRE = [
     [("wifi", "Wi-Fi", "wifi", "", ["wifi"]),
      ("bluetooth", "Bluetooth", "bluetooth", "", ["bluetooth"]),
      ("cat-reseau", "Réseau et Internet", "reseau", "Connexions, partage et protection",
-      ["reseau", "pointacces", "partage", "telecommande", "distance", "bloqueur", "parefeu"]),
+      ["reseau", "wireguard", "pointacces", "partage", "telecommande", "distance", "bloqueur", "parefeu"]),
      ("cat-appareils", "Appareils", "telephone", "Téléphone, iPhone, imprimantes, clavier, souris",
       ["telephone", "airplay", "pilotes", "materiel", "imprimantes", "clavier", "souris", "pave", "disques"]),
      ("cat-ecrans", "Écrans et son", "ecrans", "Affichage, volume, écran de veille, présentation",
@@ -234,7 +236,7 @@ CATEGORIE_DE = {k: c[0] for c in CATS.values() for k in c[4]}
 # Phrase courte affichée sous chaque réglage dans la liste d'une catégorie
 RESUMES = {
     "reseau": "Câble, VPN et proxy", "pointacces": "Partager la connexion de l'ordinateur",
-    "partage": "Envoyer des fichiers aux appareils proches", "distance": "Prendre la main ou se faire aider",
+    "wireguard": "Tunnel vers votre box ou votre serveur", "partage": "Envoyer des fichiers aux appareils proches", "distance": "Prendre la main ou se faire aider",
     "parefeu": "Bloquer les connexions indésirables", "telephone": "Notifications, SMS et fichiers du téléphone",
     "airplay": "Afficher l'écran d'un iPhone, d'un iPad ou d'un Mac", "imprimantes": "Imprimantes et scanners",
     "clavier": "Disposition et répétition des touches", "souris": "Vitesse et boutons",
@@ -1618,11 +1620,11 @@ class Settings(QMainWindow):
                               "pendant que vous jouez.")
         gpu = "AMD Radeon RX 6600" if DEMO else ""
         if not DEMO:
-            for line in run(["lspci"], timeout=5).splitlines():
-                if re.search(r"VGA|3D|Display", line):
-                    gpu = line.split(": ", 1)[-1]
-                    gpu = re.sub(r"\s*\(rev .*\)$", "", gpu)
-                    break
+            cartes = [re.sub(r"\s*\(rev .*\)$", "", l.split(": ", 1)[-1])
+                      for l in run(["lspci"], timeout=5).splitlines() if re.search(r"VGA|3D|Display", l)]
+            # Portable à deux cartes : montrer la carte dédiée (NVIDIA/AMD) plutôt que celle du processeur
+            cartes.sort(key=lambda c: "intel" in c.lower())
+            gpu = cartes[0] if cartes else ""
         nvidia = "nvidia" in gpu.lower()
         verifs = [
             ("Steam", DEMO or bool(shutil.which("steam")), "Installé" if DEMO or shutil.which("steam")
@@ -1641,7 +1643,8 @@ class Settings(QMainWindow):
         for titre, ok, detail in verifs:
             card.add(SettingRow(titre, detail, marque_etat(bool(ok))))
         pg.body.addWidget(card)
-        manque = [t for t, ok, _ in verifs if not ok]
+        # Le pilote NVIDIA s'installe par Paramètres › Pilotes (pas par le mode jeu)
+        manque = [t for t, ok, _ in verifs if not ok and t != "Pilote NVIDIA"]
         row = QHBoxLayout()
         if manque:
             self.jeu_btn = button("Installer le mode jeu", "primary", None)
@@ -1658,8 +1661,8 @@ class Settings(QMainWindow):
         self.jeu_prog.hide()
         pg.body.addWidget(self.jeu_prog)
         self.jeu_msg = label(
-            "Un clic installe Steam, GameMode et les bibliothèques des jeux (environ 1 Go)"
-            + (", ainsi que le pilote NVIDIA." if nvidia else ".") if manque else
+            "Un clic installe Steam, GameMode et les bibliothèques des jeux (environ 1 Go)."
+            + (" Le pilote NVIDIA s'installe dans Paramètres › Pilotes graphiques." if nvidia else "") if manque else
             "Pour les jeux Windows, activez Proton dans Steam › Paramètres › Compatibilité. Astuce : "
             "ajoutez « gamemoderun %command% » aux options de lancement d'un jeu.", "sub", wrap=True)
         pg.body.addWidget(self.jeu_msg)
@@ -1691,7 +1694,8 @@ class Settings(QMainWindow):
                 self.open_page("jeu")
             else:
                 self.jeu_btn.setEnabled(True)
-                self.jeu_msg.setText("L'installation n'a pas abouti (journal : /var/log/nounoursos/mode-jeu.log).")
+                self.jeu_msg.setText("Installation annulée." if code in (126, 127) else
+                                     "L'installation n'a pas abouti (journal : /var/log/nounoursos/mode-jeu.log).")
         proc.readyReadStandardOutput.connect(lire)
         proc.finished.connect(fini)
         proc.start("pkexec", [HELPER, "mode-jeu"])
@@ -2652,6 +2656,91 @@ class Settings(QMainWindow):
         self.cf_msg.setText("Coffre fermé à clé.")
 
     # Point d'accès Wi-Fi ---------------------------------------------------------------------
+    def page_wireguard(self):
+        from . import wireguard as WG
+        pg = page("VPN WireGuard", "Reliez cet ordinateur à votre box (Freebox, Livebox…) ou à votre serveur par un "
+                                   "tunnel chiffré : il reste joignable à distance, où qu'il soit branché.")
+        self.wg_msg = label("", "sub", wrap=True)
+        if DEMO:
+            liste = [{"nom": "maison", "uuid": "1", "actif": True, "auto": True, "adresse": "10.8.0.2",
+                      "serveur": "box-de-camille.freeboxos.fr:51820"}]
+        else:
+            try:
+                liste = WG.tunnels()
+            except WG.ErreurWireGuard as e:
+                liste = []
+                self.wg_msg.setText(str(e))
+        card = Card()
+        if not liste:
+            card.add(SettingRow("Aucun tunnel", "Importez le fichier .conf donné par votre box ou votre serveur "
+                                "(Freebox : Paramètres de la Freebox › Serveur VPN › WireGuard › Utilisateurs).",
+                                None, real_icon("network-vpn|preferences-system-network", 26, key="wireguard")))
+        for t in liste:
+            detail = "Allumé" if t["actif"] else "Éteint"
+            if t["adresse"]:
+                detail += f" · adresse dans le tunnel : {t['adresse']}"
+            if t["serveur"]:
+                detail += f" · serveur : {t['serveur']}"
+            tg = Toggle(t["actif"])
+            tg.toggled.connect(lambda on, n=t["uuid"], tg=tg: self._wg_action(
+                lambda: (WG.allumer if on else WG.eteindre)(n), tg, not on))
+            card.add(SettingRow(t["nom"], detail, tg, real_icon("network-vpn|preferences-system-network", 26, key="wireguard")))
+            ta = Toggle(t["auto"])
+            ta.toggled.connect(lambda on, n=t["uuid"], ta=ta: self._wg_action(lambda: WG.regler_auto(n, on), ta, not on))
+            card.add(SettingRow("Toujours connecté", "Le tunnel revient seul au démarrage (avant même la connexion "
+                                "d'un compte) et après une coupure : indispensable pour l'accès à distance.", ta))
+            card.add(SettingRow("Retirer ce tunnel", None, button("Retirer", None, lambda _=False, n=t["uuid"], nom=t["nom"]:
+                                                                   self._wg_retirer(n, nom))))
+        pg.body.addWidget(card)
+        pg.body.addWidget(button("Importer un fichier .conf…", "primary", self._wg_importer), 0, Qt.AlignmentFlag.AlignLeft)
+        pg.body.addWidget(label("Pour prendre la main sur cet ordinateur à travers le tunnel, activez aussi le "
+                                "Bureau à distance, puis connectez-vous à son adresse dans le tunnel.", "sub", wrap=True))
+        pg.body.addWidget(self.wg_msg)
+        return finish(pg)
+
+    def _wg_action(self, faire, toggle, remettre):
+        from . import wireguard as WG
+        if DEMO:
+            return
+        try:
+            faire()
+        except WG.ErreurWireGuard as e:
+            toggle.blockSignals(True)
+            toggle.setChecked(remettre)
+            toggle.blockSignals(False)
+            self.wg_msg.setText(str(e))
+            return
+        QTimer.singleShot(400, lambda: self.open_page("wireguard"))
+
+    def _wg_importer(self):
+        from . import wireguard as WG
+        from PyQt6.QtWidgets import QFileDialog
+        chemin, _ = QFileDialog.getOpenFileName(self, "Configuration WireGuard", os.path.expanduser("~"),
+                                                "Configuration WireGuard (*.conf);;Tous les fichiers (*)")
+        if not chemin or DEMO:
+            return
+        try:
+            nom = WG.importer(chemin)
+        except WG.ErreurWireGuard as e:
+            self.wg_msg.setText(str(e))
+            return
+        self.open_page("wireguard")
+        self.wg_msg.setText(f"Tunnel « {nom} » ajouté et allumé. Vous pouvez supprimer le fichier .conf : "
+                            "la clé est maintenant gardée par le système.")
+
+    def _wg_retirer(self, uuid, nom):
+        from . import wireguard as WG
+        from PyQt6.QtWidgets import QMessageBox
+        if QMessageBox.question(self, "VPN WireGuard", f"Retirer le tunnel « {nom} » ?") \
+                != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            WG.supprimer(uuid)
+        except WG.ErreurWireGuard as e:
+            self.wg_msg.setText(str(e))
+            return
+        self.open_page("wireguard")
+
     def page_pointacces(self):
         from . import pointacces as PA
         from PyQt6.QtWidgets import QLineEdit
@@ -3848,9 +3937,13 @@ class Settings(QMainWindow):
                     QTimer.singleShot(300, lambda: self.pil_etat.setText(t))
             elif code in (126, 127):
                 self.pil_etat.setText("Installation annulée.")
+            elif self._pil_msg:
+                # Ex. : pilote NVIDIA qui ne se compile pas pour ce noyau (le helper a tout remis en état)
+                msg = self._pil_msg
+                QTimer.singleShot(200, lambda: self.select("pilotes"))
+                QTimer.singleShot(300, lambda: self.pil_etat.setText(msg))
             else:
-                self.pil_etat.setText(self._pil_msg or "L'installation a échoué : vérifiez la connexion à Internet, "
-                                                        "puis réessayez.")
+                self.pil_etat.setText("L'installation a échoué : vérifiez la connexion à Internet, puis réessayez.")
         proc.readyReadStandardOutput.connect(lire)
         proc.finished.connect(fini)
         cmd = Pi.commande(famille)

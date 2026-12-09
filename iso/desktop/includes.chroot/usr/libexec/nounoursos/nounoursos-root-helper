@@ -3,6 +3,49 @@
 # Liste fermée d'actions : rien d'autre ne peut être exécuté par ce biais.
 set -e
 umask 022
+
+# Un module NVIDIA (DKMS) qui ne se compile pas pour le noyau en cours reste « à moitié configuré » :
+# dpkg retente alors de le compiler à chaque installation, qui échoue toutes (Steam, OBS, fonctions…).
+# Arrivé sur l'édition NT : le pilote 550 de Debian ne connaît pas le noyau 7.x de trixie-backports.
+nvidia_casses() {
+  dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'nvidia-*kernel-dkms' 2>/dev/null \
+    | awk '$1 !~ /^(ii|rc|un|pn)/ {print $2}'
+}
+# Tout le pilote propriétaire (bibliothèques, détournements GLX, liste noire de « nouveau »), firmwares gardés :
+# en laisser une partie empêche « nouveau » de se charger et la carte n'a plus aucun pilote.
+nvidia_tout() {
+  dpkg-query -W -f='${db:Status-Abbrev} ${Package}:${Architecture}\n' 2>/dev/null | awk '$1 !~ /^(rc|un|pn)/ {print $2}' \
+    | grep -E '^(nvidia-|libnvidia-|lib[a-z0-9]*-nvidia|glx-alternative-nvidia|glx-diversions|xserver-xorg-video-nvidia|libcuda|libnvcuvid)' \
+    | sed 's/:all$//' || true
+}
+nvidia_retirer() {
+  # shellcheck disable=SC2046
+  DEBIAN_FRONTEND=noninteractive apt-get purge -y -q -o DPkg::Lock::Timeout=300 $(nvidia_casses) $(nvidia_tout) >&2 || true
+  rm -f /etc/modprobe.d/nounoursos-nvidia.conf
+  update-initramfs -u >&2 || true          # la liste noire de « nouveau » était aussi dans l'initramfs
+}
+apt_reparer() {
+  casses=$(nvidia_casses)
+  if [ -n "$casses" ]; then
+    echo "Retrait du pilote NVIDIA à moitié installé ($casses) : il ne se compile pas pour ce noyau." >&2
+    nvidia_retirer
+    mkdir -p /var/lib/nounoursos
+    uname -r > /var/lib/nounoursos/pilote-nvidia-incompatible
+  fi
+  # Réparation déjà faite à moitié (versions d'avant) : module retiré mais le reste du pilote encore là
+  if [ -f /var/lib/nounoursos/pilote-nvidia-incompatible ] \
+     && ! dpkg-query -W -f='${db:Status-Abbrev}' nvidia-kernel-dkms nvidia-open-kernel-dkms 2>/dev/null | grep -q '^ii' \
+     && [ -n "$(nvidia_tout | grep -x 'nvidia-kernel-support' || true)" ]; then
+    echo "Retrait du reste du pilote NVIDIA (sans module pour ce noyau)." >&2
+    nvidia_retirer
+  fi
+  DEBIAN_FRONTEND=noninteractive dpkg --configure -a >&2 || true
+}
+case "$1" in
+  mode-jeu|maj-maintenant|maj-preparer|nettoyage-systeme|fonction-installer|fonction-retirer|magasin|pilotes|\
+  assistant-ia|jeux-lutris|themes-paquets|streamer-obs|minecraft-java)
+    apt_reparer ;;
+esac
 case "$1" in
   auto-securite)
     case "$2" in on) v=1 ;; off) v=0 ;; *) echo "usage: auto-securite on|off" >&2; exit 2 ;; esac
@@ -36,8 +79,10 @@ CONF
       dpkg --add-architecture i386
       apt-get -q -o DPkg::Lock::Timeout=300 update
       PAQUETS="steam-installer gamemode mesa-vulkan-drivers mesa-vulkan-drivers:i386 libgl1-mesa-dri:i386 libglx-mesa0:i386"
-      if lspci 2>/dev/null | grep -qiE 'VGA.*NVIDIA|3D.*NVIDIA'; then
-        PAQUETS="$PAQUETS nvidia-driver firmware-misc-nonfree nvidia-driver-libs:i386"
+      # Le pilote NVIDIA lui-même s'installe par Paramètres › Pilotes (qui revient en arrière s'il ne se
+      # compile pas) ; ici seulement ses bibliothèques 32 bits, s'il est déjà là
+      if dpkg-query -W -f='${db:Status-Abbrev}' nvidia-driver 2>/dev/null | grep -q '^ii'; then
+        PAQUETS="$PAQUETS nvidia-driver-libs:i386"
       fi
       apt-get $OPTS install $PAQUETS
     } 2>&1 | tee -a /var/log/nounoursos/mode-jeu.log
@@ -83,13 +128,20 @@ CONF
     [ "$1" = fonction-regler ] && { [ "${3:-}" = on ] || etat=false; }
     export DEBIAN_FRONTEND=noninteractive
     if [ -n "$paquets" ]; then
-      if [ "$etat" = true ]; then apt-get install -y $paquets; else apt-get purge -y $paquets; fi
+      if [ "$etat" = true ]; then apt-get install -y -o DPkg::Lock::Timeout=300 $paquets
+      else apt-get purge -y -o DPkg::Lock::Timeout=300 $paquets; fi
     fi
     install -d /etc/nounoursos
     f=/etc/nounoursos/fonctions.conf
     [ -f "$f" ] || printf '[fonctions]\n' > "$f"
     if grep -q "^$cle *=" "$f"; then sed -i "s/^$cle *=.*/$cle = $etat/" "$f"; else echo "$cle = $etat" >> "$f"; fi
     case "$cle" in
+      winboat)
+        # FreeRDP récent pour les fenêtres RemoteApp (celui de Debian 13 plante sous Wayland)
+        if [ "$etat" = true ] && command -v flatpak >/dev/null; then
+          flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+          flatpak install --system -y --noninteractive flathub com.freerdp.FreeRDP || true
+        fi ;;
       instantanes)
         if [ "$etat" = true ]; then systemctl enable nounoursos-instantanes.service; /usr/libexec/nounoursos/nounoursos-instantanes || true
         else systemctl disable nounoursos-instantanes.service || true; fi ;;
@@ -197,10 +249,14 @@ PY
         k=$(uname -r)
         entetes="linux-headers-$k"
         case "$k" in
-          *bpo*|*backports*) apt-get install -y -t trixie-backports linux-headers-amd64 || true ;;
+          *bpo*|*backports*)
+            apt-get install -y -t trixie-backports linux-headers-amd64 || true
+            # Noyau de backports (édition NT) : prendre aussi le pilote le plus récent de backports
+            cible="-t trixie-backports" ;;
           *) entetes="$entetes linux-headers-amd64" ;;
         esac
         paquets="$entetes $pilote firmware-misc-nonfree nvidia-settings"
+        avant=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 ~ /^ii/ {print $2}')
         # Wayland (Plasma 6) a besoin du mode KMS du pilote
         mkdir -p /etc/modprobe.d
         printf 'options nvidia-drm modeset=1 fbdev=1\n' > /etc/modprobe.d/nounoursos-nvidia.conf
@@ -208,8 +264,29 @@ PY
       *) echo "Famille inconnue : $3" >&2; exit 2 ;;
     esac
     echo "ETAPE Téléchargement et installation…"
-    # shellcheck disable=SC2086
-    apt-get install -y $paquets
+    if [ "$3" != nvidia ]; then
+      # shellcheck disable=SC2086
+      apt-get install -y -o DPkg::Lock::Timeout=300 $paquets
+    else
+      # shellcheck disable=SC2086
+      apt-get install -y -o DPkg::Lock::Timeout=300 ${cible:-} $paquets || true
+      # Le module doit être compilé pour le noyau en cours : sinon tout retirer, pour ne pas laisser
+      # APT bloqué (chaque installation suivante échouerait en recompilant le module)
+      if ! dkms status -k "$k" 2>/dev/null | grep -q '^nvidia.*: installed' || [ -n "$(nvidia_casses)" ]; then
+        echo "ETAPE Le pilote ne se compile pas pour ce noyau : retour à l'état d'avant…"
+        nouveaux=$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 !~ /^(rc|un|pn)/ {print $2}' \
+                   | grep -vxF "$avant" | grep -v '^linux-' || true)
+        # shellcheck disable=SC2086
+        [ -z "$nouveaux" ] || apt-get purge -y -q -o DPkg::Lock::Timeout=300 $nouveaux || true
+        nvidia_retirer
+        dpkg --configure -a || true
+        mkdir -p /var/lib/nounoursos
+        echo "$k" > /var/lib/nounoursos/pilote-nvidia-incompatible
+        echo "AUCUN Le pilote NVIDIA de Debian ne se compile pas encore pour le noyau $k : le pilote libre « nouveau » reste utilisé. Il sera proposé de nouveau avec un autre noyau."
+        exit 6
+      fi
+      rm -f /var/lib/nounoursos/pilote-nvidia-incompatible
+    fi
     if [ "$3" = nvidia ]; then
       # Secure Boot : le module est signé par la clé de DKMS ; elle doit être enregistrée au redémarrage
       if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi enabled \

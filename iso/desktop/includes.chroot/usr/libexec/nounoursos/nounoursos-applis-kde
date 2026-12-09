@@ -64,6 +64,9 @@ APPLIS = {
 # Remplacées par une application NounoursOS : cachées du menu (la commande reste utilisable)
 CACHEES = {"org.kde.discover": "/usr/bin/nounoursos-magasin", "systemsettings": "/usr/bin/nounoursos-parametres"}
 
+# Lancées par un script NounoursOS : id → (commande d'origine, remplaçante, nom affiché)
+LANCEURS = {"winboat": ("/opt/winboat/winboat", "/usr/lib/nounoursos/winboat/winboat", "WinBoat")}
+
 
 def lire(chemin):
     c = configparser.RawConfigParser(interpolation=None, strict=False, delimiters=("=",))
@@ -127,6 +130,17 @@ def generer():
                 c["Desktop Entry"]["NoDisplay"] = "true"
                 c["Desktop Entry"][MARQUE] = "true"
                 ecrire(c, os.path.join(CIBLE, ident + ".desktop"))
+    for ident, (origine, remplacante, nom) in LANCEURS.items():
+        src = os.path.join(SOURCE, ident + ".desktop")
+        if not (os.path.isfile(src) and os.path.exists(remplacante)):
+            continue
+        c = lire(src)
+        if c.has_section("Desktop Entry") and origine in c["Desktop Entry"].get("Exec", ""):
+            e = c["Desktop Entry"]
+            e["Exec"] = e["Exec"].replace(origine, remplacante)
+            e["Name"] = nom
+            e[MARQUE] = "true"
+            ecrire(c, os.path.join(CIBLE, ident + ".desktop"))
     return faits
 
 
