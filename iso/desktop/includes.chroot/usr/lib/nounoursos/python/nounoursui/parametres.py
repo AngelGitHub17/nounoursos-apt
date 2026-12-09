@@ -4074,12 +4074,13 @@ class Settings(QMainWindow):
             bl.setContentsMargins(0, 0, 0, 0)
             bl.addWidget(ouvrir)
             bl.addWidget(retirer)
-            icone = QLabel()
-            if a["icone"] and os.path.isfile(a["icone"]):
-                icone.setPixmap(QPixmap(a["icone"]).scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio,
-                                                           Qt.TransformationMode.SmoothTransformation))
-            else:
+            # SettingRow attend une QPixmap (pas un QLabel : Paramètres plantait dès qu'un site existait)
+            icone = QPixmap(a["icone"]) if a["icone"] and os.path.isfile(a["icone"]) else QPixmap()
+            if icone.isNull():
                 icone = real_icon("", 30, key="webapps")
+            else:
+                icone = icone.scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)
             card.add(SettingRow(a["nom"], a["url"], boite, icone))
         self.wa_liste.addWidget(card)
 

@@ -313,6 +313,13 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 - [x] Transparence des fenêtres (`transparence.py`, Paramètres › Apparence) : variante Kvantum
       `~/.config/Kvantum/<Style>Transparent` (translucent_windows, blurring, reduce_window_opacity 12/28, svg en lien),
       réappliquée par themes.py ; fond des applis NounoursOS en rgba (`_translucide()`)
+- [x] Carrés pendant « Redémarrer et mettre à jour » : Plymouth charge sa police au premier texte ; sans texte avant
+      `plymouth --newroot`, il n'en retrouve plus après (même avec Inter dans le système). Le message est affiché
+      depuis l'initramfs (`scripts/local-bottom/nounoursos-maj`, si `maj-au-demarrage` existe). Test : plymouthd
+      (renderer x11, `--tty=/dev/ptmx`) dans un chroot de l'initramfs extraite, conteneur `--privileged`, `/` en
+      `--rbind` sur `<chroot>/root`, puis `plymouth --newroot=/root` et `display-message` depuis le conteneur
+- [x] Paramètres plantait dès qu'un site en application existait (QLabel passé à SettingRow au lieu d'une QPixmap ;
+      le mode démo n'a pas d'icône de site, il ne le voyait pas)
 - Steam « SSL certificate problem » = réseau filtré par un pare-feu Fortinet (inspection TLS), pas un bug
 
 ### Fait (LiberNT / NounoursNT)

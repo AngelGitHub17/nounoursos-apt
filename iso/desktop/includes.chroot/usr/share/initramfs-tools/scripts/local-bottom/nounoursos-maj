@@ -1,0 +1,15 @@
+#!/bin/sh
+# NounoursOS — message « Installation de la mise à jour » de l'écran de démarrage.
+# Plymouth charge sa police au premier texte affiché. S'il n'a rien écrit avant la bascule vers le
+# système (plymouth --newroot), il ne retrouve plus aucune police ensuite : le message de
+# nounoursos-maj-demarrage sortait en carrés, même les lettres simples. On l'affiche donc ici, depuis
+# l'initramfs (polices de nounoursos-polices) ; les messages suivants réutilisent la même police.
+PREREQ="nounoursos-instantane"
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+[ -e "${rootmnt}/var/lib/nounoursos/maj-au-demarrage" ] || exit 0
+[ -x /usr/bin/plymouth ] && /usr/bin/plymouth --ping 2>/dev/null || exit 0
+/usr/bin/plymouth display-message \
+  --text="Installation de la mise à jour de NounoursOS… Ne pas éteindre l'ordinateur." 2>/dev/null || true
+exit 0

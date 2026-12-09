@@ -258,6 +258,7 @@ take "$P" "$D" "usr/share/org.kde.syntax-highlighting/themes/nounoursos-*.theme"
 take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-instantane"
 take "$P" "$D" "usr/share/initramfs-tools/hooks/nounoursos-polices"
 take "$P" "$D" "usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane"
+take "$P" "$D" "usr/share/initramfs-tools/scripts/local-bottom/nounoursos-maj"
 take "$P" "$D" "etc/grub.d/42_nounoursos_instantanes"
 take "$P" "$D" "etc/apt/apt.conf.d/81nounoursos-instantanes"
 take "$P" "$C" "usr/share/icons/hicolor/*/apps/nounoursos.*"
@@ -330,7 +331,8 @@ if [ "$1" = "configure" ]; then
   # 2.2 : limite de charge de la batterie (ne fait rien tant qu'elle n'est pas réglée)
   systemctl enable nounoursos-batterie.service >/dev/null 2>&1 || true
   S=$(cat /usr/share/initramfs-tools/hooks/nounoursos-instantane /usr/share/initramfs-tools/hooks/nounoursos-polices \
-          /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane 2>/dev/null | md5sum | cut -c1-32)
+          /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-instantane \
+          /usr/share/initramfs-tools/scripts/local-bottom/nounoursos-maj 2>/dev/null | md5sum | cut -c1-32)
   if [ "$S" != "$(cat /var/lib/nounoursos/initramfs-instantane 2>/dev/null)" ] && command -v update-initramfs >/dev/null \
      && [ ! -e /run/nounoursos-instantane/numero ]; then
     mkdir -p /var/lib/nounoursos
