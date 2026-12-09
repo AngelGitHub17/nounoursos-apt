@@ -270,6 +270,14 @@ def corrections_36():
                         "https://dl.flathub.org/repo/flathub.flatpakrepo && "
                         "flatpak install --user -y --noninteractive flathub com.freerdp.FreeRDP"],
                        capture_output=True)
+    # Mode sombre posé à l'installation sans nounoursos-theme : pas de nom de schéma (les applis NounoursOS
+    # restaient claires) et icônes Papirus claires. On réapplique le mode actuel (fond d'écran inchangé).
+    try:
+        from nounoursui import themes
+        _ident, mode = themes.actuel()
+        themes.changer_mode(mode)
+    except Exception as e:
+        print("thème :", e)
     obs = os.path.join(maison, ".config", "obs-studio")
     if os.path.isfile(os.path.join(obs, "global.ini")):
         from nounoursui import recuperation

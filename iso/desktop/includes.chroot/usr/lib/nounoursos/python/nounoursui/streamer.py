@@ -12,7 +12,20 @@ import shutil
 import subprocess
 import uuid
 
-OBS = os.path.expanduser("~/.config/obs-studio")
+FLATPAK = "com.obsproject.Studio"
+# OBS de Flathub (installé par NounoursOS : sources navigateur, version récente) range sa configuration
+# dans son bac à sable ; celui de Debian dans ~/.config
+OBS_FLATPAK = os.path.expanduser(f"~/.var/app/{FLATPAK}/config/obs-studio")
+
+
+def _flatpak():
+    try:
+        return subprocess.run(["flatpak", "info", FLATPAK], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+OBS = OBS_FLATPAK if _flatpak() or not shutil.which("obs") else os.path.expanduser("~/.config/obs-studio")
 NOM = "NounoursOS"
 IMAGES = "/usr/share/nounoursos/streamer"
 CAM = (1440, 750, 420, 236)
@@ -32,7 +45,7 @@ PLATEFORMES = {
 
 
 def obs_installe():
-    return bool(shutil.which("obs"))
+    return _flatpak() or bool(shutil.which("obs"))
 
 
 def kit_present():

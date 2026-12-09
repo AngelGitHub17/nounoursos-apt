@@ -386,9 +386,10 @@ UNIT
     apt-get install -y "$@"
     ;;
   streamer-obs)
-    # Kit streamer : OBS Studio depuis Debian
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get install -y obs-studio
+    # Kit streamer : OBS Studio de Flathub (version récente, sources navigateur pour les alertes et le chat,
+    # NVENC) ; celui de Debian 13 (30.2) n'a pas obs-browser
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --system -y --noninteractive flathub com.obsproject.Studio
     ;;
   minecraft-java)
     # Java pour le serveur Minecraft (versions proposées par Debian uniquement)

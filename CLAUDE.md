@@ -305,6 +305,14 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       pas avec celui de Flathub (3.34) : `/usr/lib/nounoursos/winboat/{winboat,xfreerdp3}` + surcharge du
       raccourci par `nounoursos-applis-kde` (`LANCEURS`), FreeRDP Flathub installé par la migration
 - [x] VPN WireGuard (`wireguard.py`, page Paramètres « wireguard » : import .conf dans NetworkManager, toujours connecté)
+- [x] Applis NounoursOS claires en thème sombre : sans `ColorScheme=` dans kdeglobals (Plasma ne l'écrit pas pour le
+      schéma par défaut du thème global), `is_dark()` lit la luminance de `[Colors:Window] BackgroundNormal`.
+      La migration réapplique le mode (`themes.changer_mode`) : icônes Papirus-Dark
+- [x] OBS de Flathub (com.obsproject.Studio : obs-browser, NVENC) pour le kit streamer, le Magasin et la récupération
+      (config dans `~/.var/app/com.obsproject.Studio/config/obs-studio`)
+- [x] Transparence des fenêtres (`transparence.py`, Paramètres › Apparence) : variante Kvantum
+      `~/.config/Kvantum/<Style>Transparent` (translucent_windows, blurring, reduce_window_opacity 12/28, svg en lien),
+      réappliquée par themes.py ; fond des applis NounoursOS en rgba (`_translucide()`)
 - Steam « SSL certificate problem » = réseau filtré par un pare-feu Fortinet (inspection TLS), pas un bug
 
 ### Fait (LiberNT / NounoursNT)

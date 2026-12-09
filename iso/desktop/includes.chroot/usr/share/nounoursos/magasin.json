@@ -31,7 +31,7 @@
     {"id": "krita", "nom": "Krita", "resume": "Peinture et dessin numériques.", "categorie": "creation", "apt": "krita", "icone": "krita", "desktop": "org.kde.krita", "une": true},
     {"id": "inkscape", "nom": "Inkscape", "resume": "Dessin vectoriel : logos, affiches, schémas.", "categorie": "creation", "apt": "inkscape", "icone": "inkscape", "desktop": "org.inkscape.Inkscape"},
     {"id": "kdenlive", "nom": "Kdenlive", "resume": "Montage vidéo complet.", "categorie": "creation", "apt": "kdenlive", "icone": "kdenlive", "desktop": "org.kde.kdenlive"},
-    {"id": "obs", "nom": "OBS Studio", "resume": "Enregistrer l'écran et diffuser en direct sur Twitch, YouTube ou Kick.", "categorie": "creation", "apt": "obs-studio", "icone": "com.obsproject.Studio", "desktop": "com.obsproject.Studio", "une": true},
+    {"id": "obs", "nom": "OBS Studio", "resume": "Enregistrer l'écran et diffuser en direct sur Twitch, YouTube ou Kick.", "categorie": "creation", "flatpak": "com.obsproject.Studio", "icone": "com.obsproject.Studio", "desktop": "com.obsproject.Studio", "une": true},
     {"id": "blender", "nom": "Blender", "resume": "Modélisation, animation et rendu 3D.", "categorie": "creation", "apt": "blender", "icone": "blender", "desktop": "blender"},
     {"id": "audacity", "nom": "Audacity", "resume": "Enregistrer et monter du son.", "categorie": "creation", "apt": "audacity", "icone": "audacity", "desktop": "audacity"},
 

@@ -59,9 +59,14 @@ def is_dark():
         return os.environ["NOUNOURSOS_THEME"] == "dark"
     cfg = configparser.ConfigParser(strict=False, interpolation=None)
     try:
-        cfg.read(os.path.expanduser("~/.config/kdeglobals"))
+        cfg.read(["/etc/xdg/kdeglobals", os.path.expanduser("~/.config/kdeglobals")])
         nom = cfg.get("General", "ColorScheme", fallback="").lower()
-        return "dark" in nom or "sombre" in nom
+        if nom:
+            return "dark" in nom or "sombre" in nom or "night" in nom or "nuit" in nom
+        # Pas de nom (thème appliqué par un thème global ou par nounoursos-theme) : la couleur du fond décide
+        fond = cfg.get("Colors:Window", "BackgroundNormal", fallback="")
+        r, g, b = (int(x) for x in fond.split(",")[:3])
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128
     except Exception:
         return False
 
@@ -98,7 +103,21 @@ def _scope(qss):
     return "\n".join(out)
 
 
+def _translucide(couleur):
+    """Couleur de fond avec l'opacité de « Transparence des fenêtres » (le flou vient de KWin)."""
+    try:
+        from .transparence import opacite
+        a = opacite()
+    except Exception:
+        a = 1.0
+    if a >= 1 or not couleur.startswith("#") or len(couleur) != 7:
+        return couleur
+    r, g, b = (int(couleur[i:i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r}, {g}, {b}, {int(a * 255)})"
+
+
 def _stylesheet(c):
+    c = dict(c, bg=_translucide(c["bg"]), side=_translucide(c["side"]))
     return f"""
     * {{ font-family: "Inter", "Noto Sans", "DejaVu Sans", sans-serif; color: {c['text']}; }}
     QMainWindow, QDialog, #Page {{ background: {c['bg']}; }}
@@ -114,6 +133,11 @@ def _stylesheet(c):
     QLineEdit {{ background: {c['field']}; border: 1px solid {c['border']}; border-radius: 9px;
                  padding: 7px 10px; font-size: 10pt; selection-background-color: {HONEY}; }}
     QLineEdit:focus {{ border: 2px solid {HONEY}; padding: 6px 9px; }}
+    QComboBox {{ background: {c['field']}; color: {c['text']}; border: 1px solid {c['border']};
+                 border-radius: 9px; padding: 5px 10px; min-width: 110px; }}
+    QComboBox:focus {{ border: 1px solid {HONEY}; }}
+    QComboBox QAbstractItemView {{ background: {c['card']}; color: {c['text']}; border: 1px solid {c['border']};
+                                   selection-background-color: {c['sel']}; selection-color: {c['seltext']}; }}
     QPushButton {{ background: {c['card']}; border: 1px solid {c['border']}; border-radius: 9px;
                    padding: 8px 16px; font-size: 10pt; }}
     QPushButton:hover {{ background: {c['hover']}; }}

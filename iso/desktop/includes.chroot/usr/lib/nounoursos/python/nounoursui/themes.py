@@ -104,12 +104,25 @@ def changer_mode(mode):
     _run(["plasma-apply-colorscheme", nom_couleurs(t, mode)])
     if t["style"] == "NounoursOS" and (DEMO or os.path.isdir(f"/usr/share/Kvantum/{nom_couleurs(t, mode)}")):
         _kw("Kvantum/kvantum.kvconfig", "General", "theme", nom_couleurs(t, mode))
+        _transparence()
     icones = t["icones"].get(mode)
     if icones:
         _icones(icones)
     _applis_kde(t, mode)
     write_conf("apparence.conf", {"theme": mode})
     return mode
+
+
+def _transparence():
+    """Le style Kvantum vient de changer : y reporter la transparence des fenêtres choisie."""
+    if DEMO:
+        return
+    from . import transparence
+    if transparence.niveau() != "aucune":
+        try:
+            transparence.appliquer()
+        except OSError:
+            pass
 
 
 def _icones(nom):
@@ -130,6 +143,7 @@ def _apparence(t, mode):
     if t["style"] == "NounoursOS" and (DEMO or (moteur and os.path.isdir(f"/usr/share/Kvantum/{couleurs}"))):
         _kw("Kvantum/kvantum.kvconfig", "General", "theme", couleurs)
         _kw("kdeglobals", "KDE", "widgetStyle", "kvantum")
+        _transparence()
     else:
         _kw("kdeglobals", "KDE", "widgetStyle", "Oxygen" if t["style"] == "Oxygen" else "Breeze")
     # Barres et menus (style Plasma NounoursOS) et sélecteur de fenêtres en vignettes

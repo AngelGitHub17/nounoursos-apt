@@ -1076,6 +1076,31 @@ class Settings(QMainWindow):
         return finish(pg)
 
     def _apparence_fin(self, pg):
+        from . import transparence as TR
+        pg.body.addWidget(label("TRANSPARENCE", "section"))
+        tc = Card()
+        choix = QComboBox()
+        for cle, nom in TR.NOMS.items():
+            choix.addItem(nom, cle)
+        choix.setCurrentIndex(list(TR.NOMS).index(TR.niveau()))
+        self.tr_msg = label("", "sub", wrap=True)
+
+        def changer(_i):
+            if DEMO:
+                return
+            try:
+                ok = TR.appliquer(choix.currentData())
+            except OSError as e:
+                self.tr_msg.setText(f"Impossible : {e}")
+                return
+            self.tr_msg.setText("Les applications prennent la transparence à leur prochaine ouverture."
+                                if ok else "Ce thème n'utilise pas le style NounoursOS : pas de transparence possible.")
+            QApplication.instance().setStyleSheet(stylesheet(scoped=True))
+        choix.currentIndexChanged.connect(changer)
+        tc.add(SettingRow("Transparence des fenêtres", "Le fond des applications laisse deviner le bureau, "
+                          "flouté comme du verre dépoli.", choix))
+        pg.body.addWidget(tc)
+        pg.body.addWidget(self.tr_msg)
         pg.body.addWidget(label("DÉTAILS", "section"))
         more = Card()
         for t, k in (("Polices", "kcm_fonts"), ("Icônes", "kcm_icons"), ("Pointeur de la souris", "kcm_cursortheme")):
