@@ -245,10 +245,25 @@ def comprendre(phrase, catalogue=None):
         return Reponse("J'ouvre « Bloqueur de publicités » : un interrupteur, et c'est valable pour tout l'ordinateur.",
                        ["nounoursos-parametres", "bloqueur"])
 
-    # 3.5 : pilotes graphiques, tester le matériel, sites en applications, clé d'installation
-    if re.search(r"\b(pilotes?|drivers?)\b", n) or re.search(r"\b(carte graphique|gpu|nvidia|geforce|radeon)\b", n):
-        return Reponse("J'ouvre « Pilotes graphiques » : la carte est détectée et le pilote qui manque s'installe d'un clic.",
-                       ["nounoursos-parametres", "pilotes"])
+    # 4.1 : NounoursAccount (envoyer à mes appareils, mes appareils, notifications du compte)
+    m = re.search(r"^(?:envoie|envoyer|partage|transfere)\s+(.+?)\s+(?:a|sur|vers)\s+(?:mon autre (?:pc|ordi\w*)|"
+                  r"mes (?:autres )?(?:pc|ordis|ordinateurs|appareils))$", n)
+    if m:
+        brut = phrase.strip().split(None, 1)[1] if " " in phrase.strip() else ""
+        # Le texte tel qu'il a été tapé (avec majuscules et accents), sans « à mon autre PC »
+        texte = brut[:len(m.group(1))] if len(brut) >= len(m.group(1)) else m.group(1)
+        return Reponse(f"J'envoie « {texte} » à tes autres PC NounoursOS : il s'y affichera en notification.",
+                       ["nounoursos-compte", "envoyer", "tous", texte])
+    if re.search(r"\b(mes (autres )?(appareils|pc|ordinateurs)|nounoursaccount|mon compte nounours|mes pieces|"
+                 r"defis? de la semaine)\b", n):
+        return Reponse("J'ouvre « NounoursAccount » : ton profil, tes notifications, tes défis et tes autres PC.",
+                       ["nounoursos-parametres", "compte"])
+
+    # 3.5 : pilotes, tester le matériel, sites en applications, clé d'installation
+    if re.search(r"\b(pilotes?|drivers?|firmwares?|microcode|micrologiciels?|bios)\b", n) \
+            or re.search(r"\b(carte graphique|gpu|nvidia|geforce|radeon)\b", n):
+        return Reponse("J'ouvre « Pilotes » : tout le matériel est détecté, ce qui manque ou attend une mise à jour "
+                       "s'installe d'un clic.", ["nounoursos-parametres", "pilotes"])
     if re.search(r"\b(teste|tester|test|verifie|verifier)\b.*\b(ecran|clavier|micro|webcam|camera|haut-parleurs?|enceintes?|materiel|pixels?)\b", n) \
             or re.search(r"\bpixels? morts?\b", n):
         return Reponse("J'ouvre « Tester mon matériel » : écran, clavier, son, micro et webcam.", ["nounoursos-materiel"])

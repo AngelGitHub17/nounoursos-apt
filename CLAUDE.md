@@ -4,7 +4,7 @@ Distribution Linux de **NounoursCorp** basée sur **Debian 13 « Trixie »**.
 Cinq éditions : **NounoursOS** (`desktop`, KDE Plasma 6), **NounoursOS NT** (`nt`, bureau + couche Windows),
 **NounoursOS Server** (`server`), **NounoursOS for POS** (`pos`, poste de caisse en kiosque) et
 **NounoursOS for POS Server** (`pos-server`, serveur de magasin). À côté : **NounoursNT**, un système NT à part entière construit à partir des
-sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (4.0 « Noisette » = NounoursOS 4).
+sources de LiberNT (dossier `nounoursnt/`). Version actuelle : voir `iso/VERSION` (4.1, nom de code « Noisette »).
 Nom affiché : une version X.0 s'appelle « NounoursOS X » (ex. NounoursOS 3), les autres « NounoursOS X.Y »
 (`nom_version()` dans `nounoursui/__init__.py`, `build.sh`, `iso.yml`, logos via `identite.py` qui lit `iso/VERSION`).
 
@@ -64,7 +64,7 @@ nouveautes/X.Y.md         Notes de version (affichées dans Mise à jour et la R
 Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/nounoursui/`
 (`parametres`, `bienvenue`, `maj`, `veille`, `kcm`, `updates`, `capsule`, `compte`, `concentration`,
 `apercu`, `migration`, `streamer`, `themes`, `automatisations`, `coffre`, `pointacces`, `distance`,
-`lanceur`, `jeux`, `console`, `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `installateur` + `installation` (ISO seulement), `tempsecran`, `verrou`, `economie`, `bloqueur`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
+`lanceur`, `jeux`, `console`, `espace` (services NounoursAccount), `magasin`, `sauvegarde`, `assistant` + `intentions`, `studio` + `studio_ui`, `synchro`, `telecommande`, `emporter`, `doublons`, `pilotes`, `materiel`, `webapps`, `cleusb`, `installateur` + `installation` (ISO seulement), `tempsecran`, `verrou`, `economie`, `bloqueur`, `applis` (liste sans Qt), `barre` (reconstruction de la barre, choix du menu)). Moteur Minecraft sans Qt : `iso/common/…/python/nounours_minecraft.py`.
 
 ## Identité
 
@@ -366,6 +366,24 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
 ### Fait (LiberNT / NounoursNT)
 - [x] LiberNT dans NounoursOS NT (image officielle dans QEMU, section Paramètres, entrée de menu)
 - [x] NounoursNT : rebaptême (textes + images), workflow de construction et de publication
+
+### Fait (4.1)
+- [x] NounoursAccount (`espace.py` sans Qt, `nounoursos-compte`, minuteur utilisateur `nounoursos-compte.timer` 5 min) :
+      espace du compte par `?r=me/hub` (cache `~/.cache/nounoursos/compte-hub.json`, `me/read`), notifications du compte
+      sur le bureau (`compte-vus.json`, rien à la première relève), documents `prefs/get|put` (tout nom
+      `^[a-z0-9_-]{2,32}$`, 64 Kio, 409 « autre appareil » → `_modifier()` relit et recommence) :
+      `nounoursos-appareils` (id = SHA-256 du machine-id, jamais le machine-id), `nounoursos-envoi` (boîte par appareil,
+      retirée à la relève, gardée dans `~/.local/share/nounoursos/recus.json`), `nounoursos-applis` (Magasin + Flatpak,
+      noms revalidés avant `magasin installer-plusieurs`). Notifications à réponse lancées par `systemd-run --user`
+      (le service oneshot tue son cgroup). Photo de session : `~/.face.icon` + AccountsService `SetIconFile`.
+      Options dans `compte-services.json`. Test : faux serveur HTTP local + `NOUNOURSOS_ACCOUNT_API`
+- [x] Page Pilotes (tout le matériel) : `pilotes.analyse()` (dans un QThread) = cartes, appareils PCI par classe
+      + `class/bluetooth` + `class/video4linux`, module trouvé par `modprobe -R <modalias>` (/usr/sbin hors PATH),
+      firmwares manquants = module dont AUCUN fichier de `modinfo -F firmware` n'existe (+ journal du noyau si lisible),
+      fichier → paquet par `PAQUETS_FIRMWARE`, microcode, `apt-get -s dist-upgrade` filtré par `MOTIF_MAJ`,
+      `fwupdmgr get-updates --json` (fwupd ajouté à l'ISO). Helper : `pilotes firmware <paquet>` (motif fermé),
+      `pilotes mettre-a-jour` (même motif, `--only-upgrade`, retour arrière NVIDIA), `pilotes micrologiciels`.
+      Les pièces internes sans pilote (SPI, GNA…) ne sont pas signalées. Test : `NOUNOURSOS_FIRMWARE=<dossier vide>`
 
 ### À faire
 - [ ] NounoursNT : publier dès qu'un commit de LiberNT démarre. Au 24/11/2026, `master` (853cdc5a42b) plante

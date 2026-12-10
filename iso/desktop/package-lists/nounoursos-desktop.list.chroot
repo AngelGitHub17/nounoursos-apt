@@ -49,6 +49,8 @@ packagekit
 packagekit-tools
 unattended-upgrades
 pciutils
+# 4.1 : mises à jour des micrologiciels (BIOS/UEFI, SSD) dans Paramètres › Pilotes
+fwupd
 xdg-user-dirs
 bluedevil
 wireplumber

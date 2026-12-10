@@ -67,7 +67,8 @@ SECTIONS = [
       "bureau a distance rdp prendre la main partage ecran aide depannage krdp krdc"),
      ("son", "Son", "preferences-desktop-sound", RED, "S", None, "", "volume haut-parleur micro audio")],
     [("compte", "NounoursAccount", "user-identity|im-user", HONEY, "N", None, "",
-      "compte nounoursaccount connexion nounourscorp pieces profil sites"),
+      "compte nounoursaccount connexion nounourscorp pieces profil sites notifications messages defis appareils "
+      "envoyer lien autre pc mes applications reinstaller newsky nounourstv photo"),
      ("maj", "Mise à jour", "system-software-update", GREY, "M", None, "", "mises a jour version securite"),
      ("migration", "Récupérer une installation", "transform-move|go-next", "#2F6FDB", "W", None, "",
       "migration windows linux ubuntu recuperer fichiers applications reglages documents favoris ancien ordinateur "
@@ -110,8 +111,9 @@ SECTIONS = [
      ("emporter", "Exporter mon NounoursOS", "document-export|document-save-as", "#2F6FDB", "E", None, "",
       "exporter importer emporter configuration reglages theme barre nouvel ordinateur reinstaller cle usb "
       "transferer nounours fichier"),
-     ("pilotes", "Pilotes graphiques", "video-display|preferences-desktop-display", "#2E9E6B", "P", None, "",
-      "pilotes pilote carte graphique gpu nvidia geforce rtx amd radeon intel driver vulkan cuda jeux lent ecran"),
+     ("pilotes", "Pilotes", "video-display|preferences-desktop-display", "#2E9E6B", "P", None, "",
+      "pilotes pilote carte graphique gpu nvidia geforce rtx amd radeon intel driver vulkan cuda jeux lent ecran "
+      "wifi bluetooth son webcam firmware microcode processeur bios uefi micrologiciel fwupd mise a jour materiel"),
      ("materiel", "Tester mon matériel", "preferences-desktop-peripherals|input-keyboard", "#7B5BD6", "T", None, "",
       "tester test materiel ecran pixels morts clavier touches haut-parleurs son micro microphone webcam camera"),
      ("webapps", "Sites en applications", "applications-internet|internet-web-browser", "#2F6FDB", "S", None, "",
@@ -253,7 +255,7 @@ RESUMES = {
     "recherchefichiers": "Trouver un document par son contenu", "assistant": "Demander en français (Meta+N)",
     "automatisations": "Quand… alors… : des règles automatiques", "fenetres": "Comportement des fenêtres",
     "bureaux": "Plusieurs bureaux", "raccourcis": "Combinaisons de touches",
-    "compte": "Le compte NounoursCorp de cet ordinateur", "utilisateurs": "Comptes, mots de passe et photos",
+    "compte": "Votre compte, vos appareils, notifications et défis", "utilisateurs": "Comptes, mots de passe et photos",
     "invite": "Prêter l'ordinateur sans rien partager", "empreinte": "Déverrouiller avec le doigt",
     "verrouillage": "Mot de passe et délai de verrouillage", "parental": "Temps d'écran et applications des enfants",
     "coffre": "Un dossier chiffré pour vos secrets", "capsule": "Copies régulières de vos fichiers",
@@ -272,7 +274,7 @@ RESUMES = {
     "extinction": "Éteindre l'ordinateur dans une heure, ou à 23 h",
     "presentation": "Ni notification, ni écran de veille pendant une présentation",
     "rangement": "Les vieux téléchargements partent à la Corbeille",
-    "pilotes": "Carte graphique détectée et ses pilotes",
+    "pilotes": "Tout le matériel, ses pilotes et leurs mises à jour",
     "tempsecran": "Le temps passé dans chaque application",
     "verroudyn": "Verrouiller quand le téléphone s'éloigne",
     "economie": "Économie d'énergie automatique quand la batterie baisse",
@@ -1476,6 +1478,9 @@ class Settings(QMainWindow):
         user = compte.utilisateur() or ({"name": "Camille", "username": "camille", "coins": 120} if DEMO else None)
         card = Card(margins=(18, 16, 18, 16))
         if user:
+            from . import espace as E
+            hub = self._na_demo_hub() if DEMO else (E.hub_cache() or {})
+            cache = getattr(self, "_na_cache", None) or (self._na_demo_cache() if DEMO else {})
             box = QWidget()
             h = QHBoxLayout(box)
             h.setContentsMargins(0, 0, 0, 0)
@@ -1489,19 +1494,178 @@ class Settings(QMainWindow):
             v.addWidget(label(user.get("name") or user.get("username", ""), "h2"))
             v.addWidget(label(f"@{user.get('username', '')}" + (" · administrateur" if user.get("admin") else ""),
                               "sub"))
-            if user.get("coins") is not None:
-                v.addWidget(label(f"{user['coins']} pièces", "sub"))
+            pieces = (hub.get("user") or {}).get("coins", user.get("coins"))
+            if pieces is not None:
+                v.addWidget(label(f"{pieces} pièces", "sub"))
             h.addLayout(v, 1)
+            profil = (hub.get("user") or {}).get("profile")
+            if profil:
+                h.addWidget(button("Voir mon profil", None, lambda: spawn(["xdg-open", profil])), 0,
+                            Qt.AlignmentFlag.AlignVCenter)
             card.add(box)
             pg.body.addWidget(card)
-            pg.body.addWidget(label("VOS SITES", "section"))
-            sites = Card()
-            for nom, url in compte.SITES:
-                r = SettingRow(nom, url.replace("https://", "").rstrip("/"), None, chevron=True)
-                r.clicked.connect(lambda u=url: spawn(["xdg-open", u]))
-                sites.add(r)
-            pg.body.addWidget(sites)
-            pg.body.addWidget(label("SYNCHRONISATION", "section"))
+            self.na_etat = label("", "sub", wrap=True)
+            pg.body.addWidget(self.na_etat)
+
+            # Notifications et messages du compte
+            notifs = hub.get("notifications") or {}
+            messages = hub.get("messages") or {}
+            items = notifs.get("items") or []
+            if items or messages.get("unread"):
+                pg.body.addWidget(label("Notifications", "section"))
+                nc = Card()
+                nb = int(notifs.get("unread") or 0)
+                if nb:
+                    nc.add(SettingRow(f"{nb} notification{'s' if nb > 1 else ''} non lue{'s' if nb > 1 else ''}",
+                                      None, button("Tout marquer comme lu", None, self._na_marquer_lu),
+                                      real_icon("preferences-desktop-notification-bell|notifications", 26)))
+                if messages.get("unread"):
+                    n = int(messages["unread"])
+                    r = SettingRow("Messages privés", f"{n} message{'s' if n > 1 else ''} non lu{'s' if n > 1 else ''}",
+                                   None, real_icon("mail-unread|mail-message", 26), chevron=True)
+                    r.clicked.connect(lambda u=messages.get("url"): u and spawn(["xdg-open", u]))
+                    nc.add(r)
+                for n in items[:5]:
+                    sous = (n.get("body") or "") + (" · non lue" if not n.get("read") else "")
+                    r = SettingRow(n.get("title") or "Notification", sous.strip(" ·") or None, None,
+                                   real_icon("dialog-information|emblem-information", 22), chevron=bool(n.get("url")))
+                    if n.get("url"):
+                        r.clicked.connect(lambda u=n["url"]: spawn(["xdg-open", u]))
+                    nc.add(r)
+                pg.body.addWidget(nc)
+
+            # Défis de la semaine
+            defis = hub.get("challenges") or []
+            if defis:
+                pg.body.addWidget(label("Défis de la semaine", "section"))
+                dc = Card()
+                for d in defis:
+                    but = max(1, int(d.get("goal") or 1))
+                    fait = int(d.get("progress") or 0)
+                    if d.get("done"):
+                        droite = marque_etat(True)
+                    else:
+                        droite = QProgressBar()
+                        droite.setRange(0, but)
+                        droite.setValue(min(fait, but))
+                        droite.setTextVisible(False)
+                        droite.setFixedWidth(120)
+                    dc.add(SettingRow(d.get("title") or "Défi", f"{min(fait, but)} sur {but} · "
+                                      f"{d.get('coins', 0)} pièces à gagner" if not d.get("done") else
+                                      f"Réussi · {d.get('coins', 0)} pièces", droite,
+                                      real_icon("games-highscores|trophy|emblem-favorite", 22)))
+                pg.body.addWidget(dc)
+
+            # En ce moment : direct, agenda, NounoursTV, NewSky
+            live = hub.get("live") or {}
+            agenda = hub.get("agenda") or []
+            ntv = hub.get("ntv") or []
+            ns = hub.get("newsky")
+            if live.get("live") or agenda or ntv or ns:
+                pg.body.addWidget(label("En ce moment", "section"))
+                ec = Card()
+                if live.get("live"):
+                    r = SettingRow("En direct", live.get("title") or "Le direct a commencé.", None,
+                                   real_icon("media-record|camera-video", 22), chevron=True)
+                    r.clicked.connect(lambda u=live.get("url"): u and spawn(["xdg-open", u]))
+                    ec.add(r)
+                for e in agenda[:3]:
+                    quand = self._na_date(e.get("start"))
+                    r = SettingRow(e.get("title") or "Événement", " · ".join(x for x in (e.get("kind"), quand) if x),
+                                   None, real_icon("view-calendar|office-calendar", 22), chevron=bool(e.get("url")))
+                    if e.get("url"):
+                        r.clicked.connect(lambda u=e["url"]: spawn(["xdg-open", u]))
+                    ec.add(r)
+                for t in ntv[:3]:
+                    r = SettingRow(f"Reprendre « {t.get('title')} »",
+                                   f"NounoursTV · vu à {int(round(float(t.get('progress') or 0) * 100))} %", None,
+                                   real_icon("media-playback-start|video-x-generic", 22), chevron=True)
+                    r.clicked.connect(lambda u=t.get("url"): u and spawn(["xdg-open", u]))
+                    ec.add(r)
+                if ns:
+                    n = int(ns.get("online") or 0)
+                    sous = (f"{n} joueur{'s' if n > 1 else ''} en ligne" if n else "Personne en ligne") + \
+                        f" · {ns.get('address', 'play.nsdkplus.fr')}"
+                    if ns.get("me"):
+                        sous += f" · vous : {str(ns['me'].get('hours', 0)).replace('.', ',')} h de jeu"
+                    adresse = ns.get("address", "play.nsdkplus.fr")
+                    b = button("Copier l'adresse", None, None)
+                    b.clicked.connect(lambda _=False, a=adresse, bt=b: (QApplication.clipboard().setText(a),
+                                                                         bt.setText("Copiée")))
+                    ec.add(SettingRow("Serveur Minecraft NewSky", sous, b, real_icon("", 22, key="minecraft")))
+                pg.body.addWidget(ec)
+
+            # Mes appareils + envoyer
+            pg.body.addWidget(label("Mes appareils", "section"))
+            ac = Card()
+            appareils = cache.get("appareils")
+            if appareils is None:
+                ac.add(SettingRow("Recherche de vos appareils…", "Les PC NounoursOS connectés à ce compte.", None,
+                                  real_icon("computer|computer-laptop", 26)))
+            for a in appareils or []:
+                ic = "computer-laptop|computer" if a.get("type") == "portable" else "computer|computer-laptop"
+                if a.get("moi"):
+                    droite = None
+                else:
+                    droite = QWidget()
+                    hb = QHBoxLayout(droite)
+                    hb.setContentsMargins(0, 0, 0, 0)
+                    hb.addWidget(button("Envoyer…", None, lambda _=False, x=a: self._na_envoyer(x["id"], x.get("nom"))))
+                    hb.addWidget(button("Oublier", None, lambda _=False, x=a: self._na_oublier(x)))
+                ac.add(SettingRow(f"{a.get('nom')}" + (f" · {a['modele']}" if a.get("modele") else ""),
+                                  E.resume_appareil(a), droite, real_icon(ic, 26)))
+            if appareils is not None and len(appareils) <= 1:
+                ac.add(SettingRow("Un seul appareil", "Connectez vos autres PC NounoursOS à ce compte pour voir leur "
+                                  "état ici et leur envoyer des liens.", None))
+            pg.body.addWidget(ac)
+            env = Card(margins=(14, 10, 14, 10))
+            ligne = QWidget()
+            hl = QHBoxLayout(ligne)
+            hl.setContentsMargins(0, 0, 0, 0)
+            self.na_texte = QLineEdit()
+            self.na_texte.setPlaceholderText("Un lien ou un texte à envoyer à tous vos autres appareils")
+            self.na_texte.returnPressed.connect(lambda: self._na_envoyer("tous", None, self.na_texte.text()))
+            hl.addWidget(self.na_texte, 1)
+            hl.addWidget(button("Envoyer", "primary", lambda: self._na_envoyer("tous", None, self.na_texte.text())))
+            env.add(ligne)
+            pg.body.addWidget(env)
+            recus = list(reversed(E.recus_liste()))[:5] if not DEMO else \
+                [{"id": "x", "de_nom": "pc-salon", "texte": "https://nounourscorp.fr/", "quand": time.time() - 600}]
+            if recus:
+                rc = Card()
+                for m in recus:
+                    lien = E.est_lien(m.get("texte"))
+                    b = button("Ouvrir" if lien else "Copier", None, None)
+                    if lien:
+                        b.clicked.connect(lambda _=False, t=m["texte"]: spawn(["xdg-open", t.strip()]))
+                    else:
+                        b.clicked.connect(lambda _=False, t=m["texte"], bt=b: (QApplication.clipboard().setText(t),
+                                                                                bt.setText("Copié")))
+                    rc.add(SettingRow(m.get("texte", "")[:120], f"Reçu de {m.get('de_nom') or 'un appareil'}, "
+                                      f"{E.il_y_a(m.get('quand'))}", b, real_icon("document-send|mail-receive", 22)))
+                pg.body.addWidget(rc)
+
+            # Mes applications sur les autres appareils
+            applis = cache.get("applis") or {}
+            lignes = []
+            for ident, fiche in applis.items():
+                manque = cache.get("manque", {}).get(ident)
+                if manque and (manque["apt"] or manque["flatpak"]):
+                    lignes.append((fiche, manque))
+            if lignes:
+                pg.body.addWidget(label("Mes applications", "section"))
+                mc = Card()
+                for fiche, manque in lignes:
+                    noms = E.noms_applis(manque)
+                    sous = ", ".join(noms[:6]) + (f" et {len(noms) - 6} autres" if len(noms) > 6 else "")
+                    mc.add(SettingRow(f"{len(noms)} application{'s' if len(noms) > 1 else ''} de "
+                                      f"{fiche.get('nom') or 'un autre PC'} absente{'s' if len(noms) > 1 else ''} ici",
+                                      sous, button("Installer", "primary", lambda _=False, m=manque:
+                                                   self._na_installer_applis(m)),
+                                      real_icon("system-software-install|applications-other", 26)))
+                pg.body.addWidget(mc)
+
+            pg.body.addWidget(label("Synchronisation", "section"))
             from . import synchro as SY
             sy = Card()
             tog = Toggle(SY.active() or DEMO)
@@ -1515,12 +1679,44 @@ class Settings(QMainWindow):
                                        if quand else "Jamais", button("Synchroniser", None, self._synchro_maintenant))
             sy.add(self.sy_ligne)
             pg.body.addWidget(sy)
+
+            pg.body.addWidget(label("Options", "section"))
+            oc = Card()
+            regl = E.reglages()
+            for cle, titre, sous in (
+                    ("notifications", "Notifications du compte sur le bureau",
+                     "Nouvelles notifications, messages privés et début du direct, même navigateur fermé."),
+                    ("recevoir", "Recevoir les envois de mes appareils",
+                     "Un lien ou un texte envoyé depuis un autre PC s'affiche ici en notification."),
+                    ("appareil", "Afficher cet ordinateur dans Mes appareils",
+                     "Nom, modèle, version, mises à jour en attente et place libre, visibles par vos autres PC."),
+                    ("applis", "Partager la liste de mes applications",
+                     "Pour réinstaller les mêmes applications d'un clic sur un autre PC.")):
+                t = Toggle(regl[cle])
+                t.toggled.connect(lambda on, c=cle: E.regler(c, on))
+                oc.add(SettingRow(titre, sous, t))
+            oc.add(SettingRow("Photo de session", "Utiliser la photo de votre compte dans le menu, sur l'écran de "
+                              "verrouillage et l'écran de connexion.", button("Utiliser ma photo", None,
+                                                                              self._na_photo)))
+            pg.body.addWidget(oc)
+
+            pg.body.addWidget(label("Vos sites", "section"))
+            sites = Card()
+            for nom, url in compte.SITES:
+                r = SettingRow(nom, url.replace("https://", "").rstrip("/"), None, chevron=True)
+                r.clicked.connect(lambda u=url: spawn(["xdg-open", u]))
+                sites.add(r)
+            pg.body.addWidget(sites)
             pg.body.addWidget(button("Se déconnecter de cet ordinateur", None, lambda: (
-                compte.deconnecter(), self._rafraichir_compte())), 0, Qt.AlignmentFlag.AlignLeft)
+                compte.deconnecter(), setattr(self, "_na_cache", None), self._rafraichir_compte())), 0,
+                Qt.AlignmentFlag.AlignLeft)
+            if not DEMO and time.time() - getattr(self, "_na_releve", 0) > 60:
+                QTimer.singleShot(0, self._na_relever)
             return finish(pg)
 
-        card.add(SettingRow("Pas encore connecté", "Connectez-vous pour retrouver votre profil, vos pièces et "
-                            "un accès direct à vos sites NounoursCorp.", None, real_icon("", 30, key="compte")))
+        card.add(SettingRow("Pas encore connecté", "Connectez-vous pour retrouver votre profil et vos pièces, "
+                            "les notifications et défis de votre compte, vos autres PC NounoursOS (et leur envoyer "
+                            "des liens), vos applications et vos préférences.", None, real_icon("", 30, key="compte")))
         pg.body.addWidget(card)
         self.na_btn = button("Se connecter avec NounoursAccount", "primary", self._compte_commencer)
         pg.body.addWidget(self.na_btn, 0, Qt.AlignmentFlag.AlignLeft)
@@ -1531,6 +1727,187 @@ class Settings(QMainWindow):
         self.na_msg = label("", "sub", wrap=True)
         pg.body.addWidget(self.na_msg)
         return finish(pg)
+
+    # NounoursAccount : données du compte (en arrière-plan) et actions ------------------------
+    @staticmethod
+    def _na_date(iso):
+        from datetime import datetime
+        try:
+            d = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone()
+        except ValueError:
+            return ""
+        jours = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+        return f"{jours[d.weekday()]} {d.day}/{d.month:02d} à {d.hour} h {d.minute:02d}"
+
+    @staticmethod
+    def _na_demo_hub():
+        return {"user": {"coins": 120, "profile": "https://didikaria.fr/u/camille"},
+                "notifications": {"unread": 2, "items": [
+                    {"id": 1, "title": "Nouveau commentaire", "body": "Léo a répondu à votre message.", "read": False,
+                     "url": "https://didikaria.fr/"},
+                    {"id": 2, "title": "Défi réussi", "body": "+20 pièces", "read": True, "url": None}]},
+                "messages": {"unread": 1, "url": "https://didikaria.fr/messages/"},
+                "challenges": [{"title": "Regarder 3 épisodes", "goal": 3, "progress": 1, "coins": 30, "done": False},
+                               {"title": "Jouer 1 h sur NewSky", "goal": 1, "progress": 1, "coins": 20, "done": True}],
+                "agenda": [{"title": "Soirée jeux", "kind": "Live", "start": "2026-12-12T20:30:00+01:00",
+                            "url": "https://didikaria.fr/"}],
+                "live": {"live": True, "title": "On construit la base NewSky", "url": "https://didikaria.fr/live/"},
+                "newsky": {"online": 4, "players": ["Leo"], "me": {"name": "camille", "hours": 12.5},
+                           "address": "play.nsdkplus.fr"},
+                "ntv": [{"title": "Le Grand Voyage", "progress": 0.42, "url": "https://ntvbydidikaria.fr/"}]}
+
+    @staticmethod
+    def _na_demo_cache():
+        maintenant = time.time()
+        return {"appareils": [
+            {"id": "a", "moi": True, "nom": "portable-camille", "modele": "LENOVO IdeaPad 5", "type": "portable",
+             "systeme": "NounoursOS 4.1", "maj": 0, "libre_go": 182.4, "total_go": 476.0, "vu": maintenant},
+            {"id": "b", "moi": False, "nom": "pc-salon", "modele": "ASUS PRIME B550", "type": "fixe",
+             "systeme": "NounoursOS NT 4", "maj": 12, "libre_go": 8.2, "total_go": 238.0, "vu": maintenant - 7200}],
+            "applis": {"b": {"nom": "pc-salon", "apt": ["krita", "gimp"], "flatpak": ["com.discordapp.Discord"]}},
+            "manque": {"b": {"apt": ["gimp"], "flatpak": []}}}
+
+    def _na_relever(self):
+        """Espace du compte, appareils et applications des autres PC, sans bloquer la fenêtre."""
+        from . import espace as E
+
+        class Fil(QThread):
+            fini = pyqtSignal(object, str)
+
+            def run(self):
+                res, erreur = {}, ""
+                try:
+                    E.hub()
+                except Exception as e:
+                    erreur = str(e)
+                try:
+                    if E.reglages()["appareil"]:
+                        E.declarer()
+                    res["appareils"] = E.appareils()
+                    if E.reglages()["applis"]:
+                        E.publier_applis()
+                    res["applis"] = E.applis_des_appareils()
+                    res["manque"] = {k: E.applis_manquantes(v) for k, v in res["applis"].items()}
+                except Exception as e:
+                    erreur = erreur or str(e)
+                    res.setdefault("appareils", [])
+                self.fini.emit(res, erreur)
+        self._na_releve = time.time()
+        self._na_fil = Fil()
+
+        def fini(res, erreur):
+            self._na_cache = res
+            courant = self.pages.get("compte")
+            if courant is not None and self.stack.currentWidget() is courant:
+                barre = courant.verticalScrollBar().value()
+                self.open_page("compte")
+                QTimer.singleShot(0, lambda: self.pages["compte"].verticalScrollBar().setValue(barre))
+                if erreur and hasattr(self, "na_etat"):
+                    self.na_etat.setText(erreur)
+            else:
+                ancien = self.pages.pop("compte", None)
+                if ancien is not None:
+                    self.stack.removeWidget(ancien)
+                    ancien.deleteLater()
+        self._na_fil.fini.connect(fini)
+        self._na_fil.start()
+
+    def _na_marquer_lu(self):
+        from . import espace as E
+        if not DEMO:
+            try:
+                E.marquer_lu()
+            except Exception as e:
+                return self.na_etat.setText(str(e))
+        self.open_page("compte")
+
+    def _na_envoyer(self, ident, nom, texte=None):
+        from . import espace as E
+        from PyQt6.QtWidgets import QInputDialog
+        if texte is None:
+            texte, ok = QInputDialog.getText(self, "Envoyer à " + (nom or "un appareil"),
+                                             "Lien ou texte (il s'affichera en notification sur l'autre PC) :")
+            if not ok:
+                return
+        if not texte.strip():
+            return
+        if DEMO:
+            return self.na_etat.setText("Envoyé.")
+        self.na_etat.setText("Envoi…")
+
+        class Fil(QThread):
+            fini = pyqtSignal(str)
+
+            def run(self):
+                try:
+                    n = E.envoyer(ident, texte)
+                    self.fini.emit(f"Envoyé à {n} appareil{'s' if n > 1 else ''} : il s'affichera dans les "
+                                   "5 minutes.")
+                except Exception as e:
+                    self.fini.emit(str(e))
+        self._na_fil_env = Fil()
+
+        def fini(m):
+            self.na_etat.setText(m)
+            if m.startswith("Envoyé") and ident == "tous" and hasattr(self, "na_texte"):
+                self.na_texte.clear()
+        self._na_fil_env.fini.connect(fini)
+        self._na_fil_env.start()
+
+    def _na_oublier(self, a):
+        from . import espace as E
+        if QMessageBox.question(self, "Oublier un appareil", f"Retirer « {a.get('nom')} » de vos appareils ? "
+                                "Il reviendra s'il est encore connecté à votre compte.") \
+                != QMessageBox.StandardButton.Yes:
+            return
+        if not DEMO:
+            try:
+                E.oublier(a["id"])
+            except Exception as e:
+                return self.na_etat.setText(str(e))
+        self._na_releve = 0
+        self._na_cache = None
+        self.open_page("compte")
+
+    def _na_photo(self):
+        from . import espace as E
+        if DEMO:
+            return self.na_etat.setText("Photo de session mise à jour.")
+        try:
+            E.photo_de_session()
+            self.na_etat.setText("Photo de session mise à jour. Elle s'affiche dans le menu et à la prochaine "
+                                 "ouverture de session.")
+        except Exception as e:
+            self.na_etat.setText(str(e))
+
+    def _na_installer_applis(self, manque):
+        """Paquets Debian en une fois (un mot de passe), puis Flathub pour ce compte (sans mot de passe)."""
+        from . import magasin as M
+        if DEMO:
+            return self.na_etat.setText("Applications installées.")
+        etapes = []
+        if manque.get("apt"):
+            etapes.append(["pkexec", HELPER, "magasin", "installer-plusieurs", *manque["apt"]])
+        if manque.get("flatpak"):
+            etapes.append(["sh", "-c", "flatpak remote-add --user --if-not-exists flathub \"$1\" && shift && "
+                           "flatpak install --user -y --noninteractive flathub \"$@\"", "sh", M.FLATHUB,
+                           *manque["flatpak"]])
+        self.na_etat.setText("Installation des applications…")
+        self._na_echecs = 0
+
+        def suivante(code=0, _statut=None):
+            if code:
+                self._na_echecs += 1
+            if not etapes:
+                self.na_etat.setText("Applications installées." if not self._na_echecs else
+                                     "Certaines applications n'ont pas pu être installées.")
+                self._na_releve = 0
+                return QTimer.singleShot(500, lambda: self._na_relever())
+            cmd = etapes.pop(0)
+            self._na_proc = QProcess(self)
+            self._na_proc.finished.connect(suivante)
+            self._na_proc.start(cmd[0], cmd[1:])
+        suivante()
 
     def _rafraichir_compte(self):
         self.open_page("compte")
@@ -1692,7 +2069,7 @@ class Settings(QMainWindow):
         pg.body.addWidget(self.jeu_prog)
         self.jeu_msg = label(
             "Un clic installe Steam, GameMode et les bibliothèques des jeux (environ 1 Go)."
-            + (" Le pilote NVIDIA s'installe dans Paramètres › Pilotes graphiques." if nvidia else "") if manque else
+            + (" Le pilote NVIDIA s'installe dans Paramètres › Pilotes." if nvidia else "") if manque else
             "Pour les jeux Windows, activez Proton dans Steam › Paramètres › Compatibilité. Astuce : "
             "ajoutez « gamemoderun %command% » aux options de lancement d'un jeu.", "sub", wrap=True)
         pg.body.addWidget(self.jeu_msg)
@@ -4066,63 +4443,274 @@ class Settings(QMainWindow):
         pg.body.addWidget(aut)
         return finish(pg)
 
-    # Pilotes graphiques ------------------------------------------------------------------
+    # Pilotes ------------------------------------------------------------------------
     def page_pilotes(self):
         from . import pilotes as Pi
-        pg = page("Pilotes graphiques", "NounoursOS détecte la carte graphique et installe ce qui lui manque : "
-                                        "le pilote NVIDIA, le microcode et l'accélération vidéo pour AMD et Intel, "
-                                        "les outils invités dans une machine virtuelle.")
-        if DEMO:
-            cartes = [{"nom": "NVIDIA GeForce RTX 3060", "famille": "nvidia", "pilote": "nouveau"},
-                      {"nom": "Intel Iris Xe Graphics", "famille": "intel", "pilote": "i915"}]
-            etats = {"nvidia": ("a_installer", "Pilote libre « nouveau » utilisé : moins rapide, pas de CUDA ni "
-                                               "de DLSS. Le pilote NVIDIA est recommandé."),
-                     "intel": ("ok", "Pilote i915 actif, accélération vidéo et Vulkan présentes.")}
-        else:
-            cartes = Pi.cartes()
-            etats = {c["famille"]: Pi.etat(c) for c in cartes}
+        pg = page("Pilotes", "Tout le matériel de l'ordinateur et ses pilotes : ce qui manque, ce qui peut être mis "
+                             "à jour, en un clic. Carte graphique, Wi-Fi, Bluetooth, son, webcam, firmwares, "
+                             "microcode du processeur et micrologiciels (BIOS, SSD).")
+        d = self._pil_demo() if DEMO else getattr(self, "_pil_donnees", None)
+        self.pil_boutons = []
+        self.pil_etat = label(getattr(self, "_pil_message", ""), "sub", wrap=True)
+        if d is None:
+            pg.body.addWidget(self.pil_etat)
+            c = Card()
+            c.add(SettingRow("Analyse du matériel…", "Quelques secondes : cartes, pilotes, firmwares et mises à jour.",
+                             None, real_icon("", 30, key="pilotes")))
+            pg.body.insertWidget(pg.body.count() - 1, c)
+            QTimer.singleShot(0, self._pil_analyser)
+            return finish(pg)
+        live = not DEMO and Pi.session_live()
+
+        def bouton(texte, role, slot):
+            b = button(texte, role, slot)
+            self.pil_boutons.append(b)
+            return b
+
+        # Résumé
+        a_faire = [c for c, (code, _) in d["cartes"] if code == "a_installer"]
+        nb = len(a_faire) + len(d["firmwares"]) + (1 if d["maj"] else 0) + len(d["micrologiciels"] or []) + \
+            (1 if d["microcode"]["paquet"] and not d["microcode"]["installe"] else 0) + \
+            sum(1 for _, (code, _) in d["appareils"] if code in ("sans_pilote", "non_charge"))
+        resume = Card()
+        resume.add(SettingRow("Tout est en ordre" if not nb else
+                              f"{nb} point{'s' if nb > 1 else ''} à regarder",
+                              "Chaque appareil a son pilote et rien n'attend de mise à jour." if not nb else
+                              "Les détails et les boutons sont juste en dessous.",
+                              bouton("Vérifier les mises à jour", None, self._pil_verifier),
+                              real_icon("", 30, key="pilotes")))
+        pg.body.addWidget(resume)
+        pg.body.addWidget(self.pil_etat)
+
+        # Mises à jour de pilotes (APT) et micrologiciels (fwupd)
+        groupes = Pi.groupes_maj(d["maj"])
+        micro = d["micrologiciels"]
+        if groupes or micro:
+            pg.body.addWidget(label("Mises à jour disponibles", "section"))
+            mc = Card()
+            for titre, desc, paquets, version in groupes:
+                mc.add(SettingRow(titre, f"Version {version} : {desc}.", None,
+                                  real_icon("system-software-update|update-none", 26)))
+            if groupes:
+                redem = any(p.startswith(("linux-", "nvidia", "intel-microcode", "amd64-microcode", "firmware-"))
+                            for _, _, ps, _ in groupes for p in ps)
+                mc.add(SettingRow("Mettre à jour les pilotes", "Seulement les pilotes : le reste attend la Mise à "
+                                  "jour habituelle." + (" Un redémarrage sera nécessaire." if redem else ""),
+                                  bouton("Mettre à jour", "primary", lambda: self._pil_executer(
+                                      Pi.commande_helper("mettre-a-jour"), "Pilotes mis à jour." +
+                                      (" Redémarrez pour utiliser les nouvelles versions." if redem else "")))))
+            for m in micro or []:
+                mc.add(SettingRow(f"Micrologiciel : {m['nom']}", f"{m['fabricant']} · version {m['version']} → "
+                                  f"{m['nouvelle']}" + (f" · {m['resume']}" if m["resume"] else ""), None,
+                                  real_icon("cpu|computer", 26)))
+            if micro:
+                mc.add(SettingRow("Mettre à jour les micrologiciels", "Branchez l'ordinateur sur secteur. La plupart "
+                                  "s'installent au redémarrage : ne l'éteignez pas pendant l'opération.",
+                                  bouton("Mettre à jour", "primary", self._pil_micrologiciels)))
+            pg.body.addWidget(mc)
+
+        # Cartes graphiques
+        pg.body.addWidget(label("Carte graphique", "section"))
         card = Card()
-        if not cartes:
+        if not d["cartes"]:
             card.add(SettingRow("Aucune carte graphique détectée", "Rien à installer.", None,
                                 real_icon("", 30, key="pilotes")))
-        self.pil_boutons = []
-        for c in cartes:
-            code, phrase = etats[c["famille"]]
+        for c, (code, phrase) in d["cartes"]:
             if code == "a_installer":
-                droite = button("Installer", "primary", lambda _=False, f=c["famille"]: self._pil_installer(f))
-                self.pil_boutons.append(droite)
+                droite = bouton("Installer", "primary", lambda _=False, f=c["famille"]: self._pil_installer(f))
             elif code == "redemarrer":
                 droite = button("Redémarrer", None, lambda: spawn(["qdbus6", "org.kde.Shutdown", "/Shutdown",
                                                                    "org.kde.Shutdown.logoutAndReboot"]))
             else:
                 droite = marque_etat(True) if code == "ok" else None
-            card.add(SettingRow(c["nom"], phrase, droite, real_icon("", 30, key="pilotes")))
+            card.add(SettingRow(c["nom"], phrase, droite, real_icon("video-display|preferences-desktop-display", 30)))
         pg.body.addWidget(card)
-        self.pil_etat = label("", "sub", wrap=True)
-        pg.body.addWidget(self.pil_etat)
-        if not DEMO and Pi.session_live():
-            self.pil_etat.setText("Session d'essai : installez NounoursOS d'abord, les pilotes s'installeront ensuite.")
-            for b in self.pil_boutons:
-                b.setEnabled(False)
+
+        # Firmwares manquants
+        if d["firmwares"]:
+            pg.body.addWidget(label("Firmwares manquants", "section"))
+            fc = Card()
+            for f in d["firmwares"]:
+                qui = ", ".join(f["appareils"]) or "Un appareil"
+                fc.add(SettingRow(qui, f"Il lui manque son firmware (paquet {f['paquet']}) : sans lui il peut ne pas "
+                                  "fonctionner du tout, ou moins bien.",
+                                  bouton("Installer", "primary", lambda _=False, p=f["paquet"]: self._pil_executer(
+                                      Pi.commande_helper("firmware", p), "Firmware installé. Redémarrez pour "
+                                      "l'utiliser.")), real_icon("dialog-warning", 26)))
+            pg.body.addWidget(fc)
+
+        # Processeur
+        mcode = d["microcode"]
+        pg.body.addWidget(label("Processeur", "section"))
+        pc = Card()
+        if mcode["paquet"] and not mcode["installe"]:
+            droite = bouton("Installer", "primary", lambda: self._pil_executer(
+                Pi.commande_helper("firmware", mcode["paquet"]), "Microcode installé. Il sera chargé au prochain "
+                "démarrage."))
+            sous = "Le microcode corrige des failles de sécurité et des erreurs du processeur : il est recommandé."
+        else:
+            droite = marque_etat(True) if mcode["paquet"] else None
+            sous = (f"Microcode à jour chargé (révision {mcode['revision']})." if mcode["paquet"] else
+                    "Pas de microcode à installer pour ce processeur.") if mcode["revision"] or not mcode["paquet"] \
+                else "Microcode installé."
+        pc.add(SettingRow(mcode["nom"], sous, droite, real_icon("cpu|computer", 26)))
+        if d.get("bios"):
+            if micro is None:
+                droite = bouton("Installer fwupd", None, lambda: self._pil_executer(
+                    Pi.commande_helper("firmware", "fwupd"), "La vérification des micrologiciels est installée."))
+                sous = (f"Version {d['bios']}. Installez fwupd pour être prévenu des mises à jour du BIOS et des "
+                        "SSD (quand le fabricant les publie sur LVFS).")
+            else:
+                droite = marque_etat(True) if not micro else None
+                sous = f"Version {d['bios']}." + (" Aucune mise à jour publiée par le fabricant." if not micro else
+                                                  " Une mise à jour est disponible (voir plus haut).")
+            pc.add(SettingRow("BIOS / UEFI", sous, droite, real_icon("computer|cpu", 26)))
+        pg.body.addWidget(pc)
+
+        # Tout le reste du matériel
+        pg.body.addWidget(label("Tous les appareils", "section"))
+        ac = Card()
+        icones = {"wifi": "network-wireless", "ethernet": "network-wired", "bluetooth": "bluetooth",
+                  "son": "audio-card|audio-speakers", "webcam": "camera-web|camera-photo",
+                  "stockage": "drive-harddisk-solidstate|drive-harddisk", "usb": "drive-removable-media-usb",
+                  "multimedia": "multimedia-player", "interne": "cpu|computer"}
+        for a, (code, phrase) in d["appareils"]:
+            mark = {"ok": marque_etat(True), "sans_pilote": marque_etat(False), "non_charge": marque_etat(False)}.get(
+                code)
+            ac.add(SettingRow(a["nom"], f"{a['categorie']} · {phrase}", mark,
+                              real_icon(icones.get(a["cle"], "computer"), 26)))
+        pg.body.addWidget(ac)
+
         prop = Card()
         t = Toggle(read_conf("pilotes.conf", {"proposer": "true"}).get("proposer") == "true")
         t.toggled.connect(lambda on: write_conf("pilotes.conf", {"proposer": str(on).lower()}))
-        prop.add(SettingRow("Proposer les pilotes manquants", "Une notification à l'ouverture de session si une "
-                            "carte n'a pas son pilote.", t))
+        prop.add(SettingRow("Prévenir à l'ouverture de session", "Une notification s'il manque un pilote ou un "
+                            "firmware, ou si une nouvelle version d'un pilote est disponible.", t))
         pg.body.addWidget(prop)
+        if live:
+            self.pil_etat.setText("Session d'essai : installez NounoursOS d'abord, les pilotes s'installeront ensuite.")
+            for b in self.pil_boutons:
+                b.setEnabled(False)
         return finish(pg)
+
+    @staticmethod
+    def _pil_demo():
+        return {"cartes": [({"nom": "NVIDIA GeForce RTX 3060", "famille": "nvidia", "pilote": "nouveau"},
+                            ("a_installer", "Pilote libre « nouveau » utilisé : moins rapide, pas de CUDA ni de DLSS. "
+                                            "Le pilote NVIDIA est recommandé.")),
+                           ({"nom": "Intel Iris Xe Graphics", "famille": "intel", "pilote": "i915"},
+                            ("ok", "Pilote i915 actif, accélération vidéo et Vulkan présentes."))],
+                "appareils": [({"cle": "wifi", "categorie": "Wi-Fi", "nom": "Realtek RTL8852BE"},
+                               ("non_charge", "Le pilote rtw89_8852be existe mais ne s'est pas chargé : souvent un "
+                                              "firmware manquant (voir plus haut), ou l'appareil est désactivé.")),
+                              ({"cle": "bluetooth", "categorie": "Bluetooth", "nom": "Adaptateur Bluetooth"},
+                               ("ok", "Pilote btusb")),
+                              ({"cle": "son", "categorie": "Son", "nom": "Intel Alder Lake cAVS"},
+                               ("ok", "Pilote sof-audio-pci-intel-tgl")),
+                              ({"cle": "webcam", "categorie": "Webcam", "nom": "Integrated Camera"},
+                               ("ok", "Pilote uvcvideo"))],
+                "firmwares": [{"paquet": "firmware-realtek", "appareils": ["Realtek RTL8852BE"],
+                               "fichiers": ["rtw89/rtw8852b_fw.bin"], "installe": False}],
+                "microcode": {"nom": "13th Gen Intel Core i7-13620H", "paquet": "intel-microcode", "installe": True,
+                              "revision": "0x6134"},
+                "maj": [{"paquet": "linux-image-amd64", "avant": "7.3.4", "apres": "7.3.5"},
+                        {"paquet": "firmware-iwlwifi", "avant": "20250410-2", "apres": "20250410-3"}],
+                "micrologiciels": [{"nom": "System Firmware", "fabricant": "Micro-Star International", "version": "276",
+                                    "nouvelle": "280", "resume": "Corrige la gestion de la batterie"}],
+                "bios": "E15K1IMS.114 du 09/10/2024"}
+
+    def _pil_analyser(self):
+        from . import pilotes as Pi
+
+        class Fil(QThread):
+            fini = pyqtSignal(object)
+
+            def run(self):
+                try:
+                    self.fini.emit(Pi.analyse())
+                except Exception as e:
+                    self.fini.emit({"erreur": str(e)})
+        if getattr(self, "_pil_fil", None) is not None and self._pil_fil.isRunning():
+            return
+        self._pil_fil = Fil()
+
+        def fini(d):
+            if "erreur" in d:
+                d = {"cartes": [], "appareils": [], "firmwares": [], "maj": [], "micrologiciels": [],
+                     "microcode": {"nom": "Processeur", "paquet": None, "installe": False, "revision": ""},
+                     "bios": "", "erreur": d["erreur"]}
+            self._pil_donnees = d
+            courant = self.pages.get("pilotes")
+            if courant is not None and self.stack.currentWidget() is courant:
+                self.open_page("pilotes")
+                if d.get("erreur"):
+                    self.pil_etat.setText("Analyse incomplète : " + d["erreur"])
+            elif courant is not None:
+                self.stack.removeWidget(self.pages.pop("pilotes"))
+                courant.deleteLater()
+        self._pil_fil.fini.connect(fini)
+        self._pil_fil.start()
+
+    def _pil_reanalyser(self, message=""):
+        self._pil_donnees = None
+        if DEMO:
+            return self.pil_etat.setText(message)
+        self._pil_message = message
+        self.open_page("pilotes")
+
+    def _pil_verifier(self):
+        """Rafraîchit les listes APT (sans mot de passe, comme Mise à jour), puis refait l'analyse."""
+        if DEMO:
+            return self.pil_etat.setText("Vos pilotes sont à jour.")
+
+        class Fil(QThread):
+            fini = pyqtSignal(bool, str)
+
+            def run(self):
+                ok, err, _ = U.refresh()
+                self.fini.emit(ok, err)
+        for b in self.pil_boutons:
+            b.setEnabled(False)
+        self._pil_message = ""
+        self.pil_etat.setText("Recherche des nouvelles versions…")
+        self._pil_fil_maj = Fil()
+
+        def fini(ok, err):
+            if ok:
+                return self._pil_reanalyser()
+            self.pil_etat.setText(err or "La recherche a échoué.")
+            for b in self.pil_boutons:
+                b.setEnabled(True)
+        self._pil_fil_maj.fini.connect(fini)
+        self._pil_fil_maj.start()
+
+    def _pil_micrologiciels(self):
+        from . import pilotes as Pi
+        if QMessageBox.question(self, "Micrologiciels", "Les micrologiciels (BIOS, SSD…) viennent du fabricant de "
+                                "l'ordinateur, par le service LVFS. Branchez l'ordinateur sur secteur ; la plupart "
+                                "s'installent au redémarrage, qui peut être plus long et afficher l'écran du "
+                                "fabricant. Ne l'éteignez pas pendant ce temps.\n\nMettre à jour maintenant ?") \
+                != QMessageBox.StandardButton.Yes:
+            return
+        self._pil_executer(Pi.commande_helper("micrologiciels"), "Micrologiciels prêts : ils s'installeront au "
+                           "prochain redémarrage.")
 
     def _pil_installer(self, famille):
         from . import pilotes as Pi
-        from PyQt6.QtWidgets import QMessageBox
         if QMessageBox.question(self, "Pilotes graphiques", Pi.description(famille) + "\n\nInstaller maintenant ?") \
                 != QMessageBox.StandardButton.Yes:
             return
+        self._pil_executer(Pi.commande(famille), "Pilote installé." + (" Redémarrez pour l'utiliser."
+                                                                        if famille == "nvidia" else ""))
+
+    def _pil_executer(self, cmd, texte_ok):
+        """Lance une action du helper root et suit ses lignes ETAPE / MOK / AUCUN."""
         for b in self.pil_boutons:
             b.setEnabled(False)
         if DEMO:
-            return self.pil_etat.setText("Pilote installé. Redémarrez pour l'utiliser.")
-        self.pil_etat.setText("Installation en cours…")
+            return self.pil_etat.setText(texte_ok)
+        self._pil_message = ""
+        self.pil_etat.setText("Préparation…")
         proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self._pil_proc, self._pil_mok, self._pil_msg = proc, None, ""
@@ -4137,29 +4725,25 @@ class Settings(QMainWindow):
                     self._pil_msg = l[6:]
 
         def fini(code, _statut):
-            for b in self.pil_boutons:
-                b.setEnabled(True)
             if code == 0:
-                t = "Pilote installé." + (" Redémarrez pour l'utiliser." if famille == "nvidia" else "")
+                t = self._pil_msg or texte_ok
                 if self._pil_mok:
                     t += (f" Au redémarrage, un écran bleu « MOK management » s'affiche : choisissez « Enroll MOK », "
                           f"« Continue », « Yes », puis tapez ce mot de passe : {self._pil_mok} (notez-le).")
-                self.pil_etat.setText(t)
-                if famille == "nvidia":
-                    QTimer.singleShot(200, lambda: self.select("pilotes"))
-                    QTimer.singleShot(300, lambda: self.pil_etat.setText(t))
+                self._pil_reanalyser(t)
             elif code in (126, 127):
-                self.pil_etat.setText("Installation annulée.")
+                self.pil_etat.setText("Opération annulée.")
+                for b in self.pil_boutons:
+                    b.setEnabled(True)
             elif self._pil_msg:
                 # Ex. : pilote NVIDIA qui ne se compile pas pour ce noyau (le helper a tout remis en état)
-                msg = self._pil_msg
-                QTimer.singleShot(200, lambda: self.select("pilotes"))
-                QTimer.singleShot(300, lambda: self.pil_etat.setText(msg))
+                self._pil_reanalyser(self._pil_msg)
             else:
-                self.pil_etat.setText("L'installation a échoué : vérifiez la connexion à Internet, puis réessayez.")
+                self.pil_etat.setText("L'opération a échoué : vérifiez la connexion à Internet, puis réessayez.")
+                for b in self.pil_boutons:
+                    b.setEnabled(True)
         proc.readyReadStandardOutput.connect(lire)
         proc.finished.connect(fini)
-        cmd = Pi.commande(famille)
         proc.start(cmd[0], cmd[1:])
 
 

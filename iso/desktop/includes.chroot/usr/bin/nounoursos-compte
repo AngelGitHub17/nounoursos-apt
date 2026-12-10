@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+"""NounoursAccount dans NounoursOS.
+
+  nounoursos-compte                     profil et appareils
+  nounoursos-compte envoyer <appareil|tous> <texte>   envoyer un texte ou un lien à un autre PC
+  nounoursos-compte appareils           vos PC NounoursOS
+  nounoursos-compte photo               avatar du compte = photo de session
+  nounoursos-compte tache               (minuteur nounoursos-compte.timer, toutes les 5 minutes)
+  nounoursos-compte afficher <id> | notifier <titre> <texte> [url]   (internes : notifications)
+"""
+import os
+import sys
+sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))
+from nounoursui import compte as C, espace as E  # noqa: E402
+
+
+def trouver(nom, liste):
+    nom = nom.lower()
+    for a in liste:
+        if nom in (a["id"], a.get("nom", "").lower()):
+            return a["id"]
+    for a in liste:
+        if a.get("nom", "").lower().startswith(nom):
+            return a["id"]
+    return None
+
+
+def main(argv):
+    cmd = argv[0] if argv else ""
+    try:
+        if cmd == "tache":
+            print(E.tache())
+        elif cmd == "afficher" and len(argv) > 1:
+            E.afficher(argv[1])
+        elif cmd == "notifier" and len(argv) > 2:
+            E.notifier(argv[1], argv[2], argv[3] if len(argv) > 3 else "")
+        elif cmd == "photo":
+            print("Photo de session :", E.photo_de_session())
+        elif cmd == "appareils" or not cmd:
+            u = C.utilisateur()
+            if not u:
+                print("Pas connecté : Paramètres › NounoursAccount.")
+                return 1
+            print(f"{u.get('name') or u.get('username')} (@{u.get('username')})")
+            for a in E.appareils():
+                print(f"  {a.get('nom')} ({a.get('modele')}) : {E.resume_appareil(a)}")
+        elif cmd == "envoyer" and len(argv) > 2:
+            dest = argv[1]
+            if dest != "tous":
+                dest = trouver(dest, [a for a in E.appareils() if not a["moi"]])
+                if not dest:
+                    print("Appareil inconnu. Voir : nounoursos-compte appareils", file=sys.stderr)
+                    return 1
+            n = E.envoyer(dest, " ".join(argv[2:]))
+            print(f"Envoyé à {n} appareil{'s' if n > 1 else ''}.")
+        else:
+            print(__doc__.strip())
+            return 2
+    except C.ErreurCompte as e:
+        print(e, file=sys.stderr)
+        return 0 if cmd == "tache" else 1
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))

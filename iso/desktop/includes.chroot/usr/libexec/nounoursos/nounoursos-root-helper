@@ -242,9 +242,65 @@ PY
     esac
     ;;
   pilotes)
-    # Pilotes graphiques : liste fermée par famille (même liste que nounoursui/pilotes.py)
-    [ "$2" = installer ] || { echo "usage: pilotes installer nvidia|amd|intel|virtuelle|vmware" >&2; exit 2; }
+    # Pilotes : liste fermée par famille (même liste que nounoursui/pilotes.py), firmwares, mises à jour
     export DEBIAN_FRONTEND=noninteractive
+    case "$2" in
+      firmware)
+        # Firmware ou microcode manquant : seulement des paquets de firmware (même motif que pilotes.NOM_FIRMWARE)
+        shift 2
+        [ $# -gt 0 ] || { echo "usage: pilotes firmware <paquet>..." >&2; exit 2; }
+        for p in "$@"; do
+          printf '%s' "$p" | grep -Eqx 'firmware-[a-z0-9-]+|bluez-firmware|intel-microcode|amd64-microcode|fwupd' \
+            || { echo "Paquet refusé : $p" >&2; exit 2; }
+        done
+        echo "ETAPE Téléchargement et installation…"
+        apt-get update -qq || true
+        dispo=""
+        for p in "$@"; do
+          if apt-cache show --no-all-versions "$p" >/dev/null 2>&1; then dispo="$dispo $p"; else echo "Introuvable : $p" >&2; fi
+        done
+        [ -n "$dispo" ] || { echo "AUCUN Ce firmware n'existe pas dans les dépôts de Debian 13."; exit 4; }
+        # shellcheck disable=SC2086
+        apt-get install -y -o DPkg::Lock::Timeout=300 $dispo
+        # Microcode et firmwares chargés tôt : dans l'initramfs
+        update-initramfs -u >&2 || true
+        echo "ETAPE Terminé."
+        exit 0 ;;
+      mettre-a-jour)
+        # Mises à jour des pilotes seulement (noyau, firmwares, microcode, NVIDIA, Mesa…) : même motif que
+        # pilotes.MOTIF_MAJ ; le reste attend la Mise à jour habituelle
+        echo "ETAPE Recherche des nouvelles versions…"
+        apt-get update -qq || true
+        motif='^(linux-image-[0-9a-z.+-]+|linux-headers-[0-9a-z.+-]+|firmware-[a-z0-9-]+|intel-microcode|amd64-microcode|bluez-firmware|nvidia-[a-z0-9-]+|libnvidia-[a-z0-9-]+|mesa-[a-z0-9-]+|libgl1-mesa-dri|libglx-mesa0|libegl-mesa0|libgbm1|intel-media-va-driver(-non-free)?|xserver-xorg-video-[a-z0-9-]+|spice-vdagent|qemu-guest-agent|open-vm-tools(-desktop)?)$'
+        paquets=$(LC_ALL=C apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | awk '/^Inst / {print $2}' \
+                  | grep -E "$motif" | grep -v '^linux-image-[0-9]' | grep -v '^linux-headers-[0-9]' || true)
+        [ -n "$paquets" ] || { echo "AUCUN Vos pilotes sont déjà à jour."; exit 0; }
+        echo "ETAPE Installation : $(echo $paquets | tr '\n' ' ')"
+        # Les noyaux eux-mêmes arrivent par leurs méta-paquets (linux-image-amd64), avec leurs en-têtes
+        # shellcheck disable=SC2086
+        apt-get install -y --only-upgrade -o DPkg::Lock::Timeout=300 $paquets
+        if [ -n "$(nvidia_casses)" ]; then
+          echo "ETAPE Le nouveau pilote NVIDIA ne se compile pas pour ce noyau : retour au pilote libre…"
+          nvidia_retirer
+          dpkg --configure -a || true
+          mkdir -p /var/lib/nounoursos
+          uname -r > /var/lib/nounoursos/pilote-nvidia-incompatible
+          echo "AUCUN Le nouveau pilote NVIDIA ne se compile pas pour ce noyau : le pilote libre « nouveau » est utilisé en attendant."
+          exit 6
+        fi
+        echo "ETAPE Terminé."
+        exit 0 ;;
+      micrologiciels)
+        # BIOS/UEFI, SSD, Thunderbolt… par fwupd (LVFS) ; appliqués au redémarrage pour la plupart
+        command -v fwupdmgr >/dev/null || { echo "AUCUN fwupd n'est pas installé."; exit 4; }
+        echo "ETAPE Téléchargement des micrologiciels…"
+        fwupdmgr refresh --force >&2 || true
+        fwupdmgr update --assume-yes --no-reboot-check
+        echo "ETAPE Terminé."
+        exit 0 ;;
+      installer) ;;
+      *) echo "usage: pilotes installer <famille> | firmware <paquet>... | mettre-a-jour | micrologiciels" >&2; exit 2 ;;
+    esac
     case "$3" in
       amd) paquets="firmware-amd-graphics mesa-vulkan-drivers mesa-va-drivers" ;;
       intel) paquets="firmware-intel-graphics intel-media-va-driver-non-free mesa-vulkan-drivers" ;;

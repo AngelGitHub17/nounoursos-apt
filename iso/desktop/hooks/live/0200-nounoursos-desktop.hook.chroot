@@ -62,6 +62,7 @@ systemctl --global enable nounoursos-rappels.timer nounoursos-rangement.timer ||
 systemctl --global enable nounoursos-winboat-transfert.timer || true
 systemctl --global enable nounoursos-sante-alertes.timer || true
 systemctl --global enable nounoursos-pilotes.timer || true
+systemctl --global enable nounoursos-compte.timer || true
 systemctl --global enable nounoursos-economie.timer || true
 systemctl enable nounoursos-bloqueur.timer || true
 # krdp active son serveur pour toutes les sessions : NounoursOS le lance seulement à la demande

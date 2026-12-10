@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Pilotes graphiques : nounoursos-pilotes (liste) | --verifier (notification à la connexion)."""
+"""Pilotes : nounoursos-pilotes (tout le matériel) | --verifier (notification à la connexion)."""
 import os
 import sys
 sys.path.insert(0, os.environ.get("NOUNOURSOS_PY", "/usr/lib/nounoursos/python"))

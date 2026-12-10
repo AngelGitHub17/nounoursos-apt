@@ -1,0 +1,7 @@
+[Unit]
+Description=NounoursAccount : messages reçus, appareils et notifications du compte
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nounoursos-compte tache
