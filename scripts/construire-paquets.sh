@@ -238,6 +238,7 @@ take "$P" "$D" "usr/share/icons/NounoursOS*"
 take "$P" "$D" "usr/share/nounoursos/streamer"
 take "$P" "$D" "usr/share/nounoursos/themes"
 take "$P" "$D" "usr/share/nounoursos/fonctions.json"
+take "$P" "$D" "usr/share/nounoursos/notifications"
 take "$P" "$D" "etc/xdg/kcminputrc"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos"
 take "$P" "$D" "usr/share/plasma/desktoptheme/nounoursos-verre"
@@ -301,12 +302,13 @@ Description: Bureau NounoursOS : applications, thème et fonds d'écran
  dispositions Classique et Mac, fond d'écran et icônes NounoursOS.
 EOF
 # Noms et icônes NounoursOS des applications KDE : régénérés quand un paquet change ses .desktop
-echo "interest-noawait /usr/share/applications" > "$P/DEBIAN/triggers"
+printf 'interest-noawait /usr/share/applications\ninterest-noawait /usr/share/plasma/plasmoids/org.kde.plasma.notifications\n' > "$P/DEBIAN/triggers"
 cat > "$P/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
 if [ "$1" = "remove" ] && [ -x /usr/libexec/nounoursos/nounoursos-applis-kde ]; then
   /usr/libexec/nounoursos/nounoursos-applis-kde --retirer >/dev/null 2>&1 || true
+  /usr/libexec/nounoursos/nounoursos-notifications retirer >/dev/null 2>&1 || true
 fi
 exit 0
 EOF
@@ -315,10 +317,13 @@ cat > "$P/DEBIAN/postinst" <<'EOF'
 set -e
 if [ "$1" = "triggered" ]; then
   /usr/libexec/nounoursos/nounoursos-applis-kde >/dev/null 2>&1 || true
+  # Bulles de notification NounoursOS, recopiées sur la nouvelle version de Plasma
+  /usr/libexec/nounoursos/nounoursos-notifications >/dev/null 2>&1 || true
   exit 0
 fi
 if [ "$1" = "configure" ]; then
   /usr/libexec/nounoursos/nounoursos-applis-kde >/dev/null 2>&1 || true
+  /usr/libexec/nounoursos/nounoursos-notifications >/dev/null 2>&1 || true
   gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
   # Packs d'icônes NounoursOS (un par thème)
   for t in /usr/share/icons/NounoursOS-Icones-*; do

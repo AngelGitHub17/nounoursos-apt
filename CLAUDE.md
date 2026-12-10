@@ -384,6 +384,12 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       `fwupdmgr get-updates --json` (fwupd ajouté à l'ISO). Helper : `pilotes firmware <paquet>` (motif fermé),
       `pilotes mettre-a-jour` (même motif, `--only-upgrade`, retour arrière NVIDIA), `pilotes micrologiciels`.
       Les pièces internes sans pilote (SPI, GNA…) ne sont pas signalées. Test : `NOUNOURSOS_FIRMWARE=<dossier vide>`
+- [x] Bulles de notification NounoursOS : `usr/share/nounoursos/notifications/delegates/DelegatePopup.qml` (d'après
+      Plasma 6.3, GPL). `nounoursos-notifications` copie le plasmoïde `org.kde.plasma.notifications` de Plasma dans
+      `/usr/local/share/plasma/plasmoids` (prioritaire dans XDG_DATA_DIRS), y met notre bulle et retire la marge
+      négative de l'en-tête dans NotificationPopup.qml. Repère `.nounoursos`. Copie retirée si Plasma ≠ 6.3 ou si le
+      fichier a changé. Relancé par le déclencheur dpkg sur le dossier du plasmoïde. Test : conteneur + Xvfb +
+      kwin_x11 + plasmashell + notify-send, capture xwd
 
 ### À faire
 - [ ] NounoursNT : publier dès qu'un commit de LiberNT démarre. Au 24/11/2026, `master` (853cdc5a42b) plante

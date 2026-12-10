@@ -69,6 +69,8 @@ systemctl enable nounoursos-bloqueur.timer || true
 systemctl --global disable app-org.kde.krdpserver.service || true
 # Applications KDE en version NounoursOS (noms et icônes)
 /usr/libexec/nounoursos/nounoursos-applis-kde || true
+# Bulles de notification NounoursOS (copie du plasmoïde de Plasma dans /usr/local/share)
+/usr/libexec/nounoursos/nounoursos-notifications || true
 
 echo "[NounoursOS] Empreinte digitale : acceptée pour sudo, polkit et la connexion"
 pam-auth-update --package --enable fprintd || true

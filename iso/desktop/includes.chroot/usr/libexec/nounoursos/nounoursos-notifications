@@ -1,0 +1,55 @@
+#!/bin/sh
+# NounoursOS — bulles de notification à la NounoursOS (au lieu de celles de KDE).
+#
+# Plasma cherche ses plasmoïdes dans XDG_DATA_DIRS, /usr/local/share avant /usr/share : on y pose une
+# copie du plasmoïde des notifications de Plasma, avec notre bulle (DelegatePopup.qml) et sans la
+# marge négative de l'en-tête KDE. Tout le reste est le fichier de Plasma installé, recopié à chaque
+# mise à jour de plasma-workspace-data (déclencheur dpkg) : si la version de Plasma n'est pas celle
+# pour laquelle la bulle a été écrite (6.3), la copie est retirée et Plasma garde la sienne.
+#   nounoursos-notifications [installer|retirer]
+set -e
+ID=org.kde.plasma.notifications
+SRC=/usr/share/plasma/plasmoids/$ID
+DST=/usr/local/share/plasma/plasmoids/$ID
+NOUS=${NOUNOURSOS_NOTIFS:-/usr/share/nounoursos/notifications}    # (essais : dossier de la bulle)
+MARQUE=$DST/.nounoursos
+
+retirer() {
+  # Ne supprime que notre copie (repère), jamais autre chose posé là à la main
+  if [ -f "$MARQUE" ]; then rm -rf "$DST"; fi
+  rmdir --ignore-fail-on-non-empty /usr/local/share/plasma/plasmoids /usr/local/share/plasma 2>/dev/null || true
+}
+
+if [ "${1:-installer}" = retirer ]; then retirer; exit 0; fi
+if [ -e "$DST" ] && [ ! -f "$MARQUE" ]; then
+  echo "$DST existe déjà sans être de NounoursOS : rien n'est modifié." >&2
+  exit 0
+fi
+[ -d "$SRC/contents/ui" ] && [ -f "$NOUS/delegates/DelegatePopup.qml" ] || { retirer; exit 0; }
+
+version=$(dpkg-query -W -f='${Version}' plasma-workspace-data 2>/dev/null || true)
+case "$version" in
+  4:6.3.*|6.3.*) ;;
+  *) echo "Plasma $version : bulle NounoursOS écrite pour la 6.3, celle de Plasma est gardée." >&2
+     retirer; exit 0 ;;
+esac
+
+tmp=$(mktemp -d /usr/local/share/.nounoursos-notifs.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+cp -a "$SRC/." "$tmp/"
+cp "$NOUS/delegates/DelegatePopup.qml" "$tmp/contents/ui/delegates/DelegatePopup.qml"
+# L'en-tête de KDE touchait le haut de la bulle (marge négative) : la nôtre garde la marge du thème
+popup="$tmp/contents/ui/NotificationPopup.qml"
+if ! grep -q 'topMargin: modelInterface.closable || modelInterface.dismissable || modelInterface.configurable ? -notificationPopup.topPadding : 0' "$popup"; then
+  echo "NotificationPopup.qml a changé : bulle de Plasma gardée." >&2
+  retirer; exit 0
+fi
+sed -i 's/topMargin: modelInterface.closable || modelInterface.dismissable || modelInterface.configurable ? -notificationPopup.topPadding : 0/topMargin: 0/' "$popup"
+echo "$version" > "$tmp/.nounoursos"
+chmod 755 "$tmp"
+mkdir -p "$(dirname "$DST")"
+rm -rf "$DST.ancien"
+[ ! -e "$DST" ] || mv "$DST" "$DST.ancien"
+mv "$tmp" "$DST"
+trap - EXIT
+rm -rf "$DST.ancien"
