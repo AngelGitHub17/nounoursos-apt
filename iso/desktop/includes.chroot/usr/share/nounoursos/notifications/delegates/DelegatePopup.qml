@@ -11,10 +11,16 @@
     sur un fond teinté de la couleur d'accent), à droite le nom de l'application et l'heure en petit,
     le titre en gras, le texte, puis les boutons. Pas de bandeau d'en-tête ; le temps restant est
     une fine ligne arrondie en bas.
+
+    La hauteur de la bulle ne doit JAMAIS dépendre du survol : Plasma met `timeout` à 0 tant que la
+    souris est dessus. Si la ligne du temps restant disparaissait, la bulle rétrécissait, la souris en
+    sortait, la ligne revenait… et la fenêtre était redimensionnée en boucle (plasmashell figé).
 */
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
+import QtQuick.Window
 
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
@@ -28,7 +34,9 @@ import "../components" as Components
 BaseDelegate {
     id: delegateRoot
 
-    Layout.preferredWidth: footerLoader.item?.implicitWidth ?? -1
+    // Le pied (boutons, progression) n'occupe que la colonne de droite : la tuile s'ajoute à sa largeur,
+    // sinon les boutons dépassent du bord droit de la bulle
+    Layout.preferredWidth: footerLoader.item ? footerLoader.item.implicitWidth + tuile.implicitWidth + columnSpacing : -1
 
     body: bodyLabel
     icon: icon
@@ -59,11 +67,17 @@ BaseDelegate {
                 || (!!delegateRoot.modelInterface.icon && typeof delegateRoot.modelInterface.icon !== "string");
         }
 
+        readonly property int rayon: Math.round(width * 0.28)
+        readonly property string chemin: {
+            const s = typeof delegateRoot.modelInterface.icon === "string" ? delegateRoot.modelInterface.icon : "";
+            return s.startsWith("/") ? "file://" + s : (s.startsWith("file:") ? s : "");
+        }
+
+        // Fond teinté, toujours là : une image qui n'est pas carrée garde la forme de la tuile
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(width * 0.28)
+            radius: tuile.rayon
             color: Qt.rgba(delegateRoot.__accent.r, delegateRoot.__accent.g, delegateRoot.__accent.b, 0.16)
-            visible: !(icon.visible && tuile.image)
         }
         Kirigami.Icon {
             anchors.centerIn: parent
@@ -72,12 +86,46 @@ BaseDelegate {
             source: delegateRoot.modelInterface.applicationIconSource || "preferences-desktop-notification-bell"
             visible: !icon.visible
         }
-        Components.Icon {
-            id: icon
-            anchors.centerIn: parent
-            width: tuile.image ? parent.width : Math.round(parent.width * 0.62)
-            height: width
-            modelInterface: delegateRoot.modelInterface
+        // Une vraie image remplit la tuile (recadrée, jamais déformée) et en prend les coins arrondis
+        Item {
+            id: contenu
+            anchors.fill: parent
+            // Le masque est un shader : en rendu logiciel (VM sans accélération), l'image reste visible, coins carrés
+            layer.enabled: tuile.image && icon.visible && GraphicsInfo.api !== GraphicsInfo.Software
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: masque
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+            Components.Icon {
+                id: icon
+                anchors.centerIn: parent
+                width: tuile.image ? parent.width : Math.round(parent.width * 0.62)
+                height: width
+                // Caché sous la photo recadrée, sans toucher à `visible` (Plasma s'en sert pour la mise en page)
+                opacity: photo.visible ? 0 : 1
+                modelInterface: delegateRoot.modelInterface
+            }
+            // Image donnée par un chemin : recadrée pour remplir la tuile, jamais déformée
+            Image {
+                id: photo
+                anchors.fill: parent
+                source: tuile.chemin
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: width * Screen.devicePixelRatio
+                sourceSize.height: height * Screen.devicePixelRatio
+                asynchronous: true
+                smooth: true
+                visible: tuile.chemin !== "" && status === Image.Ready
+            }
+        }
+        Rectangle {
+            id: masque
+            anchors.fill: parent
+            radius: tuile.rayon
+            visible: false
+            layer.enabled: true
         }
     }
 
@@ -102,7 +150,9 @@ BaseDelegate {
                   + (delegateRoot.modelInterface.originName ? " · " + delegateRoot.modelInterface.originName : "")
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            font: Kirigami.Theme.smallFont
+            // Plus petit que le titre quoi qu'il arrive (la « petite police » des réglages peut être agrandie)
+            font.family: Kirigami.Theme.defaultFont.family
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
             opacity: 0.65
         }
         Components.HeadingButtons {
@@ -133,7 +183,9 @@ BaseDelegate {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.topMargin: summary.visible ? Math.round(Kirigami.Units.smallSpacing / 2) : 0
-        Layout.maximumHeight: Kirigami.Units.gridUnit * modelInterface.maximumLineCount
+        // Un nombre entier de lignes : la dernière n'est jamais coupée à mi-hauteur
+        Layout.maximumHeight: modelInterface.maximumLineCount > 0
+            ? Math.ceil(mesureTexte.lineSpacing) * modelInterface.maximumLineCount : Number.POSITIVE_INFINITY
         implicitWidth: -1
         implicitHeight: scroll.implicitHeight
         visible: delegateRoot.hasBodyText
@@ -141,6 +193,10 @@ BaseDelegate {
             if (modelInterface.hasDefaultAction) {
                 modelInterface.defaultActionInvoked();
             }
+        }
+        FontMetrics {
+            id: mesureTexte
+            font: bodyLabel.font
         }
         PlasmaComponents3.ScrollView {
             id: scroll
@@ -169,30 +225,41 @@ BaseDelegate {
         iconContainerItem: icon
     }
 
-    // Temps restant : fine ligne arrondie sous la bulle (pleine pour une notification importante)
+    // Temps restant : fine ligne arrondie sous la bulle (pleine pour une notification importante).
+    // Sa place est toujours réservée ; au survol (timeout = 0) elle reste où elle en était.
     Item {
+        id: tempsRestant
         Layout.row: 4
         Layout.column: 0
         Layout.columnSpan: 2
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.largeSpacing
+        implicitWidth: -1
         implicitHeight: 3
-        visible: delegateRoot.modelInterface.timeout > 0 || delegateRoot.__critique
+
+        // Dernière durée connue (jamais remise à 0 par le survol)
+        property real duree: 0
+        readonly property bool expire: duree > 0
+        Component.onCompleted: duree = delegateRoot.modelInterface.timeout
+
+        Connections {
+            target: delegateRoot.modelInterface
+            function onTimeoutChanged() {
+                if (delegateRoot.modelInterface.timeout > 0) {
+                    tempsRestant.duree = delegateRoot.modelInterface.timeout;
+                }
+            }
+        }
 
         Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: delegateRoot.__accent
-            opacity: 0.15
-        }
-        Rectangle {
-            readonly property real fraction: delegateRoot.__critique || delegateRoot.modelInterface.timeout <= 0 ? 1
-                : delegateRoot.modelInterface.remainingTime / delegateRoot.modelInterface.timeout
+            visible: tempsRestant.expire || delegateRoot.__critique
+            readonly property real fraction: delegateRoot.__critique || !tempsRestant.expire ? 1
+                : Math.max(0, Math.min(1, delegateRoot.modelInterface.remainingTime / tempsRestant.duree))
             height: parent.height
             width: Math.max(height, Math.round(parent.width * fraction))
             radius: height / 2
             color: delegateRoot.__accent
-            opacity: 0.85
+            opacity: 0.7
         }
     }
 }

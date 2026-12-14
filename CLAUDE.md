@@ -390,6 +390,21 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       négative de l'en-tête dans NotificationPopup.qml. Repère `.nounoursos`. Copie retirée si Plasma ≠ 6.3 ou si le
       fichier a changé. Relancé par le déclencheur dpkg sur le dossier du plasmoïde. Test : conteneur + Xvfb +
       kwin_x11 + plasmashell + notify-send, capture xwd
+- [x] Bulles figées (plasmashell bloqué) : Plasma met `timeout` à 0 pendant le survol ; la ligne du temps restant
+      disparaissait, la bulle rétrécissait, la souris en sortait, etc. → fenêtre redimensionnée en boucle. La hauteur
+      ne dépend plus jamais du survol (place de la ligne toujours réservée, dernière durée gardée). Plus de rail
+      clair sous la ligne ; largeur préférée = pied + tuile (boutons qui dépassaient à droite). Banc d'essai sans
+      Plasma : PyQt6 QQuickView + objet de contexte i18nd…, bouchons de `org.kde.plasma.private.notifications`
+      et de `global/Globals.qml`, compter les changements de hauteur pendant un survol simulé.
+      « Body: Binding loop … width » existe aussi dans la bulle d'origine de Plasma 6.3.
+      Pire cas (skill break-ui, 8 thèmes × clair/sombre) : texte limité à 8 lignes ENTIÈRES (FontMetrics.lineSpacing,
+      pas gridUnit), image donnée par un chemin = `Image` PreserveAspectCrop (paintedWidth de Kirigami.Icon = taille de
+      la boîte, inutilisable) arrondie par masque MultiEffect (plasma-desktop dépend de qml6-module-qtquick-effects),
+      sauf en rendu logiciel (`GraphicsInfo.Software` : shaders absents → coins carrés) ; nom de l'appli à 0,85 × la
+      police normale. Rendu GPU hors écran : `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl`
+      (sans ça, offscreen = rendu logiciel). Couleurs d'un thème sans session : kdeglobals = `.colors` du schéma +
+      `[Icons] Theme`, plasmarc `[Theme] name`, `QT_QUICK_CONTROLS_STYLE=org.kde.desktop`, fond `KSvg.FrameSvgItem
+      dialogs/background`. `nounoursos-theme appliquer` bloque hors d'une vraie session Plasma
 
 ### À faire
 - [ ] NounoursNT : publier dès qu'un commit de LiberNT démarre. Au 24/11/2026, `master` (853cdc5a42b) plante
