@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="812"><style id="current-color-scheme" type="text/css">
-.ColorScheme-Background { color:#f2f1f8; }
-.ColorScheme-Text { color:#18171f; }
-.ColorScheme-Highlight { color:#5468f0; }
+.ColorScheme-Background { color:#f6f6f8; }
+.ColorScheme-Text { color:#111114; }
+.ColorScheme-Highlight { color:#2d7ff9; }
 .ColorScheme-ButtonBackground { color:#ffffff; }
 .ColorScheme-NeutralText { color:#f59e0b; }
 .ColorScheme-PositiveText { color:#2eb67d; }

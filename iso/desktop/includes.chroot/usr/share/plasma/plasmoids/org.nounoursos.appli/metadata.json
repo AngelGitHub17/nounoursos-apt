@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Windows and Tasks",
+        "Description": "Nom de l'application au premier plan, en gras, comme dans la barre de menus du Mac",
+        "Icon": "preferences-system-windows",
+        "Id": "org.nounoursos.appli",
+        "License": "GPL-2.0-or-later",
+        "Name": "Application active",
+        "Version": "1.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Utilities",
+        "Description": "Trait fin entre les applications et les dossiers du dock",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.nounoursos.separateur",
+        "License": "GPL-2.0-or-later",
+        "Name": "Séparateur du dock",
+        "Version": "1.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

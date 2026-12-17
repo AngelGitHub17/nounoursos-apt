@@ -107,20 +107,38 @@ STYLE = "galet" if pack_actif() == "galet" else "nounoursos"
 GALET = STYLE == "galet"
 if GALET:
     _pal = _palettes_theme("galet") or {
-        "clair": {"fenetre": "#F2F1F8", "vue": "#FFFFFF", "texte": "#18171F", "doux": "#767588",
-                  "accent": "#5468F0", "lien": "#3D51D6"},
-        "sombre": {"fenetre": "#16161C", "vue": "#0D0D12", "texte": "#F1F0F7", "doux": "#9C9BAE",
-                   "accent": "#7D8EFF", "lien": "#9AA7FF"}}
+        "clair": {"fenetre": "#F6F6F8", "vue": "#FFFFFF", "texte": "#111114", "doux": "#7B7B83",
+                  "accent": "#2D7FF9", "lien": "#1C6AE0"},
+        "sombre": {"fenetre": "#000000", "vue": "#17171A", "texte": "#FAFAFC", "doux": "#9D9DA5",
+                   "accent": "#4A94FF", "lien": "#79AFFF"}}
     _c, _s = _pal["clair"], _pal["sombre"]
-    # One UI : fond gris lavande, cartes blanches sans bord ; le soir, fond presque noir et cartes grises
+    # One UI : page gris perle presque blanche, cartes blanches sans bord ; le soir, page noire et cartes
+    # anthracite (la plus sombre des deux couleurs du thème fait la page, l'autre les cartes)
     LIGHT = dict(bg=_c["fenetre"], side=_c["fenetre"], card=_c["vue"], border=_melange(_c["fenetre"], _c["texte"], 0.08),
                  text=_c["texte"], sub=_c["doux"], hover=_melange(_c["fenetre"], _c["texte"], 0.05),
                  sel=_melange(_c["fenetre"], _c["accent"], 0.16), seltext=_c["lien"], field=_c["vue"])
-    DARK = dict(bg=_s["vue"], side=_s["vue"], card=_melange(_s["fenetre"], _s["texte"], 0.05),
-                border=_melange(_s["fenetre"], _s["texte"], 0.12), text=_s["texte"], sub=_s["doux"],
-                hover=_melange(_s["fenetre"], _s["texte"], 0.10), sel=_melange(_s["vue"], _s["accent"], 0.24),
-                seltext=_s["lien"], field=_melange(_s["fenetre"], _s["texte"], 0.07))
+    _page, _carte = sorted((_s["fenetre"], _s["vue"]), key=lambda c: QColor(c).lightness())
+    DARK = dict(bg=_page, side=_page, card=_carte,
+                border=_melange(_carte, _s["texte"], 0.10), text=_s["texte"], sub=_s["doux"],
+                hover=_melange(_page, _s["texte"], 0.10), sel=_melange(_page, _s["accent"], 0.28),
+                seltext=_s["lien"], field=_melange(_carte, _s["texte"], 0.06))
     # La couleur principale des applis devient l'accent du thème (les modules importent HONEY après ceci)
+    HONEY = _s["accent"] if is_dark() else _c["accent"]
+    HONEY_HOVER = QColor(HONEY).darker(112).name()
+    HONEY_LIGHT = _melange(HONEY, "#FFFFFF", 0.35)
+elif pack_actif() == "mac" and _palettes_theme("mac"):
+    # Mac : gris clair du Mac, réglages groupés dans des cartes blanches, sélection et boutons en bleu ; le soir,
+    # fond #1E1E1E et cartes gris foncé (même forme que le style NounoursOS, seules les couleurs changent)
+    _pal = _palettes_theme("mac")
+    _c, _s = _pal["clair"], _pal["sombre"]
+    LIGHT = dict(bg=_c["fenetre"], side=_melange(_c["fenetre"], _c["texte"], 0.035), card=_c["vue"],
+                 border=_melange(_c["fenetre"], _c["texte"], 0.10), text=_c["texte"], sub=_c["doux"],
+                 hover=_melange(_c["fenetre"], _c["texte"], 0.06), sel=_c["accent"], seltext="#FFFFFF",
+                 field=_c["vue"])
+    DARK = dict(bg=_s["vue"], side=_melange(_s["vue"], _s["texte"], 0.04), card=_s["fenetre"],
+                border=_melange(_s["fenetre"], _s["texte"], 0.10), text=_s["texte"], sub=_s["doux"],
+                hover=_melange(_s["vue"], _s["texte"], 0.08), sel=_s["accent"], seltext="#FFFFFF",
+                field=_s["bouton"])
     HONEY = _s["accent"] if is_dark() else _c["accent"]
     HONEY_HOVER = QColor(HONEY).darker(112).name()
     HONEY_LIGHT = _melange(HONEY, "#FFFFFF", 0.35)

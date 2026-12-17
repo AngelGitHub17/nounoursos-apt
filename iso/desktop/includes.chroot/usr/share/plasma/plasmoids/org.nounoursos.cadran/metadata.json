@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Date and Time",
+        "Description": "Cadran à aiguilles en tuile pour le bureau",
+        "Icon": "preferences-system-time",
+        "Id": "org.nounoursos.cadran",
+        "License": "GPL-2.0-or-later",
+        "Name": "Horloge à aiguilles",
+        "Version": "1.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

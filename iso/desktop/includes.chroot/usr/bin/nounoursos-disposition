@@ -40,7 +40,7 @@ themes.oublier_disposition()
 ident, mode = themes.actuel()
 themes.appliquer(ident, mode, disposition=False)
 themes.changer_disposition_boutons(themes.BOUTONS[sys.argv[1]])
-if sys.argv[1] == "galet" or barre.reglages() != ("ourson", "gauche"): barre.reconstruire()' "$1" || true
+if sys.argv[1] in ("galet", "mac") or barre.reglages() != ("ourson", "gauche"): barre.reconstruire()' "$1" || true
 }
 
 if [ $# -ge 1 ]; then

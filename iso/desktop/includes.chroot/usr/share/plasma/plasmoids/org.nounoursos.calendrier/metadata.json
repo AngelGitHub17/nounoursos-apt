@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Date and Time",
+        "Description": "Le mois en cours en tuile pour le bureau, le jour même entouré",
+        "Icon": "view-calendar",
+        "Id": "org.nounoursos.calendrier",
+        "License": "GPL-2.0-or-later",
+        "Name": "Calendrier du mois",
+        "Version": "1.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -54,8 +54,10 @@ def reflets(r, L, place, T):
     return e, ext
 
 
-def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.22, haut_ombre=None, verre=False):
-    """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r. verre=True : reflets façon Liquid Glass."""
+def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.22, haut_ombre=None, verre=False,
+          lisere_clair=None):
+    """SVG d'un cadre à 9 morceaux (+ masque et ombre) de rayon r. verre=True : reflets façon Liquid Glass.
+    lisere_clair : opacité d'un liseré blanc (dock du Mac) à la place du liseré de la couleur du texte."""
     e = []
     T = 64          # espacement entre les morceaux dans le document
     x0, y0 = 40, 40
@@ -64,7 +66,8 @@ def cadre(r, marges, opacite, bord=0.13, ombre=20, decal=4, ombre_force=0.22, ha
         return x0 + i * T, y0 + j * T
 
     fond = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{opacite}"'
-    trait = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{bord}"'
+    trait = (f'fill="#fff" fill-opacity="{lisere_clair}"' if lisere_clair is not None else
+             f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{bord}"')
     # coins
     coins = {"topleft": (0, 0, f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z", f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},1 A{r - 1},{r - 1} 0 0 0 1,{r} Z"),
              "topright": (2, 0, f"M0,0 A{r},{r} 0 0 1 {r},{r} L0,{r} Z", f"M0,0 A{r},{r} 0 0 1 {r},{r} L{r - 1},{r} A{r - 1},{r - 1} 0 0 0 0,1 Z"),
@@ -172,34 +175,54 @@ ELEMENTS_VERRE = {
 }
 
 
-# Mac : barre de menus en verre (plate : non flottante, Plasma retire ses coins sur les bords de l'écran),
-# dock en verre très arrondi, menus et bulles aux coins du Mac, liseré très fin
+# Mac : dock en verre très arrondi au liseré clair et sans ombre (la barre de menus non plus), menus et bulles
+# aux coins du Mac. La barre de menus (préfixe « north- ») est transparente sur le bureau, comme depuis macOS
+# Sonoma, et se teinte quand une fenêtre la touche (dossier solid/, opacité adaptative de Plasma).
 ELEMENTS_MAC = {
     "dialogs/background.svg": (12, (8, 8, 8, 8), 0.80, 22),
-    "widgets/panel-background.svg": (20, (6, 10, 6, 10), 0.46, 14),
+    "widgets/panel-background.svg": (22, (6, 10, 6, 10), 0.40, 0),
     "widgets/tooltip.svg": (8, (6, 10, 6, 10), 0.88, 10),
     "widgets/background.svg": (18, (14, 14, 14, 14), 0.62, 16),
 }
+NORD_MAC = {"": 0.0, "translucent/": 0.0, "solid/": 0.80, "opaque/": 1.0}
 
 
-# Galet : grands rayons, matière presque opaque (cartes pleines plutôt que verre), ombre large et diffuse ;
+# Galet : grands rayons, matière pleine et blanche comme One UI (cartes plutôt que verre), ombre large et diffuse ;
 # la barre et les widgets du bureau sont des pilules et des cartes très arrondies
 ELEMENTS_GALET = {
-    "dialogs/background.svg": (24, (12, 12, 12, 12), 0.90, 24),
-    "widgets/panel-background.svg": (24, (6, 12, 6, 12), 0.84, 14),
+    "dialogs/background.svg": (24, (12, 12, 12, 12), 0.96, 24),
+    "widgets/panel-background.svg": (24, (6, 12, 6, 12), 0.92, 14),
     "widgets/tooltip.svg": (14, (8, 12, 8, 12), 0.94, 10),
     "widgets/background.svg": (28, (18, 18, 18, 18), 0.74, 18),
 }
 
 
-def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc, normal=None):
+def prefixer(svg, prefixe):
+    """Contenu d'un cadre (sans <svg> ni style) dont tous les identifiants prennent un préfixe (« north-topleft »,
+    masques en « mask-north-topleft »), pour l'ajouter au fichier d'un autre cadre."""
+    corps = svg.split("</style>", 1)[1].rsplit("</svg>", 1)[0]
+    corps = corps.replace('id="mask-', f'id="mask-{prefixe}-').replace('url(#', f'url(#{prefixe}-')
+    import re
+    return re.sub(r'id="(?!mask-)', f'id="{prefixe}-', corps)
+
+
+def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc, normal=None, nord=None, lisere_clair=None):
+    """Cadres du style dans « » (sans composition), translucent/ (avec flou), opaque/ et solid/ (barre quand une
+    fenêtre la touche, opacité adaptative : sans ce dossier, Plasma prenait celui de Breeze).
+    nord : opacités de la barre du haut (préfixe north- de panel-background) par dossier, sans liseré ni ombre."""
     for chemin, (r, marges, translucide, ombre) in elements.items():
-        for sous, op in (("", normal or (0.62 if verre else 0.96)), ("translucent/", translucide), ("opaque/", 1.0)):
+        for sous, op in (("", normal or (0.62 if verre else 0.96)), ("translucent/", translucide), ("opaque/", 1.0),
+                         ("solid/", 1.0)):
             p = os.path.join(sortie, sous + chemin)
             os.makedirs(os.path.dirname(p), exist_ok=True)
+            plein = sous in ("opaque/", "solid/")
+            lc = lisere_clair if chemin == "widgets/panel-background.svg" and not plein else None
+            contenu = cadre(r, marges, op, ombre=0 if plein else ombre, verre=verre and not plein, lisere_clair=lc)
+            if nord is not None and chemin == "widgets/panel-background.svg":
+                contenu = contenu.replace("</svg>", prefixer(cadre(r, marges, nord[sous], bord=0, ombre=0), "north")
+                                          + "</svg>")
             with open(p, "w", encoding="utf-8") as f:
-                f.write(cadre(r, marges, op, ombre=0 if sous == "opaque/" else ombre,
-                              verre=verre and sous != "opaque/"))
+                f.write(contenu)
     meta = {"KPlugin": {"Authors": [{"Name": "NounoursCorp"}], "Id": ident, "Name": nom, "Description": desc,
                         "License": "CC-BY-SA-4.0", "Version": "2.2", "Website": "https://nounourscorp.fr/"},
             "X-Plasma-API-Minimum-Version": "6.0"}
@@ -228,7 +251,8 @@ def generer():
                  ELEMENTS_MAC, False,
                  "[ContrastEffect]\nenabled=true\ncontrast=0.2\nintensity=1.3\nsaturation=2.0\n\n"
                  "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.05\nsaturation=2.0\n\n"
-                 "[AdaptiveTransparency]\nenabled=true\n", normal=0.78)
+                 "[AdaptiveTransparency]\nenabled=true\n", normal=0.78, nord=NORD_MAC, lisere_clair=0.30)
+    widgets_mac(SORTIE + "-mac")
     ecrire_style(SORTIE + "-galet", "nounoursos-galet", "NounoursOS Galet",
                  "Barre, menus et widgets en cartes très arrondies, presque opaques, à l'ombre diffuse",
                  ELEMENTS_GALET, False,
@@ -244,9 +268,9 @@ def generer():
 # Plasma prend ceux de Breeze (lignes fines, coins presque carrés, en-têtes séparés par un filet).
 # --------------------------------------------------------------------------------------------------------------
 STYLE_GALET = """<style id="current-color-scheme" type="text/css">
-.ColorScheme-Background { color:#f2f1f8; }
-.ColorScheme-Text { color:#18171f; }
-.ColorScheme-Highlight { color:#5468f0; }
+.ColorScheme-Background { color:#f6f6f8; }
+.ColorScheme-Text { color:#111114; }
+.ColorScheme-Highlight { color:#2d7ff9; }
 .ColorScheme-ButtonBackground { color:#ffffff; }
 .ColorScheme-NeutralText { color:#f59e0b; }
 .ColorScheme-PositiveText { color:#2eb67d; }
@@ -386,6 +410,89 @@ def widgets_galet(sortie):
           lambda y: neuf("toolbutton-pressed", 12, 20, y, fond=("Highlight", 0.26), marges=(4, 6, 4, 6)),
           lambda y: neuf("toolbutton-focus", 12, 20, y, anneau=("Highlight", 1), epaisseur=2, marges=(0, 0, 0, 0))]
     ecrire("widgets/button.svg", _svg_galet(bt))
+
+
+
+# --------------------------------------------------------------------------------------------------------------
+# Mac : barre des tâches du dock. Pas de fond sous les icônes (ni au premier plan ni ouvertes) : un petit point
+# allongé sous chaque application ouverte, comme le dock du Mac ; survol = pastille très légère.
+# Le point est coupé en deux moitiés posées au bord intérieur des coins du bas, et le bord du bas (étiré entre
+# eux) porte la bande du milieu. KSvg ne réduit PAS des coins plus larges que la moitié de la tâche : ils se
+# chevauchent et les deux moitiés partent vers l'extérieur. Une tâche du dock fait environ 3,6 unités de grille
+# (58 px pour 16, 65 px pour 18) : des coins de 25 px laissent 8 à 15 px au milieu, d'où un point de 13 à 20 px.
+# --------------------------------------------------------------------------------------------------------------
+def _tache_mac(prefixe, R, x0, y0, fond=None, point=None, rr=10, d=4, bas=3):
+    """Morceaux d'une tâche du dock. fond = (classe, opacité) de la pastille (coins arrondis rr) ou None ;
+    point = (classe, opacité) ou None ; d = diamètre du point ; bas = écart entre le point et le bord."""
+    n = (lambda x: f"{prefixe}-{x}") if prefixe else (lambda x: x)
+    L, S = 10, R + 14
+    e = []
+
+    def place(i, j):
+        return x0 + i * S, y0 + j * S
+
+    q = rr
+    pleins = {"topleft": f"M0,{q} A{q},{q} 0 0 1 {q},0 L{R},0 L{R},{R} L0,{R} Z",
+              "topright": f"M0,0 L{R - q},0 A{q},{q} 0 0 1 {R},{q} L{R},{R} L0,{R} Z",
+              "bottomleft": f"M0,0 L{R},0 L{R},{R} L{q},{R} A{q},{q} 0 0 1 0,{R - q} Z",
+              "bottomright": f"M0,0 L{R},0 L{R},{R - q} A{q},{q} 0 0 1 {R - q},{R} L0,{R} Z"}
+    yp = R - bas - d                                   # haut du point
+    r2 = d / 2
+    moities = {"bottomleft": f"M{R},{yp} A{r2},{r2} 0 0 0 {R},{yp + d} Z",
+               "bottomright": f"M0,{yp} A{r2},{r2} 0 0 1 0,{yp + d} Z"}
+    for nom, (i, j) in {"topleft": (0, 0), "topright": (2, 0), "bottomleft": (0, 2), "bottomright": (2, 2)}.items():
+        x, y = place(i, j)
+        c = [f'<rect width="{R}" height="{R}" fill="none"/>']
+        if fond:
+            c.append(f'<path d="{pleins[nom]}" {_attr(*fond)}/>')
+        if point and nom in moities:
+            c.append(f'<path d="{moities[nom]}" {_attr(*point)}/>')
+        e.append(f'<g id="{n(nom)}" transform="translate({x},{y})">{"".join(c)}</g>')
+    for nom, (i, j, bw, bh) in {"top": (1, 0, L, R), "bottom": (1, 2, L, R), "left": (0, 1, R, L),
+                                "right": (2, 1, R, L)}.items():
+        x, y = place(i, j)
+        c = [f'<rect width="{bw}" height="{bh}" fill="none"/>']
+        if fond:
+            c.append(f'<rect width="{bw}" height="{bh}" {_attr(*fond)}/>')
+        if point and nom == "bottom":
+            c.append(f'<rect y="{yp}" width="{bw}" height="{d}" {_attr(*point)}/>')
+        e.append(f'<g id="{n(nom)}" transform="translate({x},{y})">{"".join(c)}</g>')
+    x, y = place(1, 1)
+    c = [f'<rect width="{L}" height="{L}" fill="none"/>'] + ([f'<rect width="{L}" height="{L}" {_attr(*fond)}/>']
+                                                             if fond else [])
+    e.append(f'<g id="{n("center")}" transform="translate({x},{y})">{"".join(c)}</g>')
+    # Marges : l'icône garde presque toute la place (les coins sont grands mais vides)
+    x, y = place(3, 0)
+    for k, (cote, v) in enumerate((("top", 2), ("right", 2), ("bottom", bas + d + 1), ("left", 2))):
+        mw, mh = (L, v) if cote in ("top", "bottom") else (v, L)
+        e.append(f'<rect id="{n("hint-" + cote + "-margin")}" x="{x + k * 14}" y="{y}" width="{mw}" height="{mh}" '
+                 'fill="none"/>')
+    return e, 3 * S + 10
+
+
+def widgets_mac(sortie):
+    R = 25
+    blocs = []
+    etats = {"normal": (None, ("Text", 0.75)), "focus": (None, ("Text", 0.9)),
+             "hover": (("Text", 0.07), ("Text", 0.75)), "launcher-hover": (("Text", 0.07), None),
+             "minimized": (None, ("Text", 0.45)),
+             "attention": (("NeutralText", 0.18), ("NeutralText", 1)), "progress": (("PositiveText", 0.16), None)}
+    for etat, (fond, point) in etats.items():
+        blocs.append(lambda y, p=etat, f=fond, pt=point: _tache_mac(p, R, 20, y, fond=f, point=pt))
+    contenu = _svg_galet(blocs).replace(STYLE_GALET, STYLE_MAC)
+    p = os.path.join(sortie, "widgets", "tasks.svg")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(contenu)
+
+
+STYLE_MAC = """<style id="current-color-scheme" type="text/css">
+.ColorScheme-Background { color:#ececec; }
+.ColorScheme-Text { color:#1d1d1f; }
+.ColorScheme-Highlight { color:#007aff; }
+.ColorScheme-NeutralText { color:#ff9f0a; }
+.ColorScheme-PositiveText { color:#34c759; }
+</style>"""
 
 
 if __name__ == "__main__":

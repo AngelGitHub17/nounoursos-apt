@@ -333,9 +333,23 @@ def galet_41():
     return True
 
 
+
+def mac_galet_41():
+    """4.1 : Mac refait (barre de menus transparente avec le nom de l'application, dock avec points, Téléchargements
+    et Corbeille, calendrier et horloge à aiguilles sur le bureau) et Galet passé au blanc de One UI : on remet le
+    thème (nouvelles couleurs et fond) et la barre pour ceux qui les ont déjà."""
+    from nounoursui import themes, barre
+    ident, mode = themes.actuel()
+    if ident in ("mac", "galet"):
+        themes.appliquer(ident, mode, disposition=False)
+    if themes.disposition_actuelle() == "mac":
+        return barre.reconstruire()
+    return True
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36), ("3.6-packs", packs_36), ("4.1-compte", compte_41), ("4.1-galet", galet_41),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36), ("3.6-packs", packs_36), ("4.1-compte", compte_41), ("4.1-galet", galet_41), ("4.1-mac-galet", mac_galet_41),
           ("2.1-barre", barre_propre)]
 
 

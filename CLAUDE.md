@@ -423,6 +423,23 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       Test : conteneur `nounoursos-notifs` + plasma-desktop, python3-pyqt6, libglib2.0-bin ; barre posée par
       `barre.executer(barre.script("galet"))`, clics xdotool sur le Centre de contrôle et la zone de notification.
       Vu dans ce conteneur (aussi sans nos fichiers) : titre de l'en-tête des panneaux sombre en mode sombre
+- [x] Galet en blanc One UI : palettes `#F6F6F8`/cartes blanches/bleu `#2D7FF9`, sombre = page noire et cartes `#17171A`
+      (`nounoursui` : la plus sombre des deux couleurs fait la page), fond `fond_galet` en formes douces sur blanc
+- [x] Mac refait façon macOS : barre du haut transparente = préfixe `north-` de panel-background (`NORD_MAC`, opacité 0 ;
+      `solid/` teinté quand une fenêtre la touche). **Tout style Plasma doit avoir `solid/`** (opacité adaptative : sinon
+      Plasma prend celui de Breeze). Plasmoïdes `org.nounoursos.appli` (nom de l'appli active, TaskManager.TasksModel),
+      `recherche` (KRunner toggleDisplay), `separateur`, `calendrier`, `cadran` (parties visibles testables seules,
+      QQuickView). Un plasmoïde sans `fullRepresentation` ne s'affiche pas dans une barre : toujours la définir.
+      Dock : lanceur dans les lanceurs des tâches (`LANCEUR_TACHE`, retiré par les autres dispositions), pile
+      `org.kde.plasma.folder` sur Téléchargements (xdg-user-dir), widgets du bureau marqués `poseParMac` (retirés en
+      quittant la disposition). Point sous les tâches = `widgets_mac()` : KSvg ne réduit pas des coins plus larges
+      que la tâche (ils se chevauchent), d'où des coins de 25 px pour une tâche d'environ 58 px. Horloge :
+      `customDateFormat` + `autoFontAndSize=false`. Applis : palette Mac dans `nounoursui` (accent bleu). Fond
+      `fond_mac` = baie au coucher du soleil / nuit. Migration « 4.1-mac-galet ».
+      Test : conteneur `nounoursos-galet` + Xvfb + kwin_x11 lancé avec `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`,
+      capture par D-Bus `org.kde.KWin.ScreenShot2.CaptureWorkspace` (PyQt6 QtDBus, pipe lu par un `cat` à part, fermer
+      le QDBusUnixFileDescriptor sinon pas de fin de fichier) : `xwd` ne voit pas la composition (barres en noir).
+      Une barre créée par script reste sous le bureau dans ce conteneur : relancer plasmashell avant la capture
 - [x] Paramètres › Wi-Fi : barres de signal dessinées (`_icone_signal`, cadenas), réseau connecté en tête, plus de ligne
       « Réseau actuel » ni de bande vide sous « Partager ce réseau »
 

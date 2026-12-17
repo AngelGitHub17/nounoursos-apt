@@ -17,10 +17,14 @@ LANCEUR = "file:///usr/share/applications/nounoursos-lanceur.desktop"
 TACHES_CLASSIQUE = ["applications:org.kde.dolphin.desktop", "preferred://browser",
                     "applications:NounoursLauncher.desktop", "applications:org.kde.konsole.desktop",
                     "applications:nounoursos-magasin.desktop", "applications:nounoursos-parametres.desktop"]
-TACHES_MAC = ["applications:org.kde.dolphin.desktop", "preferred://browser", "applications:NounoursLauncher.desktop",
-              "applications:nounoursos-jeux.desktop", "applications:org.kde.konsole.desktop",
-              "applications:org.kde.kate.desktop", "applications:nounoursos-magasin.desktop",
-              "applications:nounoursos-parametres.desktop"]
+# Dock du Mac : le gestionnaire de fichiers d'abord, puis le lanceur (comme Launchpad), le reste ensuite
+LANCEUR_TACHE = "applications:nounoursos-lanceur.desktop"
+TACHES_MAC = ["applications:org.kde.dolphin.desktop", LANCEUR_TACHE, "preferred://browser",
+              "applications:NounoursLauncher.desktop", "applications:nounoursos-jeux.desktop",
+              "applications:org.kde.konsole.desktop", "applications:org.kde.kate.desktop",
+              "applications:nounoursos-magasin.desktop", "applications:nounoursos-parametres.desktop"]
+# Widgets du bureau propres à la disposition Mac (posés par elle, retirés en la quittant)
+WIDGETS_MAC = ["org.nounoursos.calendrier", "org.nounoursos.cadran"]
 
 # Fonctions JavaScript communes (API de script de Plasma)
 COMMUN = r"""
@@ -55,13 +59,35 @@ function ajouterLanceur(p) {
     l.currentConfigGroup = ["General"];
     l.writeConfig("url", "%LANCEUR%");
 }
-function horloge(p, date, dessous) {
+function horloge(p, date, dessous, format) {
     var c = p.addWidget("org.kde.plasma.digitalclock");
     if (date) {
         c.currentConfigGroup = ["Appearance"];
         c.writeConfig("showDate", true);
         c.writeConfig("dateDisplayFormat", dessous ? "BelowTime" : "BesideTime");
+        if (format) {
+            // Barre de menus du Mac : « mer. 17 déc. 09:41 » à la taille du texte, pas agrandi à la hauteur de la barre
+            c.writeConfig("dateFormat", "custom");
+            c.writeConfig("customDateFormat", format);
+            c.writeConfig("autoFontAndSize", false);
+            c.writeConfig("fontSize", 10);
+            c.writeConfig("fontWeight", 500);
+        }
     }
+}
+// Widgets du bureau de la disposition Mac : retirés en la quittant, seulement ceux qu'elle a posés
+function retirerWidgetsMac() {
+    desktops().forEach(function (d) {
+        d.widgets().forEach(function (w) {
+            if (%WIDGETS_MAC%.indexOf(w.type) < 0) return;
+            w.currentConfigGroup = ["General"];
+            if (w.readConfig("poseParMac", false) == true || w.readConfig("poseParMac", "") == "true") w.remove();
+        });
+    });
+}
+// Sans les lanceurs propres au dock du Mac (le lanceur est un widget à part dans les autres dispositions)
+function sansLanceurMac(liste) {
+    return liste.filter(function (l) { return l != "%LANCEUR_TACHE%"; });
 }
 """
 
@@ -74,7 +100,8 @@ panels().forEach(function (p) {
 });
 var depuisMac = !!barreMac;
 if (barreMac) barreMac.remove();
-var liste = vieille ? lanceurs(vieille, %TACHES%) : %TACHES%;
+var liste = sansLanceurMac(vieille ? lanceurs(vieille, %TACHES%) : %TACHES%);
+retirerWidgetsMac();
 // Venant du dock de la disposition Mac : hauteur d'une barre des tâches, pas celle du dock
 var hauteur = (vieille && !depuisMac) ? vieille.height : Math.round(gridUnit * 2.6);
 var flottante = true;
@@ -103,27 +130,36 @@ panels().forEach(function (p) {
     if (p.location == "top") haut = p;
     else if (p.location == "bottom" && aWidget(p, ["org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"])) dock = p;
 });
-// Barre du haut : menu, menu global, Centre de contrôle, zone de notification, horloge
-var hH = haut ? haut.height : Math.round(gridUnit * 1.6);
-// Venant de la barre des tâches Classique (pas de barre du haut à menu global) : hauteur d'un dock
+// Barre de menus, comme sur le Mac : menu de l'ourson, nom de l'application en gras, ses menus ; à droite la
+// zone de notification (batterie, Wi-Fi…), la loupe de recherche, le Centre de contrôle et « mer. 17 déc. 09:41 ».
+// Elle est transparente sur le bureau (style Plasma Mac) : opacité adaptative pour qu'elle se teinte quand une
+// fenêtre la touche.
+var hH = Math.round(gridUnit * 1.5);
 var depuisClassique = !haut || !aWidget(haut, ["org.kde.plasma.appmenu"]);
 if (haut) haut.remove();
 var h = new Panel;
 h.location = "top";
 h.height = hH;
 try { h.floating = false; } catch (e) {}
+try { h.opacity = "adaptive"; } catch (e) {}
 if ("%PLACE%" == "gauche") h.addWidget("%MENU%");
+h.addWidget("org.nounoursos.appli");
 h.addWidget("org.kde.plasma.appmenu");
 h.addWidget("org.kde.plasma.panelspacer");
 if ("%PLACE%" == "centre") { h.addWidget("%MENU%"); h.addWidget("org.kde.plasma.panelspacer"); }
-h.addWidget("org.nounoursos.controle");
 h.addWidget("org.kde.plasma.systemtray");
-horloge(h, true);
+h.addWidget("org.nounoursos.recherche");
+h.addWidget("org.nounoursos.controle");
+horloge(h, true, false, "ddd d MMM");
 if ("%PLACE%" == "droite") h.addWidget("%MENU%");
 
-// Dock : lanceur, applications épinglées, corbeille
+// Dock : Fichiers, lanceur, applications épinglées ; un trait ; Téléchargements (en pile) et Corbeille
 var liste = dock ? lanceurs(dock, %TACHES%) : %TACHES%;
-var dH = (dock && !depuisClassique) ? dock.height : Math.round(gridUnit * 3.2);
+if (liste.indexOf("%LANCEUR_TACHE%") < 0) {
+    var i = liste.indexOf("applications:org.kde.dolphin.desktop");
+    liste.splice(i >= 0 ? i + 1 : 0, 0, "%LANCEUR_TACHE%");
+}
+var dH = (dock && !depuisClassique) ? dock.height : Math.round(gridUnit * 3.4);
 var cache = "dodgewindows";
 if (dock) { try { cache = dock.hiding; } catch (e) {} dock.remove(); }
 var d = new Panel;
@@ -133,13 +169,32 @@ try { d.alignment = "center"; } catch (e) {}
 try { d.lengthMode = "fit"; } catch (e) {}
 try { d.floating = true; } catch (e) {}
 try { d.hiding = cache; } catch (e) {}
-ajouterLanceur(d);
 var t = ajouterTaches(d, liste, false);
-t.writeConfig("iconSpacing", 2);
+t.writeConfig("iconSpacing", 1);
 t.writeConfig("groupedTaskVisualization", 1);
 t.writeConfig("interactiveMute", true);
-d.addWidget("org.kde.plasma.marginsseparator");
+t.writeConfig("indicateAudioStreams", true);
+d.addWidget("org.nounoursos.separateur");
+if ("%TELECHARGEMENTS%" != "") {
+    var pile = d.addWidget("org.kde.plasma.folder");
+    pile.currentConfigGroup = ["General"];
+    pile.writeConfig("url", "%TELECHARGEMENTS%");
+    pile.writeConfig("sortMode", 6);           // les plus récents d'abord, comme une pile du Mac
+    pile.writeConfig("arrangement", 0);
+}
 d.addWidget("org.kde.plasma.trash");
+
+// Bureau : calendrier du mois et horloge à aiguilles en haut à gauche, sous la barre de menus
+desktops().forEach(function (b) {
+    var deja = b.widgets().some(function (w) { return %WIDGETS_MAC%.indexOf(w.type) >= 0; });
+    if (deja) return;
+    var u = gridUnit, x = Math.round(u), y = Math.round(u * 2.6), c = Math.round(u * 9);
+    %WIDGETS_MAC%.forEach(function (type, k) {
+        var w = b.addWidget(type, x + k * (c + Math.round(u * 0.9)), y, c, c);
+        w.currentConfigGroup = ["General"];
+        w.writeConfig("poseParMac", true);
+    });
+});
 print("ok");
 """
 
@@ -152,8 +207,9 @@ panels().forEach(function (p) {
     if (p.location == "bottom" && aWidget(p, ["org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"])) vieille = p;
     else if (p.location == "top" && aWidget(p, ["org.kde.plasma.appmenu"])) p.remove();
 });
-var liste = vieille ? lanceurs(vieille, %TACHES%) : %TACHES%;
+var liste = sansLanceurMac(vieille ? lanceurs(vieille, %TACHES%) : %TACHES%);
 if (vieille) vieille.remove();
+retirerWidgetsMac();
 var p = new Panel;
 p.location = "bottom";
 p.height = Math.round(gridUnit * 3);
@@ -193,11 +249,24 @@ def disposition():
     return d if d in DISPOSITIONS else "classique"
 
 
+def telechargements():
+    """URL du dossier Téléchargements (xdg-user-dir), ou "" s'il n'existe pas."""
+    try:
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        d = ""
+    if not d or d == os.path.expanduser("~") or not os.path.isdir(d):
+        return ""
+    return "file://" + d.replace("\\", "").replace('"', "")
+
+
 def script(dispo, menu="ourson", place="gauche"):
     corps = {"mac": MAC, "galet": GALET}.get(dispo, CLASSIQUE)
     taches = json.dumps(TACHES_MAC if dispo == "mac" else TACHES_CLASSIQUE)
     return (COMMUN + corps).replace("%MENU%", MENUS[menu]).replace("%PLACE%", place) \
-        .replace("%TACHES%", taches).replace("%LANCEUR%", LANCEUR)
+        .replace("%TACHES%", taches).replace("%LANCEUR_TACHE%", LANCEUR_TACHE).replace("%LANCEUR%", LANCEUR) \
+        .replace("%WIDGETS_MAC%", json.dumps(WIDGETS_MAC)) \
+        .replace("%TELECHARGEMENTS%", telechargements() if dispo == "mac" else "")
 
 
 def executer(js):

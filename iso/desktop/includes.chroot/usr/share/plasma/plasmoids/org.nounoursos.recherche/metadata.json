@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "NounoursCorp" } ],
+        "Category": "Utilities",
+        "Description": "Loupe qui ouvre la recherche NounoursOS (Alt+Espace)",
+        "Icon": "search",
+        "Id": "org.nounoursos.recherche",
+        "License": "GPL-2.0-or-later",
+        "Name": "Recherche",
+        "Version": "1.0",
+        "Website": "https://nounourscorp.fr"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

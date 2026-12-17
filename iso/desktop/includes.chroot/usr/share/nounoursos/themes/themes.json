@@ -390,7 +390,7 @@
   {
     "id": "mac",
     "nom": "Mac",
-    "desc": "L'esprit du Mac : barre de menus en haut, dock en verre, feux tricolores à gauche, fenêtres unifiées, effet génie, icônes en squircle et fond clair le jour, sombre le soir.",
+    "desc": "L'esprit du Mac : barre de menus transparente avec le nom de l'application, dock en verre avec ses points sous les applications ouvertes, Téléchargements et Corbeille, calendrier et horloge à aiguilles sur le bureau, feux tricolores, effet génie et baie au coucher du soleil, de nuit le soir.",
     "modes": [
       "clair",
       "sombre"
@@ -461,7 +461,7 @@
   {
     "id": "galet",
     "nom": "Galet",
-    "desc": "Tout en douceur, dans l'esprit des téléphones Samsung (One UI) : fenêtres et menus très arrondis, titres en gras, grandes tuiles, icônes rondes en dégradé et fond lavande, sombre le soir.",
+    "desc": "Blanc et tout en douceur, comme les téléphones Samsung (One UI) : cartes blanches sur fond gris perle, bleu Samsung, fenêtres et menus très arrondis, titres en gras, barre en pilule et icônes rondes. Le soir, noir profond aux cartes grises.",
     "modes": [
       "clair",
       "sombre"
@@ -500,30 +500,30 @@
     },
     "fond": "/usr/share/wallpapers/NounoursOS-Theme-Galet",
     "accent": {
-      "clair": "#5468F0",
-      "sombre": "#7D8EFF"
+      "clair": "#2D7FF9",
+      "sombre": "#4A94FF"
     },
     "palettes": {
       "clair": {
-        "fenetre": "#F2F1F8",
+        "fenetre": "#F6F6F8",
         "vue": "#FFFFFF",
         "bouton": "#FFFFFF",
-        "entete": "#F2F1F8",
-        "texte": "#18171F",
-        "doux": "#767588",
-        "accent": "#5468F0",
-        "lien": "#3D51D6",
+        "entete": "#F6F6F8",
+        "texte": "#111114",
+        "doux": "#7B7B83",
+        "accent": "#2D7FF9",
+        "lien": "#1C6AE0",
         "selection_texte": "#FFFFFF"
       },
       "sombre": {
-        "fenetre": "#16161C",
-        "vue": "#0D0D12",
-        "bouton": "#26252F",
-        "entete": "#16161C",
-        "texte": "#F1F0F7",
-        "doux": "#9C9BAE",
-        "accent": "#7D8EFF",
-        "lien": "#9AA7FF",
+        "fenetre": "#000000",
+        "vue": "#17171A",
+        "bouton": "#26262A",
+        "entete": "#000000",
+        "texte": "#FAFAFC",
+        "doux": "#9D9DA5",
+        "accent": "#4A94FF",
+        "lien": "#79AFFF",
         "selection_texte": "#FFFFFF"
       }
     }

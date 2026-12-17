@@ -31,10 +31,14 @@ PlasmoidItem {
         Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
+        // Dans une barre en haut de l'écran (disposition Mac) : ourson d'une seule couleur, comme la pomme
+        readonly property bool enHaut: Plasmoid.location === PlasmaCore.Types.TopEdge
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height) * 0.86; height: width
-            source: "nounoursos"
+            width: Math.min(parent.width, parent.height) * (parent.enHaut ? 0.7 : 0.86); height: width
+            source: parent.enHaut ? "nounoursos-symbolic" : "nounoursos"
+            isMask: parent.enHaut
+            color: Kirigami.Theme.textColor
             active: parent.containsMouse || root.expanded
         }
     }
