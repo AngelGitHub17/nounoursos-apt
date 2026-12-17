@@ -113,6 +113,12 @@ def generer():
                         "tooltip_blur_radius": "10", "menu_shadow_depth": "12", "dialog_button_layout": "1",
                         "transient_scrollbar": "true", "transient_groove": "true", "scroll_width": "10",
                         "merge_menubar_with_toolbar": "true", "toolbutton_style": "0"}
+        elif "Galet" in nom:
+            # Thème Galet : menus flottants floutés et bien arrondis par leur ombre, barres de défilement fines
+            # qui n'apparaissent qu'au survol, boutons de dialogue « Annuler » puis « OK » à droite
+            reglages = {"popup_blurring": "true", "reduce_menu_opacity": "10", "menu_blur_radius": "14",
+                        "tooltip_blur_radius": "10", "menu_shadow_depth": "14", "transient_scrollbar": "true",
+                        "transient_groove": "true", "scroll_width": "8", "dialog_button_layout": "1"}
         if reglages:
             for k, v in reglages.items():
                 kv = re.sub(rf"^{k}=.*$", f"{k}={v}", kv, flags=re.M) if re.search(rf"^{k}=", kv, re.M) \

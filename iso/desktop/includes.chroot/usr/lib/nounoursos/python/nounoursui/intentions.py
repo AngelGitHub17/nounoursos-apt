@@ -357,11 +357,15 @@ def comprendre(phrase, catalogue=None):
         return Reponse("Mode avion " + ("activé." if v else "désactivé."),
                        ["nmcli", "radio", "all", "off" if v else "on"])
 
-    # 4.0 : changer de thème (« thème Mac », « comme un Mac », « mets le thème néon »)
-    m = re.search(r"\btheme (origami|verre|neon|retro|papier|foret|contraste|mac)\b", n) or \
-        re.search(r"\b(?:facon|comme un|style|look|esprit) (mac)\b", n)
+    # 4.0 : changer de thème (« thème Mac », « comme un Mac », « mets le thème néon ») ;
+    # 4.1 : thème Galet (« thème galet », « comme un Samsung », « façon One UI »)
+    m = re.search(r"\btheme (origami|verre|neon|retro|papier|foret|contraste|mac|galet)\b", n) or \
+        re.search(r"\b(?:facon|comme un|style|look|esprit) (mac|samsung|one ?ui)\b", n) or \
+        re.search(r"\btheme (samsung|one ?ui)\b", n)
     if m:
         ident = m.group(1)
+        if ident not in ("origami", "verre", "neon", "retro", "papier", "foret", "contraste", "mac"):
+            ident = "galet"
         noms = {"neon": "Néon", "retro": "Rétro", "foret": "Forêt", "contraste": "Contraste élevé"}
         return Reponse(f"Thème {noms.get(ident, ident.capitalize())} appliqué.",
                        ["nounoursos-theme", "appliquer", ident])

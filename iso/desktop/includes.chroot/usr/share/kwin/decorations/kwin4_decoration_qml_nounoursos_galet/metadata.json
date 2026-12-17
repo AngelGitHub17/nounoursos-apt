@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Authors": [{ "Name": "NounoursCorp" }],
+        "Category": "",
+        "Description": "Fenêtres Galet : coins très arrondis, barre de titre fondue dans la fenêtre, titre en gras à gauche, boutons ronds à droite",
+        "Id": "kwin4_decoration_qml_nounoursos_galet",
+        "License": "GPL-2.0-or-later",
+        "Name": "NounoursOS Galet",
+        "Version": "4.1"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

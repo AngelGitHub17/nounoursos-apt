@@ -406,6 +406,14 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       `[Icons] Theme`, plasmarc `[Theme] name`, `QT_QUICK_CONTROLS_STYLE=org.kde.desktop`, fond `KSvg.FrameSvgItem
       dialogs/background`. `nounoursos-theme appliquer` bloque hors d'une vraie session Plasma
 
+- [x] Thème Galet (esprit One UI, `themes.py` id `galet`) : schémas `NounoursOSGalet{Clair,Sombre}`, fond en ruban lavande
+      (`fond_galet`, `images_dark`), style Plasma `nounoursos-galet` (`ELEMENTS_GALET` : rayons 24–28, presque opaque),
+      Kvantum (branche « Galet » de `kvantum.py`), décoration `kwin4_decoration_qml_nounoursos_galet` (rayon 18, titre gras
+      à gauche, boutons ronds 28 px, fermer rouge au survol ; testée sous kwin_x11), pack d'icônes `NounoursOS-Icones-Galet`
+      (squircle n=3,6, dégradé diagonal), intention « thème galet », « comme un Samsung », « façon One UI »
+- [x] Paramètres › Wi-Fi : barres de signal dessinées (`_icone_signal`, cadenas), réseau connecté en tête, plus de ligne
+      « Réseau actuel » ni de bande vide sous « Partager ce réseau »
+
 ### À faire
 - [ ] NounoursNT : publier dès qu'un commit de LiberNT démarre. Au 24/11/2026, `master` (853cdc5a42b) plante
       au démarrage dans QEMU, **avec ou sans rebaptême** (journal série : KiInitializeXStateConfiguration pour

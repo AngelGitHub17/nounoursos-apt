@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NounoursCorp"
+            }
+        ],
+        "Id": "nounoursos-galet",
+        "Name": "NounoursOS Galet",
+        "Description": "Barre, menus et widgets en cartes très arrondies, presque opaques, à l'ombre diffuse",
+        "License": "CC-BY-SA-4.0",
+        "Version": "2.2",
+        "Website": "https://nounourscorp.fr/"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -879,10 +879,10 @@ class Settings(QMainWindow):
         tog = Toggle(on)
         tog.toggled.connect(lambda v: spawn(["nmcli", "radio", "wifi", "on" if v else "off"]))
         card = Card()
-        card.add(SettingRow("Wi-Fi", None, tog, tile_icon("network-wireless", BLUE, 30, "W")))
-        cur = self._current_wifi()
-        card.add(SettingRow(cur or "Non connecté", "Réseau actuel" if cur else
-                            "Choisissez un réseau ci-dessous", None))
+        cur = self._current_wifi() if on else ""
+        etat = (f"Connecté à « {cur} »" if cur else "Non connecté : choisissez un réseau ci-dessous") if on \
+            else "Désactivé"
+        card.add(SettingRow("Wi-Fi", etat, tog, tile_icon("network-wireless", BLUE, 30, "W")))
         pg.body.addWidget(card)
         if cur or DEMO:
             # Partager le réseau : un code QR à scanner avec l'appareil photo d'un téléphone
@@ -896,24 +896,32 @@ class Settings(QMainWindow):
             partage.add(SettingRow("Partager ce réseau", "Un code QR à scanner avec l'appareil photo d'un iPhone "
                                    "ou d'un téléphone Android : il se connecte sans taper le mot de passe.", b,
                                    tile_icon("view-barcode-qr", BLUE, 30, "Q")))
+            # Le code s'ajoute sous la ligne, sans filet : rien ne reste visible tant qu'il est masqué
             boite = QWidget()
             bl = QVBoxLayout(boite)
-            bl.setContentsMargins(16, 4, 16, 12)
+            bl.setContentsMargins(16, 4, 16, 14)
             bl.addWidget(self.wifi_qr, 0, Qt.AlignmentFlag.AlignHCenter)
             bl.addWidget(self.wifi_mdp, 0, Qt.AlignmentFlag.AlignHCenter)
-            partage.add(boite)
+            boite.hide()
+            partage.lay.addWidget(boite)
+            self.wifi_partage_boite = boite
             self.wifi_partage_bouton = b
             pg.body.addWidget(partage)
 
         pg.body.addWidget(label("RÉSEAUX DISPONIBLES", "section"))
         nets = Card()
-        found = self._wifi_list()
-        if not found:
-            nets.add(SettingRow("Aucun réseau détecté", "Le Wi-Fi est peut-être désactivé.", None))
+        found = self._wifi_list() if on else []
+        # Le réseau actuel en tête de liste
+        found.sort(key=lambda n: n[0] != cur)
+        if not on:
+            nets.add(SettingRow("Wi-Fi désactivé", "Activez le Wi-Fi pour voir les réseaux autour de vous.", None))
+        elif not found:
+            nets.add(SettingRow("Aucun réseau détecté", "Aucun point d'accès à portée pour l'instant.", None))
         for ssid, signal, secure in found[:8]:
-            bars = "▂▄▆█"[: max(1, min(4, int(signal) // 25 + 1))]
-            r = SettingRow(ssid, ("Sécurisé · " if secure else "Ouvert · ") + f"signal {signal} %",
-                           label(bars, "sub"), chevron=True)
+            sig = int(signal) if str(signal).isdigit() else 0
+            r = SettingRow(ssid, ("Connecté · " if ssid == cur else "") +
+                           ("Sécurisé" if secure else "Ouvert") + f" · signal {sig} %",
+                           self._icone_signal(sig, secure, ssid == cur), chevron=True)
             r.clicked.connect(lambda: self.open_inline("kcm_networkmanagement", "Réseau", "preferences-system-network"))
             nets.add(r)
         pg.body.addWidget(nets)
@@ -924,6 +932,39 @@ class Settings(QMainWindow):
                                                           "preferences-system-network")),
                           0, Qt.AlignmentFlag.AlignLeft)
         return finish(pg)
+
+    def _icone_signal(self, signal, securise, connecte):
+        """Barres de signal dessinées (les caractères ▂▄▆█ n'ont ni la même largeur ni la même
+        ligne de base selon la police) + petit cadenas si le réseau est protégé."""
+        c = colors()
+        plein = QApplication.palette().highlight().color() if connecte else QColor(c["text"])
+        vide = QColor(c["text"])
+        vide.setAlphaF(0.18)
+        n = max(1, min(4, (signal + 12) // 25))
+        dpr = QApplication.instance().devicePixelRatio() if QApplication.instance() else 1
+        lw, h = 34, 18
+        pix = QPixmap(int(lw * dpr), int(h * dpr))
+        pix.setDevicePixelRatio(dpr)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        for i in range(4):
+            bh = 5 + i * 4
+            p.setBrush(plein if i < n else vide)
+            p.drawRoundedRect(QRectF(14 + i * 5, h - 1 - bh, 3.4, bh), 1.5, 1.5)
+        if securise:
+            p.setBrush(QColor(c["sub"]))
+            p.drawRoundedRect(QRectF(1, 9, 9, 7), 1.5, 1.5)
+            from PyQt6.QtGui import QPen
+            p.setPen(QPen(QColor(c["sub"]), 1.4))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawArc(QRectF(2.6, 4.5, 5.8, 8), 0, 180 * 16)
+        p.end()
+        lab = QLabel()
+        lab.setPixmap(pix)
+        lab.setToolTip(f"Signal {signal} %" + (" · protégé par un mot de passe" if securise else ""))
+        return lab
 
     def _current_wifi(self):
         if DEMO:
@@ -3379,7 +3420,8 @@ class Settings(QMainWindow):
         return (d["SSID"], d.get("Security", ""), d.get("Password", "")) if d.get("SSID") else None
 
     def _wifi_partager(self):
-        if self.wifi_qr.isVisible():
+        if self.wifi_partage_boite.isVisible():
+            self.wifi_partage_boite.hide()
             self.wifi_qr.hide()
             self.wifi_mdp.hide()
             self.wifi_partage_bouton.setText("Afficher le code")
@@ -3388,6 +3430,7 @@ class Settings(QMainWindow):
         if not info:
             self.wifi_mdp.setText("Mot de passe illisible : ouvrez les réglages réseau avancés.")
             self.wifi_mdp.show()
+            self.wifi_partage_boite.show()
             return
         nom, securite, mdp = info
 
@@ -3400,6 +3443,7 @@ class Settings(QMainWindow):
             self.wifi_qr.show()
         self.wifi_mdp.setText(f"{nom} · mot de passe : {mdp}" if mdp else f"{nom} · réseau ouvert")
         self.wifi_mdp.show()
+        self.wifi_partage_boite.show()
         self.wifi_partage_bouton.setText("Masquer")
 
     def _pa_qr(self, texte, taille=150):

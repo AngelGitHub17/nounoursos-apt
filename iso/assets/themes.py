@@ -118,6 +118,22 @@ THEMES = [
      "plasma": "nounoursos-mac", "disposition": "mac", "boutons": ["XIA", ""],
      "effets": {"flou": 12, "transparence": False, "gelee": False, "animations": 1.0, "lampe": True},
      "fond_sombre": True},
+    {"id": "galet", "nom": "Galet", "desc": "Tout en douceur, dans l'esprit des téléphones Samsung (One UI) : fenêtres "
+     "et menus très arrondis, titres en gras, grandes tuiles, icônes rondes en dégradé et fond lavande, sombre le soir.",
+     "modes": ["clair", "sombre"],
+     "palettes": {
+         "clair": {"fenetre": "#F2F1F8", "vue": "#FFFFFF", "bouton": "#FFFFFF", "entete": "#F2F1F8",
+                   "texte": "#18171F", "doux": "#767588", "accent": "#5468F0", "lien": "#3D51D6",
+                   "selection_texte": "#FFFFFF"},
+         "sombre": {"fenetre": "#16161C", "vue": "#0D0D12", "bouton": "#26252F", "entete": "#16161C",
+                    "texte": "#F1F0F7", "doux": "#9C9BAE", "accent": "#7D8EFF", "lien": "#9AA7FF",
+                    "selection_texte": "#FFFFFF"}},
+     "style": "NounoursOS", "deco": "nounoursos_galet",
+     "icones": {"clair": "NounoursOS-Icones-Galet", "sombre": "NounoursOS-Icones-Galet-Sombre"},
+     "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
+     "plasma": "nounoursos-galet", "boutons": ["M", "IAX"],
+     "effets": {"flou": 10, "transparence": False, "gelee": False, "animations": 1.0},
+     "fond_sombre": True},
 ]
 
 
@@ -334,7 +350,44 @@ def fond_mac(mode="clair"):
     return _svg("".join(c))
 
 
-FONDS = {"mac": fond_mac, "verre": fond_verre, "neon": fond_neon, "retro": fond_retro, "papier": fond_papier, "foret": fond_foret,
+def fond_galet(mode="clair"):
+    """Grand ruban lavande qui s'enroule en S sur un ciel violet doux, avec des halos roses et bleus
+    (dessin original). Jour : pastel lumineux ; nuit : indigo profond."""
+    nuit = mode == "sombre"
+    ciel = ("#120F2A", "#241B4D", "#2E1F55") if nuit else ("#B9A8F0", "#CDB8F2", "#E9C9EC")
+    halos = ((("#5A3FD1", 300, 250, 520), ("#B0408F", 1550, 950, 480), ("#2C3FA8", 1500, 150, 420)) if nuit else
+             (("#8E7BF0", 300, 250, 520), ("#F4B2D8", 1550, 950, 480), ("#9DB4FF", 1500, 150, 420)))
+    ruban = (("#3B2C8F", "#6A4BD8", "#9A5BC9"), ("#2A2170", "#4E37B5", "#7C4FC4")) if nuit else \
+            (("#7E63E8", "#A58CF5", "#E7B7EC"), ("#6A52D9", "#9277EE", "#D3A6EE"))
+    c = [f'<defs><linearGradient id="ciel" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="{ciel[0]}"/>'
+         f'<stop offset="0.6" stop-color="{ciel[1]}"/><stop offset="1" stop-color="{ciel[2]}"/></linearGradient>'
+         '<filter id="flou" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="110"/></filter>']
+    for i, cols in enumerate(ruban):
+        c.append(f'<linearGradient id="r{i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{cols[0]}"/>'
+                 f'<stop offset="0.55" stop-color="{cols[1]}"/><stop offset="1" stop-color="{cols[2]}"/></linearGradient>')
+    c.append('<linearGradient id="lumiere" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" '
+             'stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.32"/><stop offset="1" '
+             'stop-color="#fff" stop-opacity="0"/></linearGradient></defs>')
+    c.append(f'<rect width="{W}" height="{H}" fill="url(#ciel)"/><g filter="url(#flou)">')
+    for col, x, y, r in halos:
+        c.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{col}" opacity="0.75"/>')
+    c.append("</g>")
+    # Ruban en S : deux grandes bandes courbes qui se croisent au centre de l'écran
+    c.append(f'<path d="M{W * 0.18:.0f} {-60} C {W * 0.02:.0f} {H * 0.45:.0f} {W * 0.55:.0f} {H * 0.38:.0f} '
+             f'{W * 0.62:.0f} {H * 0.62:.0f} S {W * 0.40:.0f} {H + 80:.0f} {W * 0.30:.0f} {H + 80} '
+             f'L{W * 0.58:.0f} {H + 80} C {W * 0.80:.0f} {H * 0.95:.0f} {W * 0.86:.0f} {H * 0.55:.0f} '
+             f'{W * 0.66:.0f} {H * 0.36:.0f} S {W * 0.30:.0f} {H * 0.12:.0f} {W * 0.46:.0f} {-60} Z" fill="url(#r0)" '
+             f'opacity="0.92"/>')
+    c.append(f'<path d="M{W + 60} {H * 0.18:.0f} C {W * 0.80:.0f} {H * 0.10:.0f} {W * 0.62:.0f} {H * 0.38:.0f} '
+             f'{W * 0.74:.0f} {H * 0.58:.0f} S {W + 40:.0f} {H * 0.78:.0f} {W + 60} {H * 0.92:.0f} Z" fill="url(#r1)" '
+             f'opacity="0.70"/>')
+    c.append(f'<path d="M{W * 0.18:.0f} {-60} C {W * 0.02:.0f} {H * 0.45:.0f} {W * 0.55:.0f} {H * 0.38:.0f} '
+             f'{W * 0.62:.0f} {H * 0.62:.0f} S {W * 0.40:.0f} {H + 80:.0f} {W * 0.30:.0f} {H + 80}" fill="none" '
+             f'stroke="url(#lumiere)" stroke-width="3"/>')
+    return _svg("".join(c))
+
+
+FONDS = {"galet": fond_galet, "mac": fond_mac, "verre": fond_verre, "neon": fond_neon, "retro": fond_retro, "papier": fond_papier, "foret": fond_foret,
          "contraste": lambda: fond_contraste("sombre")}
 
 
@@ -371,6 +424,8 @@ def apercu(theme, fond_png, palette):
     rx = 0 if theme["id"] == "retro" else 6
     if theme.get("disposition") == "mac":
         return apercu_mac(img, p)
+    if theme["id"] == "galet":
+        return apercu_galet(img, p)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 200">'
            f'<image width="320" height="200" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,{img}"/>'
            f'<rect x="0" y="186" width="320" height="14" fill="{p["fenetre"]}" opacity="0.92"/>'
@@ -419,6 +474,32 @@ def apercu_mac(img, p):
            f'<rect x="104" y="179" width="112" height="21" rx="7" fill="#FFFFFF" opacity="0.42" stroke="#FFFFFF" '
            f'stroke-opacity="0.6"/>{dock}</svg>')
     rendre(svg, os.path.join(SORTIE, "apercus", "mac.png"), 320, 200)
+
+
+def apercu_galet(img, p):
+    """Aperçu du thème Galet : grande fenêtre très arrondie au titre gras, cartes blanches, barre en bas."""
+    icones = "".join(f'<rect x="{118 + i * 17}" y="184" width="13" height="13" rx="5" fill="{c}"/>'
+                     for i, c in enumerate(("#5468F0", "#2EC4B6", "#F59E0B", "#8B5CF6", "#EF5DA8")))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 200">'
+           f'<image width="320" height="200" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,{img}"/>'
+           f'<g transform="translate(50 22)"><rect width="220" height="146" rx="16" fill="{p["fenetre"]}" '
+           f'stroke="#000" stroke-opacity="0.10"/>'
+           f'<rect x="14" y="10" width="58" height="8" rx="4" fill="{p["texte"]}" opacity="0.85"/>'
+           f'<circle cx="182" cy="14" r="3" fill="{p["doux"]}"/><circle cx="194" cy="14" r="3" fill="{p["doux"]}"/>'
+           f'<circle cx="206" cy="14" r="3" fill="{p["doux"]}"/>'
+           f'<rect x="12" y="30" width="196" height="40" rx="14" fill="{p["vue"]}"/>'
+           f'<circle cx="32" cy="50" r="9" fill="{p["accent"]}"/>'
+           f'<rect x="48" y="43" width="70" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
+           f'<rect x="48" y="53" width="100" height="5" rx="2.5" fill="{p["doux"]}"/>'
+           f'<rect x="176" y="44" width="22" height="12" rx="6" fill="{p["accent"]}"/>'
+           f'<rect x="12" y="78" width="95" height="56" rx="14" fill="{p["vue"]}"/>'
+           f'<rect x="113" y="78" width="95" height="56" rx="14" fill="{p["accent"]}"/>'
+           f'<rect x="22" y="90" width="40" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
+           f'<rect x="123" y="90" width="40" height="6" rx="3" fill="#fff"/>'
+           f'<rect x="22" y="116" width="70" height="8" rx="4" fill="{p["doux"]}" opacity="0.5"/></g>'
+           f'<rect x="108" y="179" width="104" height="21" rx="10.5" fill="{p["fenetre"]}" opacity="0.88"/>'
+           f'{icones}</svg>')
+    rendre(svg, os.path.join(SORTIE, "apercus", "galet.png"), 320, 200)
 
 
 ORIGAMI = {"fenetre": "#F6EFE6", "vue": "#FFFBF6", "bouton": "#FBF5EE", "entete": "#EDE2D4", "texte": "#2A1F33",

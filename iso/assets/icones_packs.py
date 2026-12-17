@@ -9,6 +9,8 @@
   Rétro      pixels francs sur bouton biseauté gris, comme les vieux PC
   Contraste  noir, bord blanc épais, pictogramme blanc et jaune, très lisible
   Mac        squircle en dégradé vertical, pictogramme blanc, dossiers bleu ciel, pages blanches à coin plié
+  Galet      squircle très rond en dégradé diagonal, reflet doux en haut, dossiers lavande à onglet en pilule,
+             documents blancs arrondis à pastille de couleur
 
 Chaque pack dessine les icônes les plus visibles (applications NounoursOS et KDE renommées, réglages,
 dossiers, disques, types de fichiers, catégories du menu) et hérite de Papirus pour tout le reste.
@@ -488,8 +490,57 @@ class Mac:
         return svg(out + place(picto(glyphe, c), 18, 24, 28))
 
 
+class Galet:
+    """Icônes Galet : squircle plus rond que celui du Mac (n = 3,6), dégradé en diagonale du clair (en haut à
+    gauche) au profond, reflet doux en haut et pictogramme blanc un peu plus gras ; couleurs vives et un peu
+    pastel, comme les interfaces de téléphone très arrondies."""
+    nom, desc = "Galet", "Squircles très ronds en dégradé, dossiers lavande à onglet en pilule"
+    FORME = squircle(5, 5, 54, n=3.6)
+    OMBRE = squircle(5.5, 6.8, 53, n=3.6)
+    REFLET = squircle(11, 7, 42, n=3.6)
+    LAVANDE, LAVANDE_DOS = "#8E9BF5", "#6E79E0"
+
+    def _couleur(self, couleur):
+        hh, ll, ss = colorsys.rgb_to_hls(*rgb(couleur))
+        if ss < 0.15:
+            return "#8B8FA3"
+        return hexa(colorsys.hls_to_rgb(hh, min(0.62, max(0.50, ll + 0.04)), min(0.92, max(0.62, ss))))
+
+    def tuile(self, couleur, glyphe, _nom):
+        c = self._couleur(couleur)
+        haut, bas = nuance(c, dl=0.14), nuance(c, dl=-0.08)
+        defs = (f'<linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{haut}"/>'
+                f'<stop offset="1" stop-color="{bas}"/></linearGradient>'
+                '<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" '
+                'stop-opacity="0.30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
+        out = (f'<path d="{self.OMBRE}" fill="#000" opacity="0.12"/>'
+               f'<path d="{self.FORME}" fill="url(#d)"/>'
+               f'<path d="{self.REFLET}" transform="translate(0 -1) scale(1 0.55) translate(0 6)" fill="url(#r)"/>')
+        return svg(out + place(picto(glyphe, "#fff", largeur=2.3), 15, 15, 34), defs)
+
+    def dossier(self, embleme, _nom):
+        defs = (f'<linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B3BDFB"/>'
+                f'<stop offset="1" stop-color="{self.LAVANDE}"/></linearGradient>')
+        out = (f'<rect x="7" y="11" width="22" height="10" rx="5" fill="{self.LAVANDE_DOS}"/>'
+               f'<rect x="5" y="15" width="54" height="40" rx="12" fill="{self.LAVANDE_DOS}"/>'
+               f'<rect x="5" y="21" width="54" height="34" rx="12" fill="url(#d)"/>'
+               f'<path d="M14 25.5h36" stroke="#fff" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>')
+        if embleme:
+            out += place(picto(embleme, "#fff", largeur=2.3), 22, 28, 20)
+        return svg(out, defs)
+
+    def page(self, couleur, glyphe, _nom):
+        c = self._couleur(couleur)
+        out = (f'<rect x="12" y="6" width="40" height="54" rx="10" fill="#000" opacity="0.10" transform="translate(0 1.5)"/>'
+               f'<rect x="12" y="5" width="40" height="54" rx="10" fill="#FFFFFF"/>'
+               f'<rect x="12" y="5" width="40" height="54" rx="10" fill="none" stroke="#000" stroke-opacity="0.10" stroke-width="0.9"/>'
+               f'<rect x="19" y="22" width="26" height="26" rx="9" fill="{c}"/>'
+               f'<rect x="19" y="12" width="16" height="3" rx="1.5" fill="#C7CAD6"/>')
+        return svg(out + place(picto(glyphe, "#fff", largeur=2.4), 23, 26, 18))
+
+
 PACKS = {"Origami": Origami(), "Verre": Verre(), "Neon": Neon(), "Papier": Papier(), "Foret": Foret(),
-         "Retro": Retro(), "Contraste": Contraste(), "Mac": Mac()}
+         "Retro": Retro(), "Contraste": Contraste(), "Mac": Mac(), "Galet": Galet()}
 # Base des icônes non dessinées, en clair et en sombre
 HERITAGE = {"Contraste": ("breeze", "breeze-dark")}
 CONTEXTES = {"apps": "Applications", "categories": "Categories", "devices": "Devices", "places": "Places",

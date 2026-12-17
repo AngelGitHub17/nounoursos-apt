@@ -182,6 +182,16 @@ ELEMENTS_MAC = {
 }
 
 
+# Galet : grands rayons, matière presque opaque (cartes pleines plutôt que verre), ombre large et diffuse ;
+# la barre et les widgets du bureau sont des pilules et des cartes très arrondies
+ELEMENTS_GALET = {
+    "dialogs/background.svg": (24, (12, 12, 12, 12), 0.90, 24),
+    "widgets/panel-background.svg": (24, (6, 12, 6, 12), 0.84, 14),
+    "widgets/tooltip.svg": (14, (8, 12, 8, 12), 0.94, 10),
+    "widgets/background.svg": (28, (18, 18, 18, 18), 0.74, 18),
+}
+
+
 def ecrire_style(sortie, ident, nom, desc, elements, verre, plasmarc, normal=None):
     for chemin, (r, marges, translucide, ombre) in elements.items():
         for sous, op in (("", normal or (0.62 if verre else 0.96)), ("translucent/", translucide), ("opaque/", 1.0)):
@@ -219,6 +229,12 @@ def generer():
                  "[ContrastEffect]\nenabled=true\ncontrast=0.2\nintensity=1.3\nsaturation=2.0\n\n"
                  "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.05\nsaturation=2.0\n\n"
                  "[AdaptiveTransparency]\nenabled=true\n", normal=0.78)
+    ecrire_style(SORTIE + "-galet", "nounoursos-galet", "NounoursOS Galet",
+                 "Barre, menus et widgets en cartes très arrondies, presque opaques, à l'ombre diffuse",
+                 ELEMENTS_GALET, False,
+                 "[ContrastEffect]\nenabled=true\ncontrast=0.2\nintensity=1.2\nsaturation=1.6\n\n"
+                 "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.0\nsaturation=1.6\n\n"
+                 "[AdaptiveTransparency]\nenabled=true\n", normal=0.97)
 
 
 if __name__ == "__main__":

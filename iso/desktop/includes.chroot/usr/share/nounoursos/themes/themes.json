@@ -311,5 +311,50 @@
       "clair": "#007AFF",
       "sombre": "#0A84FF"
     }
+  },
+  {
+    "id": "galet",
+    "nom": "Galet",
+    "desc": "Tout en douceur, dans l'esprit des téléphones Samsung (One UI) : fenêtres et menus très arrondis, titres en gras, grandes tuiles, icônes rondes en dégradé et fond lavande, sombre le soir.",
+    "modes": [
+      "clair",
+      "sombre"
+    ],
+    "style": "NounoursOS",
+    "deco": "nounoursos_galet",
+    "icones": {
+      "clair": "NounoursOS-Icones-Galet",
+      "sombre": "NounoursOS-Icones-Galet-Sombre"
+    },
+    "pointeur": [
+      "NounoursOS",
+      24
+    ],
+    "sons": "NounoursOS",
+    "police": [
+      "Inter",
+      10
+    ],
+    "effets": {
+      "flou": 10,
+      "transparence": false,
+      "gelee": false,
+      "animations": 1.0
+    },
+    "plasma": "nounoursos-galet",
+    "boutons": [
+      "M",
+      "IAX"
+    ],
+    "teintes": false,
+    "couleurs": {
+      "clair": "NounoursOSGaletClair",
+      "sombre": "NounoursOSGaletSombre"
+    },
+    "fond": "/usr/share/wallpapers/NounoursOS-Theme-Galet",
+    "accent": {
+      "clair": "#5468F0",
+      "sombre": "#7D8EFF"
+    }
   }
 ]
