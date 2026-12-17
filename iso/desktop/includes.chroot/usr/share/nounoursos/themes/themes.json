@@ -71,6 +71,30 @@
     "accent": {
       "clair": "#2E7DD7",
       "sombre": "#4EA3F2"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#E6EFF8",
+        "vue": "#F7FAFD",
+        "bouton": "#F2F7FC",
+        "entete": "#CFE0F2",
+        "texte": "#13263B",
+        "doux": "#5B6F86",
+        "accent": "#2E7DD7",
+        "lien": "#1F64B5",
+        "selection_texte": "#FFFFFF"
+      },
+      "sombre": {
+        "fenetre": "#152435",
+        "vue": "#0F1B29",
+        "bouton": "#1C2E43",
+        "entete": "#1A3049",
+        "texte": "#E6F0FA",
+        "doux": "#93A9C2",
+        "accent": "#4EA3F2",
+        "lien": "#7CBBF7",
+        "selection_texte": "#FFFFFF"
+      }
     }
   },
   {
@@ -107,6 +131,19 @@
     "fond": "/usr/share/wallpapers/NounoursOS-Theme-Neon",
     "accent": {
       "sombre": "#FF2BD6"
+    },
+    "palettes": {
+      "sombre": {
+        "fenetre": "#100C22",
+        "vue": "#0A0818",
+        "bouton": "#1A1435",
+        "entete": "#160F2E",
+        "texte": "#F2ECFF",
+        "doux": "#9C8FC4",
+        "accent": "#FF2BD6",
+        "lien": "#22E5FF",
+        "selection_texte": "#FFFFFF"
+      }
     }
   },
   {
@@ -143,6 +180,19 @@
     "fond": "/usr/share/wallpapers/NounoursOS-Theme-Retro",
     "accent": {
       "clair": "#3C79B6"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#E0DFDE",
+        "vue": "#FFFFFF",
+        "bouton": "#E8E7E6",
+        "entete": "#D3D1CF",
+        "texte": "#1F1C1B",
+        "doux": "#7F7A77",
+        "accent": "#3C79B6",
+        "lien": "#2A5F96",
+        "selection_texte": "#FFFFFF"
+      }
     }
   },
   {
@@ -183,6 +233,30 @@
     "accent": {
       "clair": "#3C6E71",
       "sombre": "#7FB3B6"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#F3EEE4",
+        "vue": "#FBF8F2",
+        "bouton": "#F7F3EB",
+        "entete": "#E9E2D4",
+        "texte": "#2B2A28",
+        "doux": "#7A746A",
+        "accent": "#3C6E71",
+        "lien": "#2F5A5D",
+        "selection_texte": "#FFFFFF"
+      },
+      "sombre": {
+        "fenetre": "#22211F",
+        "vue": "#1B1A18",
+        "bouton": "#2B2A27",
+        "entete": "#2A2825",
+        "texte": "#ECE6DA",
+        "doux": "#A49D90",
+        "accent": "#7FB3B6",
+        "lien": "#9CC8CA",
+        "selection_texte": "#101010"
+      }
     }
   },
   {
@@ -223,6 +297,30 @@
     "accent": {
       "clair": "#3F8E3C",
       "sombre": "#6CC06A"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#EAF1E8",
+        "vue": "#F7FAF5",
+        "bouton": "#F1F6EF",
+        "entete": "#D8E5D3",
+        "texte": "#1C2A1E",
+        "doux": "#62745F",
+        "accent": "#3F8E3C",
+        "lien": "#2F6F2D",
+        "selection_texte": "#FFFFFF"
+      },
+      "sombre": {
+        "fenetre": "#15201A",
+        "vue": "#101914",
+        "bouton": "#1C2A22",
+        "entete": "#1A2820",
+        "texte": "#E3EEE3",
+        "doux": "#93AA95",
+        "accent": "#6CC06A",
+        "lien": "#8ED98C",
+        "selection_texte": "#0B140D"
+      }
     }
   },
   {
@@ -263,6 +361,30 @@
     "accent": {
       "sombre": "#FFD400",
       "clair": "#0040A8"
+    },
+    "palettes": {
+      "sombre": {
+        "fenetre": "#000000",
+        "vue": "#000000",
+        "bouton": "#141414",
+        "entete": "#000000",
+        "texte": "#FFFFFF",
+        "doux": "#D0D0D0",
+        "accent": "#FFD400",
+        "lien": "#5CC8FF",
+        "selection_texte": "#000000"
+      },
+      "clair": {
+        "fenetre": "#FFFFFF",
+        "vue": "#FFFFFF",
+        "bouton": "#F0F0F0",
+        "entete": "#FFFFFF",
+        "texte": "#000000",
+        "doux": "#303030",
+        "accent": "#0040A8",
+        "lien": "#00307E",
+        "selection_texte": "#FFFFFF"
+      }
     }
   },
   {
@@ -310,6 +432,30 @@
     "accent": {
       "clair": "#007AFF",
       "sombre": "#0A84FF"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#ECECEC",
+        "vue": "#FFFFFF",
+        "bouton": "#FFFFFF",
+        "entete": "#E8E8E8",
+        "texte": "#1D1D1F",
+        "doux": "#86868B",
+        "accent": "#007AFF",
+        "lien": "#0068DA",
+        "selection_texte": "#FFFFFF"
+      },
+      "sombre": {
+        "fenetre": "#2A2A2C",
+        "vue": "#1E1E1E",
+        "bouton": "#3A3A3C",
+        "entete": "#2C2C2E",
+        "texte": "#F5F5F7",
+        "doux": "#98989D",
+        "accent": "#0A84FF",
+        "lien": "#409CFF",
+        "selection_texte": "#FFFFFF"
+      }
     }
   },
   {
@@ -342,6 +488,7 @@
       "animations": 1.0
     },
     "plasma": "nounoursos-galet",
+    "disposition": "galet",
     "boutons": [
       "M",
       "IAX"
@@ -355,6 +502,30 @@
     "accent": {
       "clair": "#5468F0",
       "sombre": "#7D8EFF"
+    },
+    "palettes": {
+      "clair": {
+        "fenetre": "#F2F1F8",
+        "vue": "#FFFFFF",
+        "bouton": "#FFFFFF",
+        "entete": "#F2F1F8",
+        "texte": "#18171F",
+        "doux": "#767588",
+        "accent": "#5468F0",
+        "lien": "#3D51D6",
+        "selection_texte": "#FFFFFF"
+      },
+      "sombre": {
+        "fenetre": "#16161C",
+        "vue": "#0D0D12",
+        "bouton": "#26252F",
+        "entete": "#16161C",
+        "texte": "#F1F0F7",
+        "doux": "#9C9BAE",
+        "accent": "#7D8EFF",
+        "lien": "#9AA7FF",
+        "selection_texte": "#FFFFFF"
+      }
     }
   }
 ]

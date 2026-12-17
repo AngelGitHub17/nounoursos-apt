@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QL
 from . import (label, button, logo_pixmap, Card, SettingRow, Toggle, ChoiceCard, Swatch,
                tile_icon, colors, stylesheet, spawn, root_helper, user_info, write_conf,
                apply_color_scheme, ACCENTS, HONEY, CONFIG_DIR, DEMO, LIGHT, DATA)
-from .parametres import window_preview, lnf_preview
+from .parametres import window_preview, lnf_preview, disposition_preview
 
 FLAG = os.path.join(CONFIG_DIR, "bienvenue-faite")
 RECOMMENDED = [
@@ -324,9 +324,10 @@ class Assistant(Shell):
         row.addStretch()
         grp = QButtonGroup(self)
         for title, key, desc in (("Classique", "classique", "Une barre en bas, comme Windows."),
-                                 ("Mac", "mac", "Barre de menus en haut, dock en bas.")):
+                                 ("Mac", "mac", "Barre de menus en haut, dock en bas."),
+                                 ("Galet", "galet", "Une barre en pilule, façon Samsung DeX.")):
             col = QVBoxLayout()
-            c = ChoiceCard(title, lnf_preview(f"org.nounoursos.{key}"), w=320, h=180)
+            c = ChoiceCard(title, disposition_preview(key), w=260, h=150)
             c.setChecked(key == self.choice["layout"])
             c.clicked.connect(lambda _=False, k=key: self.choice.update(layout=k))
             grp.addButton(c)

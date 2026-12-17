@@ -55,12 +55,12 @@ function ajouterLanceur(p) {
     l.currentConfigGroup = ["General"];
     l.writeConfig("url", "%LANCEUR%");
 }
-function horloge(p, date) {
+function horloge(p, date, dessous) {
     var c = p.addWidget("org.kde.plasma.digitalclock");
     if (date) {
         c.currentConfigGroup = ["Appearance"];
         c.writeConfig("showDate", true);
-        c.writeConfig("dateDisplayFormat", "BesideTime");
+        c.writeConfig("dateDisplayFormat", dessous ? "BelowTime" : "BesideTime");
     }
 }
 """
@@ -143,6 +143,39 @@ d.addWidget("org.kde.plasma.trash");
 print("ok");
 """
 
+# Galet (esprit Samsung DeX / One UI) : une seule barre en bas, en pilule flottante sur toute la largeur, un peu
+# plus haute ; menu et applications à gauche, Centre de contrôle (le « volet rapide »), notifications et heure
+# avec la date en dessous à droite. Les applications ouvertes sont marquées d'un petit trait (style Plasma Galet).
+GALET = r"""
+var vieille = null;
+panels().forEach(function (p) {
+    if (p.location == "bottom" && aWidget(p, ["org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"])) vieille = p;
+    else if (p.location == "top" && aWidget(p, ["org.kde.plasma.appmenu"])) p.remove();
+});
+var liste = vieille ? lanceurs(vieille, %TACHES%) : %TACHES%;
+if (vieille) vieille.remove();
+var p = new Panel;
+p.location = "bottom";
+p.height = Math.round(gridUnit * 3);
+try { p.floating = true; } catch (e) {}
+try { p.lengthMode = "fill"; } catch (e) {}
+if ("%PLACE%" == "centre") p.addWidget("org.kde.plasma.panelspacer");
+if ("%PLACE%" != "droite") p.addWidget("%MENU%");
+ajouterLanceur(p);
+var t = ajouterTaches(p, liste, "%PLACE%" == "centre");
+t.writeConfig("iconSpacing", 2);
+t.writeConfig("maxStripes", 1);
+if ("%PLACE%" == "centre") p.addWidget("org.kde.plasma.panelspacer");
+p.addWidget("org.kde.plasma.marginsseparator");
+p.addWidget("org.nounoursos.controle");
+p.addWidget("org.kde.plasma.systemtray");
+horloge(p, true, true);
+if ("%PLACE%" == "droite") p.addWidget("%MENU%");
+print("ok");
+"""
+
+DISPOSITIONS = ("classique", "mac", "galet")
+
 
 def reglages():
     c = read_conf("apparence.conf", {"menu": "ourson", "menu_place": "gauche"})
@@ -157,11 +190,11 @@ def disposition():
             d = f.read().strip()
     except OSError:
         d = ""
-    return d if d in ("classique", "mac") else "classique"
+    return d if d in DISPOSITIONS else "classique"
 
 
 def script(dispo, menu="ourson", place="gauche"):
-    corps = MAC if dispo == "mac" else CLASSIQUE
+    corps = {"mac": MAC, "galet": GALET}.get(dispo, CLASSIQUE)
     taches = json.dumps(TACHES_MAC if dispo == "mac" else TACHES_CLASSIQUE)
     return (COMMUN + corps).replace("%MENU%", MENUS[menu]).replace("%PLACE%", place) \
         .replace("%TACHES%", taches).replace("%LANCEUR%", LANCEUR)
@@ -178,7 +211,7 @@ def executer(js):
 
 
 def reconstruire(menu=None, place=None):
-    """Recrée la barre (et le dock en disposition Mac) avec le menu et la place choisis."""
+    """Recrée la barre (et le dock en disposition Mac, la barre façon DeX en disposition Galet) avec le menu et la place choisis."""
     m, p = reglages()
     menu, place = menu or m, place or p
     write_conf("apparence.conf", {"menu": menu, "menu_place": place})

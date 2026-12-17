@@ -411,6 +411,18 @@ Applications PyQt6 : `iso/desktop/includes.chroot/usr/lib/nounoursos/python/noun
       Kvantum (branche « Galet » de `kvantum.py`), décoration `kwin4_decoration_qml_nounoursos_galet` (rayon 18, titre gras
       à gauche, boutons ronds 28 px, fermer rouge au survol ; testée sous kwin_x11), pack d'icônes `NounoursOS-Icones-Galet`
       (squircle n=3,6, dégradé diagonal), intention « thème galet », « comme un Samsung », « façon One UI »
+- [x] Galet partout : disposition `galet` (`barre.GALET` : pilule flottante pleine largeur, horloge date dessous ;
+      `disposition` dans themes.json, `BOUTONS`, `nounoursos-disposition galet` = thème global classique puis
+      barre.py, migration « 4.1-galet »). Style Plasma `nounoursos-galet` complété par `plasma_theme.widgets_galet()` :
+      viewitem, tasks (trait sur le bord tourné vers l'écran, 4 orientations), plasmoidheading à plat, lineedit, button ;
+      `hint-stretch-borders` obligatoire (sinon bords répétés : trait en pointillé). Centre de contrôle : `pack` dans
+      `nounoursos-controle etat` → `Rond` / `Pilule` dans Controle.qml. Applis : `nounoursui.GALET` (`pack_actif()`,
+      `NOUNOURSOS_PACK` pour tester), palettes lues dans themes.json (`palettes`), HONEY = accent du thème (fixé à
+      l'import : relancer l'appli après un changement de thème), `_galet()` après la feuille de base, `RAYON_CARTE`,
+      `carte_principale()`, `mettre_en_avant()`. Qt ignore un border-radius > demi-hauteur (coins carrés) : min-height.
+      Test : conteneur `nounoursos-notifs` + plasma-desktop, python3-pyqt6, libglib2.0-bin ; barre posée par
+      `barre.executer(barre.script("galet"))`, clics xdotool sur le Centre de contrôle et la zone de notification.
+      Vu dans ce conteneur (aussi sans nos fichiers) : titre de l'en-tête des panneaux sombre en mode sombre
 - [x] Paramètres › Wi-Fi : barres de signal dessinées (`_icone_signal`, cadenas), réseau connecté en tête, plus de ligne
       « Réseau actuel » ni de bande vide sous « Partager ce réseau »
 

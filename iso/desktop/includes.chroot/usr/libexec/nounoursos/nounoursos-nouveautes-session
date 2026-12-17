@@ -320,9 +320,22 @@ def compte_41():
                           capture_output=True).returncode == 0
 
 
+def galet_41():
+    """4.1 : le thème Galet a maintenant sa barre façon Samsung DeX : mise en place pour ceux qui l'ont déjà
+    (la disposition d'avant est gardée et revient quand on change de thème, comme pour le thème Mac)."""
+    from nounoursui import themes
+    ident, _ = themes.actuel()
+    if ident != "galet":
+        return True
+    t = themes.theme("galet")
+    if t and t.get("disposition") == "galet" and themes.disposition_actuelle() != "galet":
+        themes._disposition(t)
+    return True
+
+
 ETAPES = [("1.4-centre-de-controle", centre_de_controle), ("1.4-curseur", curseur),
           ("1.5-widgets-choisis", widgets_choisis), ("2.0-lanceur", lanceur),
-          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36), ("3.6-packs", packs_36), ("4.1-compte", compte_41),
+          ("2.0-nouveau-look", nouveau_look), ("2.0-sauvegarde", minuteur_sauvegarde), ("3.0-index", index_fichiers), ("3.2-minuteurs", minuteurs_32), ("3.3-winboat", minuteur_33), ("3.4-nouveautes", nouveautes_34), ("3.5-pilotes", pilotes_35), ("3.6-nouveautes", nouveautes_36), ("3.6-corrections", corrections_36), ("3.6-packs", packs_36), ("4.1-compte", compte_41), ("4.1-galet", galet_41),
           ("2.1-barre", barre_propre)]
 
 

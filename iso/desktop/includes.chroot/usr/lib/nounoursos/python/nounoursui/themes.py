@@ -86,7 +86,7 @@ def appliquer(ident, mode=None, fond=True, accent=None, disposition=True):
     return mode
 
 
-BOUTONS = {"mac": ("XIA", ""), "classique": ("M", "IAX")}
+BOUTONS = {"mac": ("XIA", ""), "classique": ("M", "IAX"), "galet": ("M", "IAX")}
 
 
 def disposition_actuelle():

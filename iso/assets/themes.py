@@ -131,7 +131,7 @@ THEMES = [
      "style": "NounoursOS", "deco": "nounoursos_galet",
      "icones": {"clair": "NounoursOS-Icones-Galet", "sombre": "NounoursOS-Icones-Galet-Sombre"},
      "pointeur": ["NounoursOS", 24], "sons": "NounoursOS", "police": ["Inter", 10],
-     "plasma": "nounoursos-galet", "boutons": ["M", "IAX"],
+     "plasma": "nounoursos-galet", "disposition": "galet", "boutons": ["M", "IAX"],
      "effets": {"flou": 10, "transparence": False, "gelee": False, "animations": 1.0},
      "fond_sombre": True},
 ]
@@ -477,28 +477,33 @@ def apercu_mac(img, p):
 
 
 def apercu_galet(img, p):
-    """Aperçu du thème Galet : grande fenêtre très arrondie au titre gras, cartes blanches, barre en bas."""
-    icones = "".join(f'<rect x="{118 + i * 17}" y="184" width="13" height="13" rx="5" fill="{c}"/>'
+    """Aperçu du thème Galet : grande fenêtre très arrondie au titre gras, cartes blanches, barre en pilule sur
+    toute la largeur (menu et applications à gauche, volet rapide et heure à droite)."""
+    icones = "".join(f'<rect x="{30 + i * 16}" y="180" width="12" height="12" rx="6" fill="{c}"/>'
                      for i, c in enumerate(("#5468F0", "#2EC4B6", "#F59E0B", "#8B5CF6", "#EF5DA8")))
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 200">'
            f'<image width="320" height="200" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,{img}"/>'
-           f'<g transform="translate(50 22)"><rect width="220" height="146" rx="16" fill="{p["fenetre"]}" '
+           f'<g transform="translate(50 14)"><rect width="220" height="146" rx="16" fill="{p["fenetre"]}" '
            f'stroke="#000" stroke-opacity="0.10"/>'
-           f'<rect x="14" y="10" width="58" height="8" rx="4" fill="{p["texte"]}" opacity="0.85"/>'
+           f'<rect x="14" y="16" width="70" height="10" rx="5" fill="{p["texte"]}" opacity="0.85"/>'
            f'<circle cx="182" cy="14" r="3" fill="{p["doux"]}"/><circle cx="194" cy="14" r="3" fill="{p["doux"]}"/>'
            f'<circle cx="206" cy="14" r="3" fill="{p["doux"]}"/>'
-           f'<rect x="12" y="30" width="196" height="40" rx="14" fill="{p["vue"]}"/>'
-           f'<circle cx="32" cy="50" r="9" fill="{p["accent"]}"/>'
-           f'<rect x="48" y="43" width="70" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
-           f'<rect x="48" y="53" width="100" height="5" rx="2.5" fill="{p["doux"]}"/>'
-           f'<rect x="176" y="44" width="22" height="12" rx="6" fill="{p["accent"]}"/>'
-           f'<rect x="12" y="78" width="95" height="56" rx="14" fill="{p["vue"]}"/>'
-           f'<rect x="113" y="78" width="95" height="56" rx="14" fill="{p["accent"]}"/>'
-           f'<rect x="22" y="90" width="40" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
-           f'<rect x="123" y="90" width="40" height="6" rx="3" fill="#fff"/>'
-           f'<rect x="22" y="116" width="70" height="8" rx="4" fill="{p["doux"]}" opacity="0.5"/></g>'
-           f'<rect x="108" y="179" width="104" height="21" rx="10.5" fill="{p["fenetre"]}" opacity="0.88"/>'
-           f'{icones}</svg>')
+           f'<rect x="12" y="36" width="196" height="40" rx="14" fill="{p["vue"]}"/>'
+           f'<circle cx="32" cy="56" r="9" fill="{p["accent"]}"/>'
+           f'<rect x="48" y="49" width="70" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
+           f'<rect x="48" y="59" width="100" height="5" rx="2.5" fill="{p["doux"]}"/>'
+           f'<rect x="176" y="50" width="22" height="12" rx="6" fill="{p["accent"]}"/>'
+           f'<rect x="12" y="84" width="95" height="52" rx="14" fill="{p["vue"]}"/>'
+           f'<rect x="113" y="84" width="95" height="52" rx="14" fill="{p["accent"]}"/>'
+           f'<rect x="22" y="96" width="40" height="6" rx="3" fill="{p["texte"]}" opacity="0.8"/>'
+           f'<rect x="123" y="96" width="40" height="6" rx="3" fill="#fff"/>'
+           f'<rect x="22" y="118" width="70" height="8" rx="4" fill="{p["doux"]}" opacity="0.5"/></g>'
+           f'<rect x="6" y="172" width="308" height="26" rx="13" fill="{p["fenetre"]}" opacity="0.94"/>'
+           f'<circle cx="19" cy="185" r="5" fill="{p["texte"]}" opacity="0.7"/>{icones}'
+           f'<rect x="34" y="194" width="6" height="2" rx="1" fill="{p["accent"]}"/>'
+           f'<rect x="236" y="179" width="20" height="12" rx="6" fill="{p["texte"]}" opacity="0.15"/>'
+           f'<rect x="276" y="178" width="28" height="5" rx="2.5" fill="{p["texte"]}" opacity="0.8"/>'
+           f'<rect x="279" y="187" width="22" height="4" rx="2" fill="{p["doux"]}"/></svg>')
     rendre(svg, os.path.join(SORTIE, "apercus", "galet.png"), 320, 200)
 
 
@@ -532,6 +537,8 @@ def generer():
             entree["fond"] = "/usr/share/wallpapers/" + os.path.basename(d)
             apercu(t, os.path.join(d, "contents", "screenshot.png"), t["palettes"][t["modes"][0]])
             entree["accent"] = {m: t["palettes"][m]["accent"] for m in t["modes"]}
+            # Les applications NounoursOS (Paramètres…) reprennent ces couleurs quand le thème a son propre style
+            entree["palettes"] = t["palettes"]
         index.append(entree)
     os.makedirs(SORTIE, exist_ok=True)
     with open(os.path.join(SORTIE, "themes.json"), "w", encoding="utf-8") as f:

@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Centre de contrôle NounoursOS : état et actions rapides (utilisé par le widget).
 
-  nounoursos-controle etat                 JSON : wifi, ssid, bluetooth, ndp, mode, sombre, volume, luminosite
+  nounoursos-controle etat                 JSON : wifi, ssid, bluetooth, ndp, mode, sombre, volume, luminosite, pack
   nounoursos-controle wifi on|off
   nounoursos-controle bluetooth on|off
   nounoursos-controle ndp on|off           Ne pas déranger
@@ -82,13 +82,22 @@ def sombre():
     return is_dark()
 
 
+def pack():
+    """Thème NounoursOS actif : Galet donne au panneau l'allure du volet rapide de One UI."""
+    try:
+        from nounoursui import pack_actif
+        return pack_actif()
+    except Exception:
+        return "origami"
+
+
 def etat():
     d = C.lire()
     w, ssid = wifi()
     vol, muet = volume()
     return {"wifi": w, "ssid": ssid, "bluetooth": bluetooth(), "ndp": C.silence(d), "ndp_seul": d["ndp"],
             "mode": d["actif"], "modes": [[k, m["nom"], m.get("icone", "")] for k, m in d["modes"].items()],
-            "sombre": sombre(), "volume": vol, "muet": muet, "luminosite": luminosite()}
+            "sombre": sombre(), "volume": vol, "muet": muet, "luminosite": luminosite(), "pack": pack()}
 
 
 def main(argv):

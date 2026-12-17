@@ -18,7 +18,7 @@ import socket
 import sys
 
 from PyQt6.QtCore import Qt, QSize, QRectF, QTimer, QFileSystemWatcher, QThread, pyqtSignal, QProcess
-from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QFont
+from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QFont, QPainterPath
 from PyQt6.QtWidgets import (QPushButton, QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
                              QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QLabel,
                              QScrollArea, QSlider, QGridLayout, QButtonGroup, QFrame,
@@ -27,7 +27,8 @@ from PyQt6.QtWidgets import (QPushButton, QApplication, QMainWindow, QWidget, QH
 from . import (label, button, Card, SettingRow, Toggle, ChoiceCard, Swatch, tile_icon,
                logo_pixmap, colors, stylesheet, run, spawn, has, open_kcm, root_helper,
                user_info, os_release, read_conf, write_conf, apply_color_scheme, apply_accent, fond_anime, teinte_de,
-               plasma_script, plasma_query, is_dark, ACCENTS, HONEY, LNF, WALLPAPERS, DEMO, CONFIG_DIR, DATA, HELPER)
+               plasma_script, plasma_query, is_dark, ACCENTS, HONEY, LNF, WALLPAPERS, DEMO, CONFIG_DIR, DATA, HELPER,
+               GALET, carte_principale, mettre_en_avant)
 from . import updates as U
 from . import kcm as K
 from .maj import CheckThread
@@ -133,7 +134,7 @@ SECTIONS = [
     [("apparence", "Apparence", "preferences-desktop-theme-global", "#3B2A4F", "A", None, "",
       "theme sombre clair couleur accent"),
      ("bureau", "Bureau et Dock", "preferences-desktop", "#3B2A4F", "D", None, "",
-      "dock barre panneau disposition mac classique"),
+      "dock barre panneau disposition mac classique galet dex samsung"),
      ("fond", "Fond d'écran", "preferences-desktop-wallpaper", TEAL, "F", None, "", "image wallpaper"),
      ("ecrans", "Écrans", "preferences-desktop-display-randr|preferences-desktop-display", BLUE, "É",
       "kcm_kscreen", "", "resolution moniteur luminosite nuit echelle"),
@@ -428,6 +429,15 @@ def window_preview(dark, w=200, h=124):
         p.drawRoundedRect(QRectF(40, 60 + i * 11, w - 90 - i * 20, 6), 3, 3)
     p.end()
     return pm
+
+
+def disposition_preview(cle):
+    """Aperçu d'une disposition : celui du thème global (Classique, Mac) ou, pour Galet, celui du thème."""
+    if cle == "galet":
+        from . import themes
+        chemin = themes.apercu("galet")
+        return QPixmap(chemin) if chemin else QPixmap()
+    return lnf_preview(f"org.nounoursos.{cle}")
 
 
 def lnf_preview(lnf_id):
@@ -883,7 +893,7 @@ class Settings(QMainWindow):
         etat = (f"Connecté à « {cur} »" if cur else "Non connecté : choisissez un réseau ci-dessous") if on \
             else "Désactivé"
         card.add(SettingRow("Wi-Fi", etat, tog, tile_icon("network-wireless", BLUE, 30, "W")))
-        pg.body.addWidget(card)
+        pg.body.addWidget(carte_principale(card))
         if cur or DEMO:
             # Partager le réseau : un code QR à scanner avec l'appareil photo d'un téléphone
             partage = Card()
@@ -923,6 +933,8 @@ class Settings(QMainWindow):
                            ("Sécurisé" if secure else "Ouvert") + f" · signal {sig} %",
                            self._icone_signal(sig, secure, ssid == cur), chevron=True)
             r.clicked.connect(lambda: self.open_inline("kcm_networkmanagement", "Réseau", "preferences-system-network"))
+            if ssid == cur:
+                mettre_en_avant(r)
             nets.add(r)
         pg.body.addWidget(nets)
         pg.body.addWidget(label("Pour vous connecter à un réseau protégé, cliquez dessus ou utilisez "
@@ -935,9 +947,12 @@ class Settings(QMainWindow):
 
     def _icone_signal(self, signal, securise, connecte):
         """Barres de signal dessinées (les caractères ▂▄▆█ n'ont ni la même largeur ni la même
-        ligne de base selon la police) + petit cadenas si le réseau est protégé."""
+        ligne de base selon la police) + petit cadenas si le réseau est protégé.
+        Galet : éventail du Wi-Fi (quarts de cercle) plutôt que des barres, comme sur un téléphone."""
         c = colors()
         plein = QApplication.palette().highlight().color() if connecte else QColor(c["text"])
+        if GALET and connecte:
+            plein = QColor(HONEY)
         vide = QColor(c["text"])
         vide.setAlphaF(0.18)
         n = max(1, min(4, (signal + 12) // 25))
@@ -949,10 +964,29 @@ class Settings(QMainWindow):
         p = QPainter(pix)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
-        for i in range(4):
-            bh = 5 + i * 4
-            p.setBrush(plein if i < n else vide)
-            p.drawRoundedRect(QRectF(14 + i * 5, h - 1 - bh, 3.4, bh), 1.5, 1.5)
+        if GALET:
+            # Quatre parts d'éventail emboîtées, pointe en bas ; celles au-delà du signal restent pâles
+            cx, cy = 24.0, h - 1.5
+            for i in range(3, -1, -1):
+                rr = 4.5 + i * 4
+                p.setBrush(plein if i < n else vide)
+                chemin = QPainterPath()
+                chemin.moveTo(cx, cy)
+                chemin.arcTo(QRectF(cx - rr, cy - rr, 2 * rr, 2 * rr), 45, 90)
+                chemin.closeSubpath()
+                if i:
+                    trou = QPainterPath()
+                    ri = rr - 2.6
+                    trou.moveTo(cx, cy)
+                    trou.arcTo(QRectF(cx - ri, cy - ri, 2 * ri, 2 * ri), 45, 90)
+                    trou.closeSubpath()
+                    chemin = chemin.subtracted(trou)
+                p.drawPath(chemin)
+        else:
+            for i in range(4):
+                bh = 5 + i * 4
+                p.setBrush(plein if i < n else vide)
+                p.drawRoundedRect(QRectF(14 + i * 5, h - 1 - bh, 3.4, bh), 1.5, 1.5)
         if securise:
             p.setBrush(QColor(c["sub"]))
             p.drawRoundedRect(QRectF(1, 9, 9, 7), 1.5, 1.5)
@@ -995,7 +1029,7 @@ class Settings(QMainWindow):
         card = Card()
         card.add(SettingRow("Bluetooth", "Visible sous le nom « " + socket.gethostname() + " »", tog,
                             tile_icon("preferences-system-bluetooth", BLUE, 30, "B")))
-        pg.body.addWidget(card)
+        pg.body.addWidget(carte_principale(card))
         pg.body.addWidget(label("MES APPAREILS", "section"))
         devs = Card()
         lst = [("Casque Nounours", "Connecté")] if DEMO else [
@@ -1278,8 +1312,8 @@ class Settings(QMainWindow):
                 cur = f.read().strip() or "classique"
         except OSError:
             pass
-        for title, key in (("Classique", "classique"), ("Mac", "mac")):
-            c = ChoiceCard(title, lnf_preview(f"org.nounoursos.{key}"), w=240, h=135)
+        for title, key in (("Classique", "classique"), ("Mac", "mac"), ("Galet", "galet")):
+            c = ChoiceCard(title, disposition_preview(key), w=200, h=125)
             c.setChecked(key == cur)
             c.clicked.connect(lambda _=False, k=key: spawn(["nounoursos-disposition", k]))
             grp.addButton(c)

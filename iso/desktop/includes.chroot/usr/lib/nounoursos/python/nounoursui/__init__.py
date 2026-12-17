@@ -71,6 +71,67 @@ def is_dark():
         return False
 
 
+# --------------------------------------------------------------------------
+# Style propre à un thème : Galet (esprit One UI) habille aussi les applications NounoursOS
+# (couleurs du thème, cartes sans bord très arrondies, grands titres en gras, boutons en pilule)
+# --------------------------------------------------------------------------
+def pack_actif():
+    """Thème NounoursOS choisi (« origami », « galet »…). NOUNOURSOS_PACK le force (tests, captures)."""
+    if os.environ.get("NOUNOURSOS_PACK"):
+        return os.environ["NOUNOURSOS_PACK"]
+    cfg = configparser.ConfigParser(interpolation=None)
+    try:
+        cfg.read(os.path.join(CONFIG_DIR, "apparence.conf"))
+        return cfg.get("main", "pack", fallback="origami")
+    except configparser.Error:
+        return "origami"
+
+
+def _palettes_theme(ident):
+    import json
+    try:
+        with open(os.path.join(DATA, "themes", "themes.json"), encoding="utf-8") as f:
+            return next((t.get("palettes") for t in json.load(f) if t.get("id") == ident), None)
+    except (OSError, ValueError):
+        return None
+
+
+def _melange(a, b, t):
+    """Couleur entre a et b (t = 0 → a, 1 → b), en #rrggbb."""
+    ca, cb = QColor(a), QColor(b)
+    return QColor(int(ca.red() + (cb.red() - ca.red()) * t), int(ca.green() + (cb.green() - ca.green()) * t),
+                  int(ca.blue() + (cb.blue() - ca.blue()) * t)).name()
+
+
+STYLE = "galet" if pack_actif() == "galet" else "nounoursos"
+GALET = STYLE == "galet"
+if GALET:
+    _pal = _palettes_theme("galet") or {
+        "clair": {"fenetre": "#F2F1F8", "vue": "#FFFFFF", "texte": "#18171F", "doux": "#767588",
+                  "accent": "#5468F0", "lien": "#3D51D6"},
+        "sombre": {"fenetre": "#16161C", "vue": "#0D0D12", "texte": "#F1F0F7", "doux": "#9C9BAE",
+                   "accent": "#7D8EFF", "lien": "#9AA7FF"}}
+    _c, _s = _pal["clair"], _pal["sombre"]
+    # One UI : fond gris lavande, cartes blanches sans bord ; le soir, fond presque noir et cartes grises
+    LIGHT = dict(bg=_c["fenetre"], side=_c["fenetre"], card=_c["vue"], border=_melange(_c["fenetre"], _c["texte"], 0.08),
+                 text=_c["texte"], sub=_c["doux"], hover=_melange(_c["fenetre"], _c["texte"], 0.05),
+                 sel=_melange(_c["fenetre"], _c["accent"], 0.16), seltext=_c["lien"], field=_c["vue"])
+    DARK = dict(bg=_s["vue"], side=_s["vue"], card=_melange(_s["fenetre"], _s["texte"], 0.05),
+                border=_melange(_s["fenetre"], _s["texte"], 0.12), text=_s["texte"], sub=_s["doux"],
+                hover=_melange(_s["fenetre"], _s["texte"], 0.10), sel=_melange(_s["vue"], _s["accent"], 0.24),
+                seltext=_s["lien"], field=_melange(_s["fenetre"], _s["texte"], 0.07))
+    # La couleur principale des applis devient l'accent du thème (les modules importent HONEY après ceci)
+    HONEY = _s["accent"] if is_dark() else _c["accent"]
+    HONEY_HOVER = QColor(HONEY).darker(112).name()
+    HONEY_LIGHT = _melange(HONEY, "#FFFFFF", 0.35)
+
+# Rayons et hauteurs des éléments, selon le style
+RAYON_CARTE = 26 if GALET else 14
+RAYON_IMAGE = 20 if GALET else 12
+HAUTEUR_LIGNE = 60 if GALET else 52
+MARGE_LIGNE = 20 if GALET else 14
+
+
 def colors():
     return DARK if is_dark() else LIGHT
 
@@ -118,6 +179,47 @@ def _translucide(couleur):
 
 def _stylesheet(c):
     c = dict(c, bg=_translucide(c["bg"]), side=_translucide(c["side"]))
+    return _base(c) + (_galet(c) if GALET else "")
+
+
+def _galet(c):
+    """Surcharges du style Galet (One UI) : viennent après la feuille de base, donc l'emportent.
+    Qt ignore un border-radius plus grand que la demi-hauteur (coins carrés) : les pilules ont une hauteur
+    minimale fixée et un rayon un peu plus petit que la moitié."""
+    return f"""
+    QLabel[role="title"]    {{ font-size: 26pt; font-weight: 800; }}
+    QLabel[role="h1"]       {{ font-size: 24pt; font-weight: 800; padding: 22px 0 12px 6px; }}
+    QLabel[role="h2"]       {{ font-size: 12pt; font-weight: 700; }}
+    QLabel[role="section"]  {{ color: {c['sub']}; font-size: 10pt; font-weight: 600; padding: 14px 20px 2px 20px; }}
+    #Card {{ background: {c['card']}; border: none; border-radius: {RAYON_CARTE}px; }}
+    #Sidebar {{ background: {c['side']}; border-right: none; }}
+    QLineEdit {{ background: {c['field']}; border: 2px solid transparent; border-radius: 17px; padding: 6px 14px;
+                 min-height: 22px; font-size: 10pt; selection-background-color: {HONEY}; }}
+    QLineEdit:focus {{ border: 2px solid {HONEY}; padding: 6px 14px; }}
+    QComboBox {{ background: {c['hover']}; border: none; border-radius: 15px; padding: 6px 16px; min-height: 20px; }}
+    QComboBox:focus {{ border: none; }}
+    QComboBox QAbstractItemView {{ border: none; border-radius: 14px; padding: 6px; }}
+    QPushButton {{ background: {c['hover']}; border: none; border-radius: 17px; padding: 8px 20px; min-height: 20px;
+                   font-size: 10pt; font-weight: 600; }}
+    QPushButton:hover {{ background: {c['border']}; }}
+    QPushButton[role="primary"] {{ background: {HONEY}; color: white; border: none; border-radius: 17px; }}
+    QPushButton[role="primary"]:hover {{ background: {HONEY_HOVER}; }}
+    QPushButton[role="link"] {{ background: transparent; color: {HONEY}; padding: 4px; font-weight: 600; }}
+    QProgressBar {{ border-radius: 5px; height: 10px; max-height: 10px; }}
+    QProgressBar::chunk {{ border-radius: 5px; }}
+    QSlider::groove:horizontal {{ height: 8px; border-radius: 4px; }}
+    QSlider::sub-page:horizontal {{ border-radius: 4px; }}
+    QSlider::handle:horizontal {{ background: white; border: 2px solid {HONEY}; width: 20px; height: 20px;
+                                  margin: -8px 0; border-radius: 12px; }}
+    QListWidget::item {{ padding: 8px 12px; border-radius: 14px; margin: 1px 4px; }}
+    QListWidget::item:selected {{ background: {c['sel']}; color: {c['seltext']}; font-weight: 600; }}
+    QScrollBar:vertical {{ width: 6px; }}
+    QScrollBar::handle:vertical {{ border-radius: 3px; }}
+    QToolTip {{ border: none; border-radius: 10px; padding: 6px 10px; }}
+    """
+
+
+def _base(c):
     return f"""
     * {{ font-family: "Inter", "Noto Sans", "DejaVu Sans", sans-serif; color: {c['text']}; }}
     QMainWindow, QDialog, #Page {{ background: {c['bg']}; }}
@@ -227,7 +329,8 @@ def tile_icon(icon_name, color, size=28, glyph=None):
     grad.setColorAt(0, base.lighter(115))
     grad.setColorAt(1, base)
     path = QPainterPath()
-    path.addRoundedRect(QRectF(0, 0, size, size), size * 0.24, size * 0.24)
+    rayon = size * (0.5 if GALET else 0.24)       # Galet : pastilles rondes, comme les réglages de One UI
+    path.addRoundedRect(QRectF(0, 0, size, size), rayon, rayon)
     p.fillPath(path, QBrush(grad))
     inner = int(size * 0.62)
     off = (size - inner) / 2
@@ -291,11 +394,26 @@ class Card(QFrame):
         if self._rows:
             sep = QFrame()
             sep.setFixedHeight(1)
-            sep.setStyleSheet(f"background: {colors()['border']}; margin: 0 14px;")
+            sep.setStyleSheet(f"background: {colors()['border']}; margin: 0 {MARGE_LIGNE}px;")
             self.lay.addWidget(sep)
         self.lay.addWidget(w)
         self._rows += 1
         return w
+
+
+def carte_principale(card):
+    """Carte de l'interrupteur principal d'une page (Wi-Fi, Bluetooth…). Galet : teintée de l'accent, comme la
+    ligne « Activé » en tête des réglages de One UI ; sinon inchangée."""
+    if GALET:
+        card.setStyleSheet(f"#Card {{ background: {colors()['sel']}; }}")
+    return card
+
+
+def mettre_en_avant(row):
+    """Ligne mise en avant (réseau connecté…) : titre en gras de la couleur d'accent avec Galet."""
+    if GALET and hasattr(row, "titre"):
+        row.titre.setStyleSheet(f"font-size: 10.5pt; font-weight: 700; color: {colors()['seltext']};")
+    return row
 
 
 class Toggle(QAbstractButton):
@@ -349,18 +467,18 @@ class SettingRow(QFrame):
 
     def __init__(self, title, subtitle=None, widget=None, icon=None, chevron=False):
         super().__init__()
-        self.setMinimumHeight(52)
+        self.setMinimumHeight(HAUTEUR_LIGNE)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(14, 8, 14, 8)
-        lay.setSpacing(12)
+        lay.setContentsMargins(MARGE_LIGNE, 8, MARGE_LIGNE, 8)
+        lay.setSpacing(14 if GALET else 12)
         if icon is not None:
             ic = QLabel()
             ic.setPixmap(icon)
             lay.addWidget(ic)
         texts = QVBoxLayout()
         texts.setSpacing(1)
-        t = label(title)
-        t.setStyleSheet("font-size: 10pt;")
+        t = self.titre = label(title)
+        t.setStyleSheet("font-size: 10.5pt; font-weight: 600;" if GALET else "font-size: 10pt;")
         texts.addWidget(t)
         if subtitle:
             self.sub = label(subtitle, "sub", wrap=True)
@@ -401,7 +519,7 @@ class ChoiceCard(QAbstractButton):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         rect = QRectF(3, 3, self._w - 6, self._h - 6)
         path = QPainterPath()
-        path.addRoundedRect(rect, 12, 12)
+        path.addRoundedRect(rect, RAYON_IMAGE, RAYON_IMAGE)
         p.setClipPath(path)
         if self._pm and not self._pm.isNull():
             p.drawPixmap(rect, self._pm, QRectF(self._pm.rect()))
@@ -412,7 +530,7 @@ class ChoiceCard(QAbstractButton):
         pen.setWidthF(3 if self.isChecked() else 1)
         p.setPen(pen)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(rect, 12, 12)
+        p.drawRoundedRect(rect, RAYON_IMAGE, RAYON_IMAGE)
         f = QFont("Inter", 10)
         f.setBold(self.isChecked())
         p.setFont(f)

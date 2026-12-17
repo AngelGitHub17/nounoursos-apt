@@ -3,6 +3,7 @@
 #   nounoursos-disposition            -> fenêtre de choix
 #   nounoursos-disposition mac        -> applique directement la disposition Mac
 #   nounoursos-disposition classique  -> applique directement la disposition Classique
+#   nounoursos-disposition galet      -> barre en pilule façon Samsung DeX (thème Galet)
 set -u
 
 APPLY_LNF=$(command -v plasma-apply-lookandfeel || command -v lookandfeeltool)
@@ -12,7 +13,9 @@ apply() {
   case "$1" in
     mac)       lnf=org.nounoursos.mac;       left="XIA"; right="" ;;
     classique) lnf=org.nounoursos.classique; left="M";   right="IAX" ;;
-    *) echo "Disposition inconnue : $1 (mac | classique)" >&2; return 1 ;;
+    # Galet : part de la disposition Classique, la barre est refaite ensuite par barre.py
+    galet)     lnf=org.nounoursos.classique; left="M";   right="IAX" ;;
+    *) echo "Disposition inconnue : $1 (mac | classique | galet)" >&2; return 1 ;;
   esac
 
   "$APPLY_LNF" --apply "$lnf" --resetLayout
@@ -37,7 +40,7 @@ themes.oublier_disposition()
 ident, mode = themes.actuel()
 themes.appliquer(ident, mode, disposition=False)
 themes.changer_disposition_boutons(themes.BOUTONS[sys.argv[1]])
-if barre.reglages() != ("ourson", "gauche"): barre.reconstruire()' "$1" || true
+if sys.argv[1] == "galet" or barre.reglages() != ("ourson", "gauche"): barre.reconstruire()' "$1" || true
 }
 
 if [ $# -ge 1 ]; then
@@ -49,6 +52,7 @@ choice=$(kdialog --title "NounoursOS" \
   --icon nounoursos \
   --radiolist "Quelle disposition de bureau préfères-tu ?\n(tu pourras changer plus tard depuis le menu : « Disposition NounoursOS »)" \
   classique "Classique : une barre en bas, comme Windows / KDE" on \
-  mac       "Mac : barre de menus en haut + dock en bas" off) || exit 0
+  mac       "Mac : barre de menus en haut + dock en bas" off \
+  galet     "Galet : une barre en pilule sur toute la largeur, façon Samsung DeX" off) || exit 0
 
 apply "$choice"

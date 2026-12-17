@@ -235,6 +235,157 @@ def generer():
                  "[ContrastEffect]\nenabled=true\ncontrast=0.2\nintensity=1.2\nsaturation=1.6\n\n"
                  "[BlurBehindEffect]\nenabled=true\ncontrast=1.0\nintensity=1.0\nsaturation=1.6\n\n"
                  "[AdaptiveTransparency]\nenabled=true\n", normal=0.97)
+    widgets_galet(SORTIE + "-galet")
+
+
+# --------------------------------------------------------------------------------------------------------------
+# Galet (esprit One UI) : les autres pièces du style Plasma, pour que les panneaux de la zone de notification
+# (Wi-Fi, son, Bluetooth…), les menus et la barre des tâches aient eux aussi l'allure du thème. Sans ces fichiers,
+# Plasma prend ceux de Breeze (lignes fines, coins presque carrés, en-têtes séparés par un filet).
+# --------------------------------------------------------------------------------------------------------------
+STYLE_GALET = """<style id="current-color-scheme" type="text/css">
+.ColorScheme-Background { color:#f2f1f8; }
+.ColorScheme-Text { color:#18171f; }
+.ColorScheme-Highlight { color:#5468f0; }
+.ColorScheme-ButtonBackground { color:#ffffff; }
+.ColorScheme-NeutralText { color:#f59e0b; }
+.ColorScheme-PositiveText { color:#2eb67d; }
+</style>"""
+
+
+def _attr(classe, opacite):
+    return f'class="ColorScheme-{classe}" fill="currentColor" fill-opacity="{opacite}"'
+
+
+def neuf(prefixe, r, x0, y0, fond=None, anneau=None, epaisseur=1.5, ligne=None, marges=None):
+    """Les 9 morceaux d'un cadre arrondi nommés « <prefixe>-topleft »… (KSvg FrameSvg).
+    fond / anneau : (classe de couleur, opacité) ou None ; ligne = (côté, épaisseur, retrait, classe, opacité) :
+    trait posé sur un seul bord (indicateur de la barre des tâches : le bord est étiré entre les deux coins,
+    donc le trait est centré et plus court que la tâche) ; marges = (haut, droite, bas, gauche)."""
+    n = (lambda x: f"{prefixe}-{x}") if prefixe else (lambda x: x)
+    L, S = 10, r + 14
+    w = epaisseur
+    e = []
+
+    def place(i, j):
+        return x0 + i * S, y0 + j * S
+
+    ri = max(0.0, r - w)
+    coins = {
+        "topleft": (0, 0, f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{r} Z",
+                    f"M0,{r} A{r},{r} 0 0 1 {r},0 L{r},{w} A{ri},{ri} 0 0 0 {w},{r} Z"),
+        "topright": (2, 0, f"M0,0 A{r},{r} 0 0 1 {r},{r} L0,{r} Z",
+                     f"M0,0 A{r},{r} 0 0 1 {r},{r} L{r - w},{r} A{ri},{ri} 0 0 0 0,{w} Z"),
+        "bottomleft": (0, 2, f"M0,0 L{r},0 L{r},{r} A{r},{r} 0 0 1 0,0 Z",
+                       f"M0,0 L{w},0 A{ri},{ri} 0 0 0 {r},{r - w} L{r},{r} A{r},{r} 0 0 1 0,0 Z"),
+        "bottomright": (2, 2, f"M0,0 L{r},0 A{r},{r} 0 0 1 0,{r} Z",
+                        f"M{r},0 L{r - w},0 A{ri},{ri} 0 0 1 0,{r - w} L0,{r} A{r},{r} 0 0 0 {r},0 Z")}
+    for nom, (i, j, d, bord) in coins.items():
+        x, y = place(i, j)
+        c = [f'<rect width="{r}" height="{r}" fill="none"/>']
+        if fond:
+            c.append(f'<path d="{d}" {_attr(*fond)}/>')
+        if anneau:
+            c.append(f'<path d="{bord}" {_attr(*anneau)}/>')
+        e.append(f'<g id="{n(nom)}" transform="translate({x},{y})">{"".join(c)}</g>')
+    bords = {"top": (1, 0, L, r, (0, 0, L, w)), "bottom": (1, 2, L, r, (0, r - w, L, w)),
+             "left": (0, 1, r, L, (0, 0, w, L)), "right": (2, 1, r, L, (r - w, 0, w, L))}
+    for nom, (i, j, bw, bh, (lx, ly, lw, lh)) in bords.items():
+        x, y = place(i, j)
+        c = [f'<rect width="{bw}" height="{bh}" fill="none"/>']
+        if fond:
+            c.append(f'<rect width="{bw}" height="{bh}" {_attr(*fond)}/>')
+        if anneau:
+            c.append(f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" {_attr(*anneau)}/>')
+        if ligne and ligne[0] == nom:
+            _, ep, ret, cl, op = ligne
+            lr = {"bottom": (0, bh - ret - ep, bw, ep), "top": (0, ret, bw, ep),
+                  "left": (ret, 0, ep, bh), "right": (bw - ret - ep, 0, ep, bh)}[nom]
+            c.append(f'<rect x="{lr[0]}" y="{lr[1]}" width="{lr[2]}" height="{lr[3]}" rx="{ep / 2}" {_attr(cl, op)}/>')
+        e.append(f'<g id="{n(nom)}" transform="translate({x},{y})">{"".join(c)}</g>')
+    x, y = place(1, 1)
+    c = [f'<rect width="{L}" height="{L}" fill="none"/>']
+    if fond:
+        c.append(f'<rect width="{L}" height="{L}" {_attr(*fond)}/>')
+    e.append(f'<g id="{n("center")}" transform="translate({x},{y})">{"".join(c)}</g>')
+    if marges:
+        x, y = place(3, 0)
+        for k, cote in enumerate(("top", "right", "bottom", "left")):
+            v = marges[k]
+            mw, mh = (L, v) if cote in ("top", "bottom") else (v, L)
+            e.append(f'<rect id="{n("hint-" + cote + "-margin")}" x="{x + k * 14}" y="{y}" width="{mw}" '
+                     f'height="{mh}" fill="none"/>')
+    return e, 3 * S + 10
+
+
+def _svg_galet(blocs):
+    """Assemble des blocs (listes d'éléments, hauteur) les uns sous les autres. hint-stretch-borders : les bords
+    sont étirés, pas répétés (sinon le trait arrondi de la barre des tâches devient un pointillé)."""
+    e, y = ['<rect id="hint-stretch-borders" x="390" y="0" width="4" height="4" fill="none"/>'], 20
+    for fabrique in blocs:
+        morceaux, h = fabrique(y)
+        e += morceaux
+        y += h + 20
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="{y}">{STYLE_GALET}'
+            f'{"".join(e)}</svg>\n')
+
+
+def widgets_galet(sortie):
+    def ecrire(chemin, contenu):
+        p = os.path.join(sortie, chemin)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(contenu)
+
+    # Éléments de liste (réseaux Wi-Fi, appareils Bluetooth, menus) : pastilles pleines teintées de l'accent,
+    # sans liseré, comme les lignes de One UI
+    r = 14
+    vi = [lambda y: neuf("normal", r, 20, y, fond=("Text", 0)),
+          lambda y: neuf("hover", r, 20, y, fond=("Highlight", 0.12)),
+          lambda y: neuf("selected", r, 20, y, fond=("Highlight", 0.20)),
+          lambda y: neuf("selected+hover", r, 20, y, fond=("Highlight", 0.26))]
+    contenu = _svg_galet(vi)
+    contenu = contenu.replace("</svg>", '<rect id="hint-tile-center" x="380" y="0" width="4" height="4" '
+                                         'fill="none"/></svg>')
+    ecrire("widgets/viewitem.svg", contenu)
+
+    # Barre des tâches : fenêtre au premier plan = pastille teintée + trait d'accent ; fenêtre ouverte = petit
+    # trait gris ; survol = pastille grise. Le trait est sur le bord tourné vers le bord de l'écran.
+    blocs = []
+    for sens, cote in (("", "bottom"), ("north-", "top"), ("west-", "left"), ("east-", "right")):
+        etats = {"normal": (None, ("Text", 0.45)), "focus": (("Highlight", 0.16), ("Highlight", 1)),
+                 "hover": (("Text", 0.09), ("Text", 0.45)), "minimized": (None, ("Text", 0.25)),
+                 "attention": (("NeutralText", 0.22), ("NeutralText", 1)),
+                 "progress": (("PositiveText", 0.22), None)}
+        for etat, (fond, trait) in etats.items():
+            ligne = (cote, 3, 1, *trait) if trait else None
+            blocs.append(lambda y, p=sens + etat, f=fond, l=ligne: neuf(p, 12, 20, y, fond=f, ligne=l))
+    ecrire("widgets/tasks.svg", _svg_galet(blocs))
+
+    # En-têtes et pieds des panneaux : à plat (pas de filet ni de fond séparé), le titre se suffit
+    ph = [lambda y: neuf("header", 8, 20, y, fond=("Background", 0)),
+          lambda y: neuf("footer", 8, 20, y, fond=("Background", 0)),
+          lambda y: neuf("", 8, 20, y, marges=(6, 8, 6, 8))]
+    ecrire("widgets/plasmoidheading.svg", _svg_galet(ph))
+
+    # Champs de saisie : pilule pleine sans bord (recherche de One UI), anneau d'accent quand on écrit
+    le = [lambda y: neuf("base", 14, 20, y, fond=("Text", 0.07), marges=(6, 12, 6, 12)),
+          lambda y: neuf("hover", 14, 20, y, fond=("Text", 0.04), marges=(0, 0, 0, 0)),
+          lambda y: neuf("focus", 14, 20, y, anneau=("Highlight", 1), epaisseur=2, marges=(0, 0, 0, 0))]
+    contenu = _svg_galet(le)
+    ecrire("widgets/lineedit.svg", contenu.replace(
+        "</svg>", '<rect id="hint-focus-over-base" x="380" y="0" width="4" height="4" fill="none"/></svg>'))
+
+    # Boutons : pilules pleines, grises au repos, teintées d'accent quand on appuie ; boutons plats (barres
+    # d'outils) : pastille grise au survol
+    bt = [lambda y: neuf("normal", 15, 20, y, fond=("Text", 0.08), marges=(6, 14, 6, 14)),
+          lambda y: neuf("pressed", 15, 20, y, fond=("Highlight", 0.30), marges=(6, 14, 6, 14)),
+          lambda y: neuf("hover", 15, 20, y, anneau=("Highlight", 0.55), marges=(0, 0, 0, 0)),
+          lambda y: neuf("focus", 15, 20, y, anneau=("Highlight", 1), epaisseur=2, marges=(0, 0, 0, 0)),
+          lambda y: neuf("toolbutton-hover", 12, 20, y, fond=("Text", 0.09), marges=(0, 0, 0, 0)),
+          lambda y: neuf("toolbutton-pressed", 12, 20, y, fond=("Highlight", 0.26), marges=(4, 6, 4, 6)),
+          lambda y: neuf("toolbutton-focus", 12, 20, y, anneau=("Highlight", 1), epaisseur=2, marges=(0, 0, 0, 0))]
+    ecrire("widgets/button.svg", _svg_galet(bt))
 
 
 if __name__ == "__main__":
